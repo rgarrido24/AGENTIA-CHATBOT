@@ -78,7 +78,8 @@ export async function actualizarClaseWallet(
 ): Promise<{ ok: boolean; detalle?: string }> {
   const token = await getWalletAccessToken();
   if (!token) return { ok: false, detalle: 'Wallet no configurado' };
-  const patch: Record<string, unknown> = { textModulesData: [] };
+  // La API rechaza el PATCH de una clase ya aprobada si no se manda UNDER_REVIEW.
+  const patch: Record<string, unknown> = { textModulesData: [], reviewStatus: 'UNDER_REVIEW' };
   if (cfg.walletLogoUrl) patch.programLogo = img(cfg.walletLogoUrl, `Logo ${cfg.nombre}`);
   const res = await fetch(`${CLASS_URL}/${encodeURIComponent(tenantClassId(cfg))}`, {
     method: 'PATCH',
