@@ -94,6 +94,222 @@ export function FbAddPageLink({ resellerId, clientSlug, light }: { resellerId: s
   );
 }
 
+type RecoverForm = { formId: string; formName: string; activo?: boolean };
+type RecoverPreview = {
+  total: number;
+  existentes: number;
+  pruebas: number;
+  aInsertar: number;
+  insertados: number;
+  filas: Array<{ fecha: string; nombre: string; telefono: string }>;
+};
+
+/** Trae de Meta los leads que no llegaron al panel: primero vista previa, luego confirma y los inserta. */
+export function FbRecoverLeadsButton({
+  resellerId,
+  clientSlug,
+  light,
+  label = 'Recuperar leads',
+}: {
+  resellerId: string;
+  clientSlug: string;
+  light?: boolean;
+  label?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [forms, setForms] = useState<RecoverForm[]>([]);
+  const [formId, setFormId] = useState('');
+  const [days, setDays] = useState(7);
+  const [preview, setPreview] = useState<RecoverPreview | null>(null);
+  const [done, setDone] = useState<number | null>(null);
+
+  const url = `/api/portal/${resellerId}/client/${clientSlug}/facebook/recover-leads`;
+  const muted = light ? '#64748b' : '#94a3b8';
+  const titleColor = light ? '#0f172a' : '#fff';
+  const list = forms;
+
+  async function openModal() {
+    setOpen(true);
+    setError('');
+    setPreview(null);
+    setDone(null);
+    setForms([]);
+    setFormId('');
+    try {
+      const res = await fetch(url);
+      const data = (await res.json().catch(() => ({}))) as { forms?: RecoverForm[]; error?: string };
+      if (!res.ok) { setError(data.error || 'No se pudieron leer los formularios.'); return; }
+      const fs = [...(data.forms || [])].sort((a, b) => Number(!!b.activo) - Number(!!a.activo));
+      setForms(fs);
+      setFormId(fs[0] ? String(fs[0].formId) : '');
+    } catch {
+      setError('No se pudieron leer los formularios.');
+    }
+  }
+
+  async function call(apply: boolean) {
+    setBusy(true);
+    setError('');
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ formId, sinceDays: days, apply }),
+      });
+      const data = (await res.json().catch(() => ({}))) as RecoverPreview & { error?: string };
+      if (!res.ok) {
+        setError(data.error || 'No se pudo consultar a Meta.');
+      } else if (apply) {
+        setDone(data.insertados);
+        setPreview(null);
+      } else {
+        setPreview(data);
+      }
+    } catch {
+      setError('Se cortó la conexión. Probá de nuevo.');
+    }
+    setBusy(false);
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          void openModal();
+        }}
+        className="text-[10px] font-semibold rounded-lg px-2 py-0.5 whitespace-nowrap"
+        style={{
+          background: light ? '#f0f9ff' : '#06202e',
+          color: light ? '#0369a1' : '#7dd3fc',
+          border: `1px solid ${light ? '#bae6fd' : '#0c4a6e'}`,
+        }}
+      >
+        {label}
+      </button>
+      {open && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center p-4"
+          style={{ background: 'rgba(0,0,0,0.55)' }}
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div
+            className="w-full max-w-sm rounded-xl border p-5 shadow-xl space-y-3 max-h-[90vh] overflow-y-auto"
+            style={{ background: light ? '#ffffff' : '#0d0d0d', borderColor: light ? 'rgba(15,23,42,0.08)' : '#1e1e1e' }}
+          >
+            <p className="text-sm font-bold" style={{ color: titleColor }}>Recuperar leads</p>
+            <p className="text-xs" style={{ color: muted }}>
+              Trae de Meta los leads que no llegaron al panel. No duplica los que ya están ni trae leads de prueba. Meta
+              guarda los leads unos 90 días.
+            </p>
+            {!list.length ? (
+              <p className="text-xs" style={{ color: '#ef4444' }}>Cargando formularios… (si no aparecen, reconectá Facebook)</p>
+            ) : (
+              <>
+                <label className="block text-xs" style={{ color: muted }}>
+                  Formulario
+                  <select
+                    value={formId}
+                    onChange={(e) => { setFormId(e.target.value); setPreview(null); setDone(null); }}
+                    className="mt-1 w-full rounded-lg border px-2 py-2 text-sm"
+                    style={{ background: light ? '#fff' : '#111', color: titleColor, borderColor: light ? '#e2e8f0' : '#2a2a2a' }}
+                  >
+                    {list.map((f) => (
+                      <option key={f.formId} value={f.formId}>
+                        {(f.formName || f.formId) + (f.activo ? '' : ' (apagado)')}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block text-xs" style={{ color: muted }}>
+                  Desde hace
+                  <select
+                    value={days}
+                    onChange={(e) => { setDays(Number(e.target.value)); setPreview(null); setDone(null); }}
+                    className="mt-1 w-full rounded-lg border px-2 py-2 text-sm"
+                    style={{ background: light ? '#fff' : '#111', color: titleColor, borderColor: light ? '#e2e8f0' : '#2a2a2a' }}
+                  >
+                    {[3, 7, 14, 30, 60, 90].map((d) => (
+                      <option key={d} value={d}>{d} días</option>
+                    ))}
+                  </select>
+                </label>
+              </>
+            )}
+            {error && <p className="text-xs" style={{ color: '#ef4444' }}>{error}</p>}
+            {preview && (
+              <div className="text-xs space-y-1" style={{ color: muted }}>
+                <p>
+                  Meta tiene <b style={{ color: titleColor }}>{preview.total}</b> · ya están en el panel{' '}
+                  <b style={{ color: titleColor }}>{preview.existentes}</b>
+                  {preview.pruebas > 0 && <> · pruebas ignoradas <b style={{ color: titleColor }}>{preview.pruebas}</b></>}
+                </p>
+                {preview.aInsertar === 0 ? (
+                  <p className="font-semibold" style={{ color: '#16a34a' }}>No falta ningún lead en este período.</p>
+                ) : (
+                  <>
+                    <p className="font-semibold" style={{ color: '#d97706' }}>Faltan {preview.aInsertar} leads:</p>
+                    <ul className="max-h-40 overflow-y-auto space-y-0.5">
+                      {preview.filas.map((f, i) => (
+                        <li key={i}>
+                          {f.fecha.slice(0, 10)} · {f.nombre} · {f.telefono}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </div>
+            )}
+            {done !== null && (
+              <p className="text-xs font-semibold" style={{ color: '#16a34a' }}>
+                Listo: se recuperaron {done} leads. Ya están en el panel.
+              </p>
+            )}
+            <div className="flex gap-2">
+              {preview && preview.aInsertar > 0 ? (
+                <button
+                  type="button"
+                  disabled={busy}
+                  className="flex-1 py-2.5 rounded-xl text-sm font-bold disabled:opacity-50"
+                  style={{ background: light ? '#CCFF00' : '#22c55e', color: '#000' }}
+                  onClick={() => void call(true)}
+                >
+                  {busy ? 'Recuperando…' : `Recuperar ${preview.aInsertar}`}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={busy || !formId}
+                  className="flex-1 py-2.5 rounded-xl text-sm font-bold disabled:opacity-50"
+                  style={{ background: light ? '#CCFF00' : '#22c55e', color: '#000' }}
+                  onClick={() => void call(false)}
+                >
+                  {busy ? 'Consultando…' : 'Revisar'}
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={busy}
+                className="px-4 py-2.5 rounded-xl text-sm font-semibold border disabled:opacity-50"
+                style={{ color: titleColor, borderColor: light ? '#e2e8f0' : '#2a2a2a' }}
+                onClick={() => setOpen(false)}
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
 type TestForm = {
   formId: string;
   formName: string;

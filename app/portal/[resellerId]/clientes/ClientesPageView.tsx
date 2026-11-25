@@ -8,7 +8,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useLucianoPortalThemeOptional } from '../dashboard/LucianoPortalTheme';
 import { LUCINO_PRODUCT_TITLE } from '@/lib/portal-luciano-ui';
 import AddonsButton from '../dashboard/AddonsButton';
-import { FacebookConnectBanners, FbAddPageLink, FbConnectLink, FbConnectionBadge, FbTestLeadButton } from './FacebookConnectUi';
+import { FacebookConnectBanners, FbAddPageLink, FbConnectLink, FbConnectionBadge, FbTestLeadButton, FbRecoverLeadsButton } from './FacebookConnectUi';
 
 export type ClienteRow = {
   clientSlug: string;
@@ -476,7 +476,10 @@ export default function ClientesPageView({
                       />
                       {c.fbNative && <FbAddPageLink resellerId={resellerId} clientSlug={c.clientSlug} light={light} />}
                       {c.fbNative && (
-                        <FbTestLeadButton resellerId={resellerId} clientSlug={c.clientSlug} light={light} />
+                        <>
+                          <FbTestLeadButton resellerId={resellerId} clientSlug={c.clientSlug} light={light} />
+                          <FbRecoverLeadsButton resellerId={resellerId} clientSlug={c.clientSlug} light={light} />
+                        </>
                       )}
                       <button
                         type="button"

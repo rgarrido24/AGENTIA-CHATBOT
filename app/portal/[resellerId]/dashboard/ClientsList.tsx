@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useLucianoPortalThemeOptional } from './LucianoPortalTheme';
-import { FbConnectLink, FbConnectionBadge, FbTestLeadButton } from '../clientes/FacebookConnectUi';
+import { FbConnectLink, FbConnectionBadge, FbTestLeadButton, FbRecoverLeadsButton } from '../clientes/FacebookConnectUi';
 import { ADDON_KEYS, ADDON_LABELS, type AddonKey } from '@/lib/client-addons';
 import WhatsAppConnectButton from './WhatsAppConnectButton';
 
@@ -248,7 +248,10 @@ export default function ClientsList({ resellerId, clients }: { resellerId: strin
                 light={light}
               />
               {c.fbNative && (
-                <FbTestLeadButton resellerId={resellerId} clientSlug={c.clientSlug} light={light} />
+                <>
+                  <FbTestLeadButton resellerId={resellerId} clientSlug={c.clientSlug} light={light} />
+                  <FbRecoverLeadsButton resellerId={resellerId} clientSlug={c.clientSlug} light={light} />
+                </>
               )}
             </div>
             <p className="text-[10px] mt-0.5 truncate" style={{ color: totalColor }}>

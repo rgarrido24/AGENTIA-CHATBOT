@@ -69,7 +69,17 @@ export async function POST(
   const forms: RunForm[] = [];
   for (const f of activeForms) {
     const formId = String(f.formId);
-    const r = await createMetaTestLead(formId, token);
+    // Formularios de una página extra: usa el token de esa página, no el de la principal.
+    let formToken = token;
+    const extra = (client.fb_extra_pages || []).find((p) => f.page_id && String(p.page_id) === String(f.page_id));
+    if (extra?.page_access_token) {
+      try {
+        formToken = decryptFbToken(extra.page_access_token);
+      } catch {
+        /* si no se puede leer, usa el de la principal */
+      }
+    }
+    const r = await createMetaTestLead(formId, formToken);
     forms.push({
       formId,
       formName: String(f.formName || formId),
