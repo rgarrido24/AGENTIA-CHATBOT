@@ -247,12 +247,6 @@ export default function LealtadDemo() {
                 <h1 className={`${playfair.className} mt-2 text-4xl font-light tracking-[0.15em]`}>MASA MADRE</h1>
               )}
             </div>
-            <a
-              href="/demos/masa-madre"
-              className={`${inter.className} ${BTN} rounded-full border border-[#C9A84C]/50 px-4 py-2 text-sm font-semibold text-[#FAF7F2] hover:border-[#C9A84C] hover:shadow-[0_0_24px_rgba(201,168,76,0.2)]`}
-            >
-              Ver menú →
-            </a>
           </div>
         </div>
       </header>

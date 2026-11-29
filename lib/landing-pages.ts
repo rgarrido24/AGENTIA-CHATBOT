@@ -10,7 +10,6 @@ export type LandingPage = {
 export const LANDING_PAGES: LandingPage[] = [
   { slug: 'home', label: 'Agentia · Home', path: '/', exact: true },
   { slug: 'biovela', label: 'Biovela', path: '/biovela' },
-  { slug: 'masa-madre', label: 'Masa Madre · Menú', path: '/demos/masa-madre' },
   { slug: 'lealtad', label: 'Masa Madre · Lealtad', path: '/demos/lealtad' },
   { slug: 'lealtad-agentia', label: 'Agentia · Lealtad', path: '/lealtad' },
   { slug: 'izzi', label: 'Izzi Mérida', path: '/izzi/merida' },

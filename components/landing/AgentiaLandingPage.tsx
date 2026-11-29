@@ -110,7 +110,7 @@ const CASE_STUDIES = [
   {
     id: 'restaurante',
     name: 'Masa Madre · Restaurante',
-    href: '/demos/masa-madre',
+    href: '/demos/lealtad',
     loyaltyHref: '/lealtad',
     accent: '#C9A84C',
     sector: 'Gastronomía / Menú digital',
