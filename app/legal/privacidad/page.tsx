@@ -20,7 +20,7 @@ export default function PrivacidadPage() {
 
       <main className="max-w-3xl mx-auto px-4 py-10">
         <h1 className="text-2xl font-extrabold text-white mb-1">Aviso de Privacidad</h1>
-        <p className="text-xs mb-8" style={{ color: '#555' }}>Última actualización: abril 2026</p>
+        <p className="text-xs mb-8" style={{ color: '#555' }}>Última actualización: noviembre 2026</p>
 
         <Section title="1. Responsable del tratamiento">
           <p>Agentia Software, con domicilio en Mérida, Yucatán, México. Contacto de privacidad:{' '}
@@ -53,6 +53,12 @@ export default function PrivacidadPage() {
             <li><strong className="text-white">MongoDB Inc.</strong> — almacenamiento de base de datos. Sujeto a su DPA.</li>
           </ul>
           <p>No vendemos ni cedemos datos personales a terceros con fines comerciales.</p>
+        </Section>
+
+        <Section title="4 bis. Datos de Facebook, Messenger e Instagram (Meta) / Meta Platform data">
+          <p>Cuando el titular de una Página de Facebook o de una cuenta profesional de Instagram la conecta a Agentia, recibimos únicamente los datos de esa Página o cuenta: mensajes directos de Messenger e Instagram, comentarios públicos en sus publicaciones, y el nombre, @usuario e identificador de la persona que escribe o comenta. Los usamos solo para mostrar la bandeja de conversaciones del titular y enviar las respuestas que él configure (automáticas por reglas o manuales). No los usamos para publicidad, no los vendemos ni los compartimos con corredores de datos, y no construimos perfiles ajenos al servicio. Los datos de conversaciones se conservan 12 meses, o menos si el titular lo solicita.</p>
+          <p>When a Page owner or Instagram professional-account owner connects it to Agentia, we receive only that Page or account&apos;s data: Messenger and Instagram direct messages, public comments on its posts, and the name, username and ID of the person who writes or comments. We use it solely to show the owner&apos;s conversation inbox and to send the replies the owner configures (rule-based or manual). We do not use it for advertising, we do not sell it or share it with data brokers, and we do not build profiles unrelated to the service. Conversation data is kept for 12 months, or less if the owner requests it.</p>
+          <p>Para solicitar la eliminación de tus datos de Meta / To request deletion of your Meta data: <Link href="/legal/eliminacion-datos" style={{ color: '#22c55e' }}>agentia.software/legal/eliminacion-datos</Link> o <a href="mailto:privacidad@agentia.software" style={{ color: '#22c55e' }}>privacidad@agentia.software</a>. Agentia cumple con las Condiciones de la Plataforma de Meta / Agentia complies with the Meta Platform Terms.</p>
         </Section>
 
         <Section title="5. Derechos ARCO (México — LFPDPPP)">
