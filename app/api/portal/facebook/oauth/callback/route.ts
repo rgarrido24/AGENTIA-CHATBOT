@@ -18,7 +18,41 @@ import {
   verifyOauthState,
 } from '@/lib/facebook-lead-connect';
 
+import { isDashboardAuthenticated } from '@/lib/dashboard-auth';
+import { AGENTIA_FB_PAGE_ID } from '@/lib/agentia-panel';
+import { SOCIAL_STATE_RESELLER, completeSocialConnection } from '@/lib/social-connect';
+
 export const dynamic = 'force-dynamic';
+
+/** Login de la bandeja social de Agentia (/agentia-panel/conectar). */
+async function handleSocialCallback(
+  req: NextRequest,
+  { error, code }: { error: string | null; code: string | null },
+) {
+  const back = (q: Record<string, string>) => {
+    const u = new URL(`${getPublicOrigin()}/agentia-panel/conectar`);
+    for (const [k, v] of Object.entries(q)) u.searchParams.set(k, v);
+    return NextResponse.redirect(u);
+  };
+  if (!isDashboardAuthenticated(req)) {
+    return NextResponse.redirect(new URL(`${getPublicOrigin()}/agentia-panel/login`));
+  }
+  if (error) return back({ error: error === 'access_denied' ? 'cancelled' : 'oauth' });
+  if (!code) return back({ error: 'oauth' });
+  try {
+    const shortToken = await exchangeCodeForUserToken(code);
+    const userToken = await exchangeForLongLivedUserToken(shortToken);
+    let pages = await listUserPages(userToken);
+    if (pages.length === 0 && userToken !== shortToken) pages = await listUserPages(shortToken);
+    const page = pages.find((p) => p.id === AGENTIA_FB_PAGE_ID);
+    if (!page) return back({ error: 'no_page' });
+    await completeSocialConnection(page);
+    return back({ ok: '1' });
+  } catch (err) {
+    console.error('[social-oauth]', (err as Error).message);
+    return back({ error: 'subscribe' });
+  }
+}
 
 function cookieSecure(): boolean {
   return process.env.NODE_ENV === 'production';
@@ -51,6 +85,9 @@ export async function GET(req: NextRequest) {
   const code = searchParams.get('code');
 
   const parsed = verifyOauthState(state);
+  if (parsed?.resellerId === SOCIAL_STATE_RESELLER) {
+    return handleSocialCallback(req, { error, code });
+  }
   const reseller = await verifyResellerCookie(req.cookies.get(COOKIE_NAME)?.value);
 
   if (error) {

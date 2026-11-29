@@ -399,6 +399,13 @@ export default function AgentiaConversacionesPage() {
               <span className="hidden sm:inline">Actualizar</span>
             </button>
             <a
+              href="/agentia-panel/conectar"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-slate-400 hover:text-slate-200 hover:bg-white/5 transition border"
+              style={{ borderColor: BRAND.border }}
+            >
+              <span>Conectar</span>
+            </a>
+            <a
               href="/agentia-panel/reglas"
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-slate-400 hover:text-slate-200 hover:bg-white/5 transition border"
               style={{ borderColor: BRAND.border }}
