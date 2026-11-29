@@ -17,12 +17,21 @@ export async function POST(req: NextRequest) {
   const db = await getMongoDb();
   const reseller = await db.collection('leads').findOne({ _collection_type: 'reseller', resellerId });
 
-  if (!reseller || reseller.status !== 'activo') {
+  if (!reseller) {
     return NextResponse.json({ error: 'Credenciales incorrectas' }, { status: 401 });
   }
 
   if (hashPassword(password) !== reseller.passwordHash) {
     return NextResponse.json({ error: 'Credenciales incorrectas' }, { status: 401 });
+  }
+
+  // Cuenta suspendida: el mensaje solo se muestra a quien puso la contraseña correcta.
+  if (reseller.status !== 'activo') {
+    const msg =
+      typeof reseller.suspendedMessage === 'string' && reseller.suspendedMessage.trim()
+        ? reseller.suspendedMessage.trim()
+        : 'Tu cuenta está suspendida por saldo pendiente. Contacta a Agentia para regularizarla y restablecer el servicio.';
+    return NextResponse.json({ error: msg, suspendido: true }, { status: 403 });
   }
 
   const cookieValue = buildCookieValue(String(reseller.resellerId), reseller.passwordHash as string);
