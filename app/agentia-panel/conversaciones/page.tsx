@@ -47,17 +47,65 @@ type ConversationDetail = ConversationSummary & {
 };
 
 const BRAND = {
-  bg: '#0a0f1a',
+  bg: '#080d18',
   card: 'rgba(255,255,255,0.04)',
-  border: 'rgba(255,255,255,0.10)',
+  border: 'rgba(255,255,255,0.08)',
   accent: '#3b82f6',
 } as const;
 
-const CHANNEL_TABS: { id: ChannelFilter; label: string }[] = [
-  { id: 'all', label: 'Todos' },
-  { id: 'whatsapp', label: 'WhatsApp' },
-  { id: 'facebook', label: 'Facebook' },
-  { id: 'instagram', label: 'Instagram' },
+// SVG logos oficiales de cada canal
+function WhatsAppIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <path d="M12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2 22l4.978-1.41A9.953 9.953 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2z" fill="#25D366"/>
+      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" fill="white"/>
+    </svg>
+  );
+}
+
+function FacebookIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <rect width="24" height="24" rx="6" fill="#1877F2"/>
+      <path d="M16.5 12H14v-1.5c0-.6.3-.9.9-.9H16.5V7.5h-2.1C12.3 7.5 11 8.7 11 10.8V12H9v2.5h2V22h3v-7.5h2l.5-2.5z" fill="white"/>
+    </svg>
+  );
+}
+
+function InstagramIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <defs>
+        <linearGradient id="ig-grad" x1="0%" y1="100%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#f09433"/>
+          <stop offset="25%" stopColor="#e6683c"/>
+          <stop offset="50%" stopColor="#dc2743"/>
+          <stop offset="75%" stopColor="#cc2366"/>
+          <stop offset="100%" stopColor="#bc1888"/>
+        </linearGradient>
+      </defs>
+      <rect width="24" height="24" rx="6" fill="url(#ig-grad)"/>
+      <rect x="7" y="7" width="10" height="10" rx="3" stroke="white" strokeWidth="1.5" fill="none"/>
+      <circle cx="12" cy="12" r="2.5" stroke="white" strokeWidth="1.5" fill="none"/>
+      <circle cx="17" cy="7" r="1" fill="white"/>
+    </svg>
+  );
+}
+
+function AllChannelsIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <circle cx="12" cy="12" r="10" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5"/>
+      <path d="M8 10h8M8 14h5" stroke="rgba(255,255,255,0.8)" strokeWidth="1.5" strokeLinecap="round"/>
+    </svg>
+  );
+}
+
+const CHANNEL_TABS: { id: ChannelFilter; label: string; icon: React.ReactNode; iconActive: React.ReactNode }[] = [
+  { id: 'all',       label: 'Todos',     icon: <AllChannelsIcon size={18}/>, iconActive: <AllChannelsIcon size={18}/> },
+  { id: 'whatsapp',  label: 'WhatsApp',  icon: <WhatsAppIcon size={18}/>,    iconActive: <WhatsAppIcon size={18}/> },
+  { id: 'facebook',  label: 'Facebook',  icon: <FacebookIcon size={18}/>,    iconActive: <FacebookIcon size={18}/> },
+  { id: 'instagram', label: 'Instagram', icon: <InstagramIcon size={18}/>,   iconActive: <InstagramIcon size={18}/> },
 ];
 
 function fmtWhen(iso: string | null | undefined) {
@@ -311,68 +359,94 @@ export default function AgentiaConversacionesPage() {
   return (
     <main
       className="min-h-[100dvh] text-slate-100 flex flex-col"
-      style={{ background: `linear-gradient(160deg, ${BRAND.bg} 0%, #111827 50%, ${BRAND.bg} 100%)` }}
+      style={{ background: `linear-gradient(160deg, ${BRAND.bg} 0%, #0d1424 60%, ${BRAND.bg} 100%)` }}
     >
       <header
-        className={`border-b px-4 py-4 ${chatOpen ? 'hidden lg:block' : ''}`}
-        style={{ borderColor: BRAND.border, background: 'rgba(0,0,0,0.25)' }}
+        className={`${chatOpen ? 'hidden lg:block' : ''}`}
+        style={{ borderBottom: `1px solid ${BRAND.border}`, background: 'rgba(8,13,24,0.95)', backdropFilter: 'blur(12px)' }}
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-          <div>
-            <p className="text-xs uppercase tracking-widest text-blue-400/80 font-semibold">Agentia</p>
-            <h1 className="text-xl font-bold text-white flex items-center gap-2">
-              <MessageSquare className="h-5 w-5 text-blue-400" />
-              Panel de conversaciones
-            </h1>
-            <p className="text-xs text-slate-500 mt-1">WhatsApp API · {phoneDisplay} · Facebook · Instagram</p>
+        {/* Top bar: logo + acciones */}
+        <div className="flex items-center justify-between gap-3 px-4 py-3">
+          {/* Logo Agentia */}
+          <div className="flex items-center gap-2.5">
+            <div style={{
+              width: 34, height: 34, borderRadius: 9,
+              background: 'linear-gradient(135deg, #1d4ed8, #3b82f6)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              boxShadow: '0 0 12px rgba(59,130,246,0.4)',
+              flexShrink: 0,
+            }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z" fill="white" opacity="0.2"/>
+                <path d="M20 2H4C2.9 2 2 2.9 2 4v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z" fill="white"/>
+              </svg>
+            </div>
+            <div>
+              <p className="text-[13px] font-bold text-white leading-tight tracking-tight">agentia</p>
+              <p className="text-[10px] text-blue-400/70 leading-tight">Panel de conversaciones</p>
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              void loadList();
-              if (selectedId) void loadDetail(selectedId);
-            }}
-            className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border text-sm text-slate-200 hover:bg-white/5 transition"
-            style={{ borderColor: BRAND.border }}
-          >
-            <RefreshCw className={`h-4 w-4 ${loadingList ? 'animate-spin' : ''}`} />
-            Actualizar
-          </button>
-          <a
-            href="/agentia-panel/reglas"
-            className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border text-sm text-slate-200 hover:bg-white/5 transition"
-            style={{ borderColor: BRAND.border }}
-          >
-            Respuestas automáticas
-          </a>
-          <a
-            href="/agentia-panel/facturacion"
-            className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border text-sm text-slate-200 hover:bg-white/5 transition"
-            style={{ borderColor: BRAND.border }}
-          >
-            Facturación
-          </a>
+
+          {/* Acciones */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => { void loadList(); if (selectedId) void loadDetail(selectedId); }}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-slate-400 hover:text-slate-200 hover:bg-white/5 transition border"
+              style={{ borderColor: BRAND.border }}
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loadingList ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">Actualizar</span>
+            </button>
+            <a
+              href="/agentia-panel/reglas"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-slate-400 hover:text-slate-200 hover:bg-white/5 transition border"
+              style={{ borderColor: BRAND.border }}
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              <span className="hidden sm:inline">Respuestas</span>
+            </a>
+            <a
+              href="/agentia-panel/facturacion"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-slate-400 hover:text-slate-200 hover:bg-white/5 transition border"
+              style={{ borderColor: BRAND.border }}
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+              <span className="hidden sm:inline">Facturación</span>
+            </a>
+          </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        {/* Channel tabs con íconos reales */}
+        <div className="flex gap-1.5 px-4 pb-3 overflow-x-auto scrollbar-hide">
           {CHANNEL_TABS.map((tab) => {
             const active = channelFilter === tab.id;
+            const channelColors: Record<string, string> = {
+              all: 'rgba(59,130,246,0.25)',
+              whatsapp: 'rgba(37,211,102,0.2)',
+              facebook: 'rgba(24,119,242,0.2)',
+              instagram: 'rgba(220,39,67,0.2)',
+            };
+            const channelBorders: Record<string, string> = {
+              all: 'rgba(59,130,246,0.5)',
+              whatsapp: 'rgba(37,211,102,0.4)',
+              facebook: 'rgba(24,119,242,0.5)',
+              instagram: 'rgba(220,39,67,0.4)',
+            };
             return (
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => {
-                  setChannelFilter(tab.id);
-                  setSelectedId(null);
-                  setDetail(null);
+                onClick={() => { setChannelFilter(tab.id); setSelectedId(null); setDetail(null); }}
+                className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition shrink-0"
+                style={{
+                  background: active ? channelColors[tab.id] : 'transparent',
+                  border: `1px solid ${active ? channelBorders[tab.id] : 'rgba(255,255,255,0.08)'}`,
+                  color: active ? '#fff' : 'rgba(255,255,255,0.45)',
                 }}
-                className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition ${
-                  active
-                    ? 'bg-blue-600/30 border-blue-500/50 text-blue-100'
-                    : 'border-white/10 text-slate-400 hover:bg-white/5'
-                }`}
               >
-                {tab.label}
+                {tab.icon}
+                <span className="text-[13px]">{tab.label}</span>
               </button>
             );
           })}
