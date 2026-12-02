@@ -356,6 +356,11 @@
   .swatches{ display:flex; gap:10px; flex-wrap:wrap; }
   .sw{ width:46px; height:46px; border-radius:50%; border:2px solid rgba(232,245,233,.15); cursor:pointer; padding:0; position:relative; transition:transform .2s; }
   .sw:hover{ transform:scale(1.08); }
+  .sw-custom{ width:46px; height:46px; border-radius:50%; position:relative; overflow:hidden; cursor:pointer; display:inline-block;
+    border:2px solid rgba(232,245,233,.15); background:conic-gradient(#ff3b30,#ffcc00,#34c759,#00c7be,#0a84ff,#bf5af2,#ff3b30); transition:transform .2s; }
+  .sw-custom:hover{ transform:scale(1.08); }
+  .sw-custom input{ position:absolute; inset:-8px; width:calc(100% + 16px); height:calc(100% + 16px); opacity:0; cursor:pointer; border:0; padding:0; }
+  .sw-custom.sel{ border-color:var(--ink); box-shadow:0 0 0 3px var(--green), 0 0 18px var(--glow); }
   .sw.sel{ border-color:var(--ink); box-shadow:0 0 0 3px var(--green), 0 0 18px var(--glow); }
   .stepper{ display:flex; align-items:center; gap:18px; }
   .stepper button{ width:52px; height:52px; border-radius:10px; border:1px solid var(--line-strong); background:rgba(232,245,233,.04); font-size:24px; font-weight:700; cursor:pointer; color:var(--ink); font-family:inherit; line-height:1; }
@@ -982,7 +987,9 @@
                   <button type="button" class="sw" data-color="#7A4A12" style="background:#7A4A12" aria-label="Ocre"></button>
                   <button type="button" class="sw" data-color="#232323" style="background:#232323" aria-label="Negro"></button>
                   <button type="button" class="sw" data-color="#6D2E46" style="background:#6D2E46" aria-label="Ciruela"></button>
+                  <label class="sw-custom" id="swCustom" title="Elige cualquier color de la paleta completa"><input type="color" id="wColorCustom" value="#123B2A" aria-label="Elegir otro color" /></label>
                 </div>
+                <p class="calc-hint" id="colorHint" style="margin-top:6px;">¿Otro color? Toca el círculo de colores y elige el de tu marca.</p>
               </div>
               <div class="field">
                 <label for="wLogo">Tu logo (PNG, JPG o WebP — mejor si es cuadrado)</label>
@@ -1635,6 +1642,19 @@
         sw.classList.add("sel"); color = sw.dataset.color; updatePreview();
       });
     });
+    (function(){
+      var inp = $("wColorCustom"), lab = $("swCustom"), hint = $("colorHint");
+      if (!inp) return;
+      function lum(h){ var r=parseInt(h.substr(1,2),16),g=parseInt(h.substr(3,2),16),b=parseInt(h.substr(5,2),16); return (0.2126*r+0.7152*g+0.0722*b)/255; }
+      inp.addEventListener("input", function(){
+        document.querySelectorAll("#swatches .sw").forEach(function(x){ x.classList.remove("sel"); });
+        lab.classList.add("sel"); lab.style.background = inp.value; color = inp.value; updatePreview();
+        if (hint) hint.textContent = lum(inp.value) > 0.7 ? "Ese color es muy claro: el texto de la tarjeta podría no leerse bien. Mejor uno más oscuro." : "Listo, ese será el color de tu tarjeta.";
+      });
+      document.querySelectorAll("#swatches .sw").forEach(function(sw){
+        sw.addEventListener("click", function(){ lab.classList.remove("sel"); lab.style.background = ""; });
+      });
+    })();
     $("sucPlus").addEventListener("click", function(){ if (sucursales < 20){ sucursales++; updateTotals(); } });
     $("sucMinus").addEventListener("click", function(){ if (sucursales > 1){ sucursales--; updateTotals(); } });
 
