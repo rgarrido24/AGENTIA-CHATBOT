@@ -28,7 +28,11 @@ type ConversationSummary = {
   lastMessageAt: string;
   messageCount: number;
   botPaused: boolean;
+  stage?: 'lead' | 'keyword';
+  replies?: number;
 };
+
+type StageFilter = 'all' | 'lead' | 'keyword';
 
 type ConversationMessage = {
   role: 'user' | 'assistant' | 'agent';
@@ -145,6 +149,7 @@ function isDesktopViewport() {
 
 export default function AgentiaConversacionesPage() {
   const [channelFilter, setChannelFilter] = useState<ChannelFilter>('all');
+  const [stageFilter, setStageFilter] = useState<StageFilter>('all');
   const [phoneDisplay, setPhoneDisplay] = useState('+52 984 492 7769');
   const [list, setList] = useState<ConversationSummary[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -234,6 +239,9 @@ export default function AgentiaConversacionesPage() {
     [list, selectedId]
   );
 
+  const visibleList = list.filter((c) =>
+    stageFilter === 'all' ? true : stageFilter === 'lead' ? c.stage === 'lead' : c.stage !== 'lead',
+  );
   const activeChannel = detail?.channel ?? selectedSummary?.channel ?? 'whatsapp';
   const botPaused = detail?.botPaused ?? selectedSummary?.botPaused ?? false;
   const canSendWhatsApp = true;
@@ -458,6 +466,29 @@ export default function AgentiaConversacionesPage() {
             );
           })}
         </div>
+
+        {/* Embudo de ventas */}
+        <div className="flex gap-1.5 px-4 pb-3 overflow-x-auto scrollbar-hide">
+          {([
+            { id: 'all', label: 'Todos', n: list.length },
+            { id: 'lead', label: '🔥 Leads (respondieron)', n: list.filter((c) => c.stage === 'lead').length },
+            { id: 'keyword', label: 'Solo keyword', n: list.filter((c) => c.stage !== 'lead').length },
+          ] as Array<{ id: StageFilter; label: string; n: number }>).map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => { setStageFilter(t.id); setSelectedId(null); setDetail(null); }}
+              className="shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition"
+              style={{
+                background: stageFilter === t.id ? 'rgba(245,158,11,0.2)' : 'transparent',
+                border: `1px solid ${stageFilter === t.id ? 'rgba(245,158,11,0.5)' : 'rgba(255,255,255,0.08)'}`,
+                color: stageFilter === t.id ? '#fcd34d' : '#94a3b8',
+              }}
+            >
+              {t.label} · {t.n}
+            </button>
+          ))}
+        </div>
       </header>
 
       {error && (
@@ -478,11 +509,11 @@ export default function AgentiaConversacionesPage() {
             style={{ background: BRAND.card }}
           >
             {channelFilter === 'all' ? 'Todos los canales' : channelLabel(channelFilter as PanelChannel)} ·{' '}
-            {list.length}
+            {visibleList.length}
           </div>
           {loadingList && list.length === 0 ? (
             <p className="p-4 text-sm text-slate-500">Cargando...</p>
-          ) : list.length === 0 ? (
+          ) : visibleList.length === 0 ? (
             <p className="p-4 text-sm text-slate-500">
               {channelFilter === 'whatsapp'
                 ? 'Sin conversaciones WhatsApp aún.'
@@ -492,7 +523,7 @@ export default function AgentiaConversacionesPage() {
             </p>
           ) : (
             <ul>
-              {list.map((c) => {
+              {visibleList.map((c) => {
                 const active = c.id === selectedId;
                 return (
                   <li key={c.id}>
@@ -521,6 +552,11 @@ export default function AgentiaConversacionesPage() {
                           >
                             {c.botPaused ? 'MANUAL' : 'BOT'}
                           </span>
+                          {c.channel !== 'whatsapp' && c.stage === 'lead' ? (
+                            <span className="text-[10px] px-2 py-0.5 rounded-full border border-amber-500/40 text-amber-300 bg-amber-500/10">
+                              🔥 LEAD
+                            </span>
+                          ) : null}
                           <span className="inline-flex items-center gap-1 text-[10px] text-slate-500">
                             <ChannelIcon channel={c.channel} className="h-3 w-3" />
                             {channelLabel(c.channel)}
