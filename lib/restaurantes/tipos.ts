@@ -9,6 +9,7 @@ export type ModGrupo = {
   req: boolean;
   /** Solo se muestra si el grupo [0] tiene elegida la opción [1]. */
   showIf?: [string, string];
+  showIfAny?: [string, string][];
   /** El texto de la línea lleva el nombre del grupo delante ("Vaso Escarchado"). */
   prefix?: boolean;
   opts: ModOpcion[];

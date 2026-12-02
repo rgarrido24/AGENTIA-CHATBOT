@@ -366,7 +366,7 @@ function modalHtml(){
   h+='<div class="row between"><h2>'+esc(p.name)+'</h2><button class="btn ghost sm" data-a="mclose">Cerrar</button></div><div class="stack" style="margin-top:10px">'+(NUEVO?nvHero(p):'');
   if(p.v.length>1){h+='<div><div class="b small">Presentación</div><div class="chips">'+p.v.map((x,i)=>'<button class="chip" data-a="mv" data-i="'+i+'" aria-pressed="'+(i===md.vi)+'">'+esc(x.l)+' · '+m(x.p)+'</button>').join('')+'</div></div>'}
   p.mods.forEach(g=>{
-   if(g.showIf&&md.pick[g.showIf[0]]!==g.showIf[1])return;
+   if(!shownG(g,md))return;
    h+='<div><div class="b small">'+esc(g.g)+(g.req?' (obligatorio)':' (opcional)')+'</div><div class="chips">';
    if(!g.req)h+='<button class="chip" data-a="mo" data-g="'+esc(g.g)+'" data-l="" aria-pressed="'+(!md.pick[g.g])+'">Ninguno</button>';
    h+=g.opts.map(o=>{const pr=optP(o,v,md);return'<button class="chip" data-a="mo" data-g="'+esc(g.g)+'" data-l="'+esc(o.l)+'" aria-pressed="'+(md.pick[g.g]===o.l)+'">'+esc(o.l)+(pr?' +'+m(pr):'')+'</button>'}).join('')+'</div></div>'});
@@ -380,7 +380,7 @@ function modalHtml(){
   }
   {const qs=quickFor(p);if(qs.length)h+='<div><div class="b small">Personaliza tu pedido (opcional)</div><div class="chips">'+qs.map(x=>'<button class="chip" data-a="qk" data-l="'+esc(x)+'" aria-pressed="'+md.quick.includes(x)+'">'+esc(x)+'</button>').join('')+'</div></div>'}
   h+='<label class="f">Nota para cocina (opcional)<input type="text" data-in="mnote" value="'+esc(md.note)+'" placeholder="Sin cebolla, bien picoso..."></label>';
-  const ready=p.mods.every(g=>!g.req||(g.showIf&&md.pick[g.showIf[0]]!==g.showIf[1])||md.pick[g.g])&&(!(p.salsas&&ARM&&CFG.salsas)||!salsasOn().length||!!md.pick.Salsa);
+  const ready=p.mods.every(g=>!g.req||!shownG(g,md)||md.pick[g.g])&&(!(p.salsas&&ARM&&CFG.salsas)||!salsasOn().length||!!md.pick.Salsa);
   const ln=buildLine();
   if(NUEVO&&md.target==='cli')h+=nvPairHtml(p);
   h+='<div class="row between"><div class="qty"><button data-a="mq" data-d="-1" aria-label="Quitar uno">−</button><b class="num">'+md.qty+'</b><button data-a="mq" data-d="1" aria-label="Agregar uno">+</button></div><button class="btn pri" data-a="madd"'+(ready?'':' disabled')+'>Agregar '+m(ln.unit*md.qty)+'</button></div></div>';
@@ -430,8 +430,10 @@ function modalHtml(){
  }
  return h+'</div></div>'}
 // Precio de una opción; `gratisSi:[grupo,[valores]]` la deja en $0 cuando otra elección del producto la incluye.
+/* un grupo de opciones se muestra siempre, o solo si otra elección lo pide: showIf:[grupo,valor] o showIfAny:[[grupo,valor],…] */
+function shownG(g,md){if(g.showIfAny)return g.showIfAny.some(x=>md.pick[x[0]]===x[1]);if(g.showIf)return md.pick[g.showIf[0]]===g.showIf[1];return true}
 function optP(o,v,md){if(o.gratisSi&&(o.gratisSi[1]||[]).indexOf(md.pick[o.gratisSi[0]])>=0)return 0;return o.p[v.s]}
-function buildLine(){const md=S.modal,p=PM(md.pid),v=p.v[md.vi];const mods=[];p.mods.forEach(g=>{if(g.showIf&&md.pick[g.showIf[0]]!==g.showIf[1])return;const l=md.pick[g.g];if(!l)return;const o=g.opts.find(x=>x.l===l);mods.push({g:g.g,l:g.prefix?g.g+' '+l:l,p:optP(o,v,md)})});if(p.salsas&&ARM&&CFG.salsas){[md.pick.Salsa,dosSab(p)?md.pick.Salsa2:null].forEach(id=>{const x=id&&salsaBy(id);if(x)mods.push({g:'Salsa',l:'Salsa '+x.nombre,p:Number(x.extra)||0})})}return lineFrom(p,md.vi,mods,md.qty,(md.quick||[]).concat(md.note&&md.note.trim()?[md.note.trim()]:[]).join(', '))}
+function buildLine(){const md=S.modal,p=PM(md.pid),v=p.v[md.vi];const mods=[];p.mods.forEach(g=>{if(!shownG(g,md))return;const l=md.pick[g.g];if(!l)return;const o=g.opts.find(x=>x.l===l);mods.push({g:g.g,l:g.prefix?g.g+' '+l:l,p:optP(o,v,md)})});if(p.salsas&&ARM&&CFG.salsas){[md.pick.Salsa,dosSab(p)?md.pick.Salsa2:null].forEach(id=>{const x=id&&salsaBy(id);if(x)mods.push({g:'Salsa',l:'Salsa '+x.nombre,p:Number(x.extra)||0})})}return lineFrom(p,md.vi,mods,md.qty,(md.quick||[]).concat(md.note&&md.note.trim()?[md.note.trim()]:[]).join(', '))}
 
 /* ---------- mesero ---------- */
 function mesaState(k){const os=mesaOrders(k);return{os,pc:os.some(o=>o.porConfirmar)||S.orders.some(o=>o.mesa===k&&o.aprobar&&!o.cancel&&!o.closed),listo:os.some(o=>o.lines.some(l=>l.status==='listo')),cuenta:!!S.cuenta[k],total:os.reduce((a,o)=>a+orderSub(o),0)}}
@@ -1304,7 +1306,7 @@ root.addEventListener('click',e=>{
   case'premio':{const c=S.caja,L=c.lc;if(!(L&&L.found&&L.tarro))return;lpost({accion:'canje',telefono:c.tel,puntos:L.meta||10}).then(()=>{toast('Recompensa entregada. Su tarro empieza de nuevo');loadCajaCliente(c.tel)}).catch(er=>toast(er.message));return}
   case'mclose':S.modal=null;break;
   case'mv':{S.modal.vi=+g('i');break}
-  case'mo':{const gr=g('g'),l=g('l');if(l)S.modal.pick[gr]=l;else delete S.modal.pick[gr];if(gr==='Vaso'&&l!=='Escarchado')delete S.modal.pick['Sabor del escarchado'];break}
+  case'mo':{const gr=g('g'),l=g('l');if(l)S.modal.pick[gr]=l;else delete S.modal.pick[gr];PM(S.modal.pid).mods.forEach(x=>{if(!shownG(x,S.modal))delete S.modal.pick[x.g]});break}
   case'dos':S.settings.dosSabores=!S.settings.dosSabores;break;
   case'salav':{const x=salsaBy(g('s'));salSet(x.id,'avail',x.avail===false);break}
   case'salpc':salSet(g('s'),'picor',+g('n'));break;

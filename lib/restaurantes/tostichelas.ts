@@ -6,12 +6,15 @@ import type { Insumo, Producto } from './tipos';
 import type { RestauranteConfig } from './config';
 
 const SAB:string[]=['Sandía','Fresa','Miguelito','Tajín','Piña Mango','Cereza','Mora Azul Truena Pop','Ajonjolí Caramelizado'];
-// Con michelada, cubana o clamato el escarchado va incluido; en cerveza sola se cobra.
+// Con michelada, cubana o clamato el escarchado va incluido; en cerveza sola cuesta +$5 (1/2) o +$10 (Mega).
+// Los vasos extras (michelado, cubano, clamato, escarchado) son vasos adicionales aparte del vaso inicial.
 const PREP:string[]=['Michelada','Cubana','Clamato'];
 const BMODS:any[]=[
  {g:'Preparado',req:true,prefix:false,opts:[{l:'Sola',p:[0,0]},{l:'Michelada',p:[5,10]},{l:'Cubana',p:[15,20]},{l:'Clamato',p:[20,25]}]},
- {g:'Vaso',req:false,prefix:false,opts:[{l:'Escarchado sal y limón',p:[10,15],gratisSi:['Preparado',PREP]},{l:'Escarchado de sabor',p:[10,15],gratisSi:['Preparado',PREP]},{l:'Michelado',p:[20,25]},{l:'Cubano',p:[25,30]},{l:'Clamato',p:[35,50]}]},
- {g:'Sabor del escarchado',req:true,showIf:['Vaso','Escarchado de sabor'],prefix:false,opts:SAB.map(l=>({l,p:[0,0]}))}
+ {g:'Escarchado',req:false,prefix:false,opts:[{l:'Escarchado sal y limón',p:[5,10],gratisSi:['Preparado',PREP]},{l:'Escarchado de sabor',p:[5,10],gratisSi:['Preparado',PREP]}]},
+ {g:'Sabor del escarchado',req:true,showIfAny:[['Escarchado','Escarchado de sabor'],['Vaso extra (aparte del primero)','Vaso escarchado de sabor']],prefix:false,opts:SAB.map(l=>({l,p:[0,0]}))},
+ // Vasos adicionales, aparte del vaso inicial: se cobran como vasos independientes
+ {g:'Vaso extra (aparte del primero)',req:false,prefix:false,opts:[{l:'Vaso escarchado sal y limón',p:[10,15]},{l:'Vaso escarchado de sabor',p:[10,15]},{l:'Vaso michelado',p:[20,25]},{l:'Vaso cubano',p:[25,30]},{l:'Vaso clamato',p:[35,50]}]}
 ];
 const P=(o:any):Producto=>Object.assign({avail:true,mods:[],desc:''},o);
 const T=(id:string,name:string,p1:number,p3:number,prot:Record<string,number>,desc?:string,torKey?:string,ing?:string[])=>P({id,cat:'Tacos',name,desc:desc||'Servidos con papas y nopales',ing:ing||['papas','nopales'],emoji:'🌮',station:'cocina',v:[{l:'Pza',p:p1,f:1,s:0},{l:'Orden (3 pzas)',p:p3,f:3,s:1}],use:Object.assign({[torKey||'tor']:1,nop:.03,pap:.05},prot)});
