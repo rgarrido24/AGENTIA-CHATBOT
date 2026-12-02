@@ -4,7 +4,7 @@
   "private": true,
   "description": "Agentia - CRM & Chatbot con demo Barbería",
   "engines": {
-    "node": ">=20"
+    "node": ">=20 <25"
   },
   "scripts": {
     "bridge:baileys": "node scripts/start-baileys.js",
@@ -45,6 +45,7 @@
     "tenant:list": "node scripts/tenant-admin.js list",
     "tenant:migrate": "node scripts/tenant-admin.js migrate",
     "dev": "npx next dev -p 3010",
+    "postinstall": "node scripts/patch-next-font.js",
     "build": "next build",
     "build:install": "npm install && next build",
     "build:render": "npm install && next build && npm run typecheck",
