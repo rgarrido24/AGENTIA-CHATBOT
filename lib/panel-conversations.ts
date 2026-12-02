@@ -39,6 +39,7 @@ export type PanelConversation = {
   lastMessage?: string;
   lastMessageAt: Date;
   botPaused: boolean;
+  lastReadAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -71,6 +72,7 @@ export type RawConversation = {
   lastMessageAt?: Date | string;
   botPaused?: boolean;
   bot_status?: string;
+  lastReadAt?: Date | string;
   createdAt?: Date | string;
   updatedAt?: Date | string;
 };
@@ -148,6 +150,7 @@ export function normalizePanelConversation(doc: RawConversation, defaultClientId
     lastMessage: typeof doc.lastMessage === 'string' ? doc.lastMessage : undefined,
     lastMessageAt: parseDate(doc.lastMessageAt ?? doc.updatedAt ?? doc.createdAt),
     botPaused: doc.botPaused === true || doc.bot_status === 'paused',
+    lastReadAt: doc.lastReadAt ? parseDate(doc.lastReadAt) : undefined,
     createdAt: parseDate(doc.createdAt),
     updatedAt: parseDate(doc.updatedAt ?? doc.lastMessageAt),
   };
@@ -428,4 +431,14 @@ export async function updatePanelMessageDeliveryStatus(params: {
 export function usesPanelConversations(clientId: string): boolean {
   const c = clientId.trim().toLowerCase();
   return c === 'cwf' || c === 'agentia-ventas' || isIzziClient(c);
+}
+
+
+/** Marca la conversación como leída (la abrió el agente en el panel). */
+export async function markPanelConversationRead(clientId: string, conv: PanelConversation): Promise<void> {
+  if (!conv._id) return;
+  const coll = await conversationsColl();
+  await coll.updateOne({ _id: conv._id, clientId: clientId.trim().toLowerCase() } as any, {
+    $set: { lastReadAt: new Date() },
+  });
 }

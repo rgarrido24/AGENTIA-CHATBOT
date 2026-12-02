@@ -38,21 +38,44 @@ function computeStage(messages: Array<{ role: string; content: string }>, rules:
   return { stage: replies > 0 ? ('lead' as const) : ('keyword' as const), replies };
 }
 
+/** Mensajes anteriores a esta fecha se consideran leídos (el campo lastReadAt se estrenó ese día). */
+const UNREAD_EPOCH_MS = Date.parse(process.env.PANEL_UNREAD_EPOCH || '2026-12-02T09:00:00Z');
+
+/** No leída = el contacto escribió después de la última vez que se abrió la conversación. */
+function isUnread(c: { messages: Array<{ role: string; at: Date }>; lastReadAt?: Date }): boolean {
+  const base = Math.max(UNREAD_EPOCH_MS, c.lastReadAt ? c.lastReadAt.getTime() : 0);
+  for (let i = c.messages.length - 1; i >= 0; i--) {
+    const m = c.messages[i];
+    if (m.role === 'user') return new Date(m.at).getTime() > base;
+  }
+  return false;
+}
+
 export async function GET(req: NextRequest) {
   if (!isAgentiaPanelAuthenticated(req)) {
     return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
   }
 
   const channel = parseChannel(req.nextUrl.searchParams.get('channel'));
-  const conversations = await listPanelConversations(AGENTIA_PANEL_CLIENT_ID, {
-    channel,
-    limit: 300,
+  const allConversations = await listPanelConversations(AGENTIA_PANEL_CLIENT_ID, {
+    channel: 'all',
+    limit: 500,
   });
+  const conversations = channel === 'all' ? allConversations : allConversations.filter((c) => c.channel === channel);
   const db = await getMongoDb();
   const cfg: any = await db.collection('business_configs').findOne({ clientId: 'agentia' });
   const rules: SocialRule[] = Array.isArray(cfg?.socialRules) ? cfg.socialRules : [];
 
+  const unreadByChannel: Record<string, number> = { all: 0, whatsapp: 0, facebook: 0, instagram: 0 };
+  for (const c of allConversations) {
+    if (isUnread(c)) {
+      unreadByChannel.all += 1;
+      unreadByChannel[c.channel] = (unreadByChannel[c.channel] ?? 0) + 1;
+    }
+  }
+
   return NextResponse.json({
+    unreadByChannel,
     phoneDisplay: AGENTIA_PANEL_PHONE_DISPLAY,
     channel,
     conversations: conversations.map((c) => ({
@@ -66,6 +89,7 @@ export async function GET(req: NextRequest) {
       lastMessageAt: c.lastMessageAt.toISOString(),
       messageCount: c.messages.length,
       botPaused: c.botPaused,
+      unread: isUnread(c),
       ...(c.channel === 'whatsapp'
         ? { stage: 'lead' as const, replies: 0 }
         : computeStage(c.messages, rules)),

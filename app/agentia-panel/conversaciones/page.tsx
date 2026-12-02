@@ -29,6 +29,7 @@ type ConversationSummary = {
   messageCount: number;
   botPaused: boolean;
   stage?: 'lead' | 'keyword';
+  unread?: boolean;
   replies?: number;
 };
 
@@ -51,10 +52,10 @@ type ConversationDetail = ConversationSummary & {
 };
 
 const BRAND = {
-  bg: '#080d18',
+  bg: '#070d0d',
   card: 'rgba(255,255,255,0.04)',
   border: 'rgba(255,255,255,0.08)',
-  accent: '#3b82f6',
+  accent: '#2dd4bf',
 } as const;
 
 // SVG logos oficiales de cada canal
@@ -149,6 +150,7 @@ function isDesktopViewport() {
 
 export default function AgentiaConversacionesPage() {
   const [channelFilter, setChannelFilter] = useState<ChannelFilter>('all');
+  const [unreadByChannel, setUnreadByChannel] = useState<Record<string, number>>({});
   const [stageFilter, setStageFilter] = useState<StageFilter>('all');
   const [phoneDisplay, setPhoneDisplay] = useState('+52 984 492 7769');
   const [list, setList] = useState<ConversationSummary[]>([]);
@@ -175,6 +177,7 @@ export default function AgentiaConversacionesPage() {
         return;
       }
       if (typeof data.phoneDisplay === 'string') setPhoneDisplay(data.phoneDisplay);
+      if (data.unreadByChannel) setUnreadByChannel(data.unreadByChannel);
       const items = (data.conversations ?? []) as ConversationSummary[];
       setList(items);
       setSelectedId((prev) => {
@@ -205,6 +208,18 @@ export default function AgentiaConversacionesPage() {
         return;
       }
       setDetail(data.conversation as ConversationDetail);
+      // El servidor ya la marcó como leída: baja la burbuja del canal sin esperar al refresh.
+      setList((prev) => {
+        const was = prev.find((c) => c.id === id);
+        if (was?.unread) {
+          setUnreadByChannel((u) => ({
+            ...u,
+            all: Math.max(0, (u.all ?? 0) - 1),
+            [was.channel]: Math.max(0, (u[was.channel] ?? 0) - 1),
+          }));
+        }
+        return prev.map((c) => (c.id === id ? { ...c, unread: false } : c));
+      });
     } catch {
       setError('Error al cargar historial');
       setDetail(null);
@@ -367,31 +382,27 @@ export default function AgentiaConversacionesPage() {
   return (
     <main
       className="min-h-[100dvh] text-slate-100 flex flex-col"
-      style={{ background: `linear-gradient(160deg, ${BRAND.bg} 0%, #0d1424 60%, ${BRAND.bg} 100%)` }}
+      style={{ background: `linear-gradient(160deg, ${BRAND.bg} 0%, #0b1515 60%, ${BRAND.bg} 100%)` }}
     >
       <header
         className={`${chatOpen ? 'hidden lg:block' : ''}`}
-        style={{ borderBottom: `1px solid ${BRAND.border}`, background: 'rgba(8,13,24,0.95)', backdropFilter: 'blur(12px)' }}
+        style={{ borderBottom: `1px solid ${BRAND.border}`, background: 'rgba(7,13,13,0.95)', backdropFilter: 'blur(12px)' }}
       >
         {/* Top bar: logo + acciones */}
         <div className="flex items-center justify-between gap-3 px-4 py-3">
           {/* Logo Agentia */}
           <div className="flex items-center gap-2.5">
-            <div style={{
-              width: 34, height: 34, borderRadius: 9,
-              background: 'linear-gradient(135deg, #1d4ed8, #3b82f6)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              boxShadow: '0 0 12px rgba(59,130,246,0.4)',
-              flexShrink: 0,
-            }}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z" fill="white" opacity="0.2"/>
-                <path d="M20 2H4C2.9 2 2 2.9 2 4v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z" fill="white"/>
-              </svg>
-            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/pwa/agentia/icon-192.png"
+              alt="Agentia"
+              width={40}
+              height={40}
+              style={{ borderRadius: 12, flexShrink: 0, boxShadow: '0 0 0 1px rgba(255,255,255,0.12)' }}
+            />
             <div>
-              <p className="text-[13px] font-bold text-white leading-tight tracking-tight">agentia</p>
-              <p className="text-[10px] text-blue-400/70 leading-tight">Panel de conversaciones</p>
+              <p className="text-[15px] font-bold text-white leading-tight tracking-tight">Agentia</p>
+              <p className="text-[10px] text-teal-300/70 leading-tight">Bandeja omnicanal</p>
             </div>
           </div>
 
@@ -437,13 +448,13 @@ export default function AgentiaConversacionesPage() {
           {CHANNEL_TABS.map((tab) => {
             const active = channelFilter === tab.id;
             const channelColors: Record<string, string> = {
-              all: 'rgba(59,130,246,0.25)',
+              all: 'rgba(45,212,191,0.18)',
               whatsapp: 'rgba(37,211,102,0.2)',
               facebook: 'rgba(24,119,242,0.2)',
               instagram: 'rgba(220,39,67,0.2)',
             };
             const channelBorders: Record<string, string> = {
-              all: 'rgba(59,130,246,0.5)',
+              all: 'rgba(45,212,191,0.5)',
               whatsapp: 'rgba(37,211,102,0.4)',
               facebook: 'rgba(24,119,242,0.5)',
               instagram: 'rgba(220,39,67,0.4)',
@@ -462,6 +473,14 @@ export default function AgentiaConversacionesPage() {
               >
                 {tab.icon}
                 <span className="text-[13px]">{tab.label}</span>
+                {(unreadByChannel[tab.id] ?? 0) > 0 && (
+                  <span
+                    className="min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold leading-5 text-center text-white"
+                    style={{ background: '#ef4444', boxShadow: '0 0 0 2px #070d0d' }}
+                  >
+                    {unreadByChannel[tab.id] > 99 ? '99+' : unreadByChannel[tab.id]}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -531,13 +550,16 @@ export default function AgentiaConversacionesPage() {
                       type="button"
                       onClick={() => setSelectedId(c.id)}
                       className={`w-full text-left px-4 py-3.5 border-b transition ${
-                        active ? 'bg-blue-900/25' : 'hover:bg-white/5 active:bg-white/10'
+                        active ? 'bg-teal-900/25' : 'hover:bg-white/5 active:bg-white/10'
                       }`}
                       style={{ borderColor: BRAND.border }}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
-                          <p className="font-medium text-white truncate text-[15px]">{c.senderName}</p>
+                          <p className={`text-white truncate text-[15px] ${c.unread ? 'font-bold' : 'font-medium'}`}>
+                            {c.unread && <span className="inline-block h-2 w-2 rounded-full bg-red-500 mr-1.5 align-middle" />}
+                            {c.senderName}
+                          </p>
                           {c.channel === 'whatsapp' ? (
                             <p className="text-xs text-slate-500 truncate">{c.senderId}</p>
                           ) : null}
@@ -597,8 +619,8 @@ export default function AgentiaConversacionesPage() {
                 >
                   <ArrowLeft className="h-5 w-5" />
                 </button>
-                <div className="h-10 w-10 rounded-full bg-blue-900/40 flex items-center justify-center shrink-0">
-                  <User className="h-5 w-5 text-blue-300" />
+                <div className="h-10 w-10 rounded-full bg-teal-900/40 flex items-center justify-center shrink-0">
+                  <User className="h-5 w-5 text-teal-300" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-white truncate flex items-center gap-2 text-[15px]">
@@ -620,7 +642,7 @@ export default function AgentiaConversacionesPage() {
                       type="button"
                       disabled={actionLoading}
                       onClick={() => void takeControl()}
-                      className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-medium disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-xs sm:text-sm font-medium disabled:opacity-50"
                     >
                       <Pause className="h-4 w-4" />
                       <span className="hidden sm:inline">Tomar control</span>
@@ -654,7 +676,7 @@ export default function AgentiaConversacionesPage() {
                       roleLabel={roleLabel(m.role)}
                       fmtWhen={fmtWhen}
                       userBubbleClass="rounded-tl-sm bg-slate-800/80 text-slate-100"
-                      agentBubbleClass="rounded-tr-sm bg-blue-800/50 text-blue-50 border border-blue-600/30"
+                      agentBubbleClass="rounded-tr-sm bg-teal-800/50 text-teal-50 border border-teal-600/30"
                       botBubbleClass="rounded-tr-sm bg-slate-700/60 text-slate-200 border border-slate-600/30"
                     />
                   ))
@@ -667,7 +689,7 @@ export default function AgentiaConversacionesPage() {
                 style={{ borderColor: BRAND.border, background: 'rgba(0,0,0,0.35)' }}
               >
                 {!botPaused && (
-                  <p className="text-xs text-blue-400/80 mb-2">
+                  <p className="text-xs text-teal-400/80 mb-2">
                     Usa &quot;Tomar control&quot; para pausar el bot y responder manualmente.
                   </p>
                 )}
@@ -688,8 +710,8 @@ export default function AgentiaConversacionesPage() {
                       ? 'En Facebook/Instagram solo se envía texto; los adjuntos se guardan en el historial.'
                       : undefined
                   }
-                  accentSendClass="bg-blue-600 hover:bg-blue-500"
-                  textareaClass="flex-1 resize-none rounded-xl px-4 py-3 bg-slate-900/80 border border-slate-700 text-slate-100 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 text-sm min-h-[44px]"
+                  accentSendClass="bg-teal-600 hover:bg-teal-500"
+                  textareaClass="flex-1 resize-none rounded-xl px-4 py-3 bg-slate-900/80 border border-slate-700 text-slate-100 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-teal-500 disabled:opacity-50 text-sm min-h-[44px]"
                 />
               </div>
             </>
