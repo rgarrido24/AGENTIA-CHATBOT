@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { CSSProperties, ReactNode } from 'react';
 import { useState } from 'react';
-import { Image as ImageIcon, Link2, Search, ShoppingCart, Users } from 'lucide-react';
+import { Image as ImageIcon, Link2, Palette, Search, ShoppingCart, Users } from 'lucide-react';
 import { getTenant, type TenantConfig } from '@/lib/wallet-tenant';
 import { LoyaltyTenantProvider } from './tenant-context';
 
@@ -37,6 +37,9 @@ export function LoyaltyShell({ tenantId, tenant: tenantProp, children }: Props) 
     ...(tenant.isDemo || tenantId === 'sabucan'
       ? []
       : [{ href: `${basePath}/enlaces`, label: 'Mi link', icon: Link2 }]),
+    ...(tenant.isDemo || tenantId === 'sabucan' || tenantId === 'carnitas_granada' || tenantId === 'tostichelas'
+      ? []
+      : [{ href: `${basePath}/tarjeta`, label: 'Mi tarjeta', icon: Palette }]),
   ];
 
   const rootStyle = {

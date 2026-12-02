@@ -89,3 +89,35 @@ export async function actualizarClaseWallet(
   if (!res.ok) return { ok: false, detalle: `HTTP ${res.status} ${(await res.text().catch(() => '')).slice(0, 200)}` };
   return { ok: true };
 }
+
+/**
+ * Diseño de la clase de Wallet (color, logo, banner y datos de contacto) tras editarlo el negocio desde su panel.
+ * Las tarjetas ya instaladas se actualizan solas porque heredan de la clase.
+ */
+export async function actualizarDisenoClase(
+  cfg: TenantConfig,
+): Promise<{ ok: boolean; detalle?: string }> {
+  const token = await getWalletAccessToken();
+  if (!token) return { ok: false, detalle: 'Wallet no configurado' };
+  const hero = heroDesdeLogo(cfg.logoUrl, cfg.colorPrimario);
+  const patch: Record<string, unknown> = {
+    reviewStatus: 'UNDER_REVIEW',
+    hexBackgroundColor: cfg.colorPrimario,
+    ...(cfg.walletLogoUrl || cfg.logoUrl ? { programLogo: img(cfg.walletLogoUrl || cfg.logoUrl, `Logo ${cfg.nombre}`) } : {}),
+    ...(hero ? { heroImage: img(hero, `${cfg.nombre} — bienvenida`) } : {}),
+    infoModuleData: {
+      labelValueRows: [
+        ...(cfg.direccion ? [{ columns: [{ label: 'Dónde estamos', value: cfg.direccion }] }] : []),
+        ...(cfg.horario ? [{ columns: [{ label: 'Horario', value: cfg.horario }] }] : []),
+      ],
+      showLastUpdateTime: false,
+    },
+  };
+  const res = await fetch(`${CLASS_URL}/${encodeURIComponent(tenantClassId(cfg))}`, {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(patch),
+  });
+  if (!res.ok) return { ok: false, detalle: `HTTP ${res.status} ${(await res.text().catch(() => '')).slice(0, 200)}` };
+  return { ok: true };
+}

@@ -6,7 +6,24 @@ type Sol = {
   ref: string; tipo: string; trial: boolean; estado: string; negocio: string; whatsapp: string;
   pago: string; total: number; periodo: string; concepto: string | null; createdAt: string; error: string | null; tenantKey: string | null;
 };
-type Ten = { key: string; nombre: string; plan: string; panelActivo: boolean; vigenteHasta?: string; whatsapp?: string; estadoSuscripcion?: string };
+type Ten = { key: string; nombre: string; plan: string; panelActivo: boolean; vigenteHasta?: string; whatsapp?: string; estadoSuscripcion?: string; createdAt?: string; clientes?: number; ultimaVenta?: string | null };
+
+const DIA = 24 * 3600 * 1000;
+/** Días sin ventas (o desde que se creó, si nunca ha vendido). */
+function diasSinUso(t: Ten): number {
+  const base = t.ultimaVenta || t.createdAt;
+  return base ? Math.floor((Date.now() - new Date(base).getTime()) / DIA) : 0;
+}
+function usoTexto(t: Ten): string {
+  if (!t.ultimaVenta) return 'Nunca ha registrado ventas';
+  const d = diasSinUso(t);
+  return d <= 0 ? 'Hoy' : d === 1 ? 'Hace 1 día' : `Hace ${d} días`;
+}
+function usoClase(t: Ten): string {
+  const d = diasSinUso(t);
+  if (!t.ultimaVenta) return d >= 2 ? 'text-red-400 font-semibold' : 'text-yellow-300';
+  return d >= 3 ? 'text-red-400 font-semibold' : d >= 1 ? 'text-yellow-300' : 'text-green-400';
+}
 
 const pendientes = ['pendiente_spei', 'pendiente_pago', 'error_checkout', 'monto_no_coincide', 'pagado', 'error_activacion'];
 
@@ -79,12 +96,12 @@ export default function AdminLealtad() {
 
       <h2 className="mt-8 text-lg font-semibold">Negocios (self-serve)</h2>
       <table className="mt-2 w-full text-left">
-        <thead className="opacity-60"><tr><th>Negocio</th><th>Plan</th><th>Estado</th><th>Vigente hasta</th><th>WhatsApp</th></tr></thead>
+        <thead className="opacity-60"><tr><th>Negocio</th><th>Plan</th><th>Estado</th><th>Vigente hasta</th><th>WhatsApp</th><th>Clientes</th><th>Última venta</th></tr></thead>
         <tbody>
           {tens.map((t) => (
             <tr key={t.key} className="border-t border-white/10">
               <td className="py-2"><a className="underline" href={`/n/${t.key}/login`} target="_blank">{t.nombre}</a></td>
-              <td>{t.plan}</td><td>{t.panelActivo === false ? 'pausado' : 'activo'}</td><td>{f(t.vigenteHasta)}</td><td>{t.whatsapp}</td>
+              <td>{t.plan}</td><td>{t.panelActivo === false ? 'pausado' : 'activo'}</td><td>{f(t.vigenteHasta)}</td><td>{t.whatsapp}</td><td>{t.clientes ?? 0}</td><td className={usoClase(t)}>{usoTexto(t)}</td>
             </tr>
           ))}
         </tbody>
