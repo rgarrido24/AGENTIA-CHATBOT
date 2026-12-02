@@ -5,9 +5,9 @@ export type MetodoPago = 'SPEI' | 'OXXO' | 'Mercado Pago';
 export const PRECIO_BASE = { mensual: 399, anual: 3990 } as const;
 export const PRECIO_SUCURSAL = { mensual: 150, anual: 1500 } as const;
 export const COMISION_TARJETA = 0.05;
-/** Oferta "Buen Mes": anual de la 1ª sucursal a este precio (cupo y vigencia en lealtad-promo.ts). */
+/** Promo Navidad: anual de la 1ª sucursal a este precio (cupo y vigencia en lealtad-promo.ts). */
 export const PRECIO_PROMO_ANUAL = 1990;
-/** Oferta "Buen Mes": primer mes a este precio (vigencia en lealtad-promo.ts). Después se cobra el normal. */
+/** Promo Navidad: primer mes a este precio (vigencia en lealtad-promo.ts). Después se cobra el normal. */
 export const PRECIO_PROMO_MES = 199;
 export type PromoTipo = 'anual' | 'mes' | null;
 

@@ -60,7 +60,7 @@ export function RenovarForm({
       <label className="mt-6 block text-sm text-white/70">Periodo</label>
       <select className={box} value={periodo} onChange={(e) => setPeriodo(e.target.value as Periodo)}>
         <option value="mensual" className="text-black">{promoMes ? 'Mensual — primer mes $199, después $399 (+$150 por sucursal adicional)' : 'Mensual — $399 (+$150 por sucursal adicional)'}</option>
-        <option value="anual" className="text-black">{promoAnual ? 'Anual — $1,990 · oferta Buen Mes (antes $3,990)' : 'Anual — $3,990 (paga 10, usa 12)'}</option>
+        <option value="anual" className="text-black">{promoAnual ? 'Anual — $1,990 · promo Navidad (antes $3,990)' : 'Anual — $3,990 (paga 10, usa 12)'}</option>
       </select>
 
       <label className="mt-4 block text-sm text-white/70">Forma de pago</label>

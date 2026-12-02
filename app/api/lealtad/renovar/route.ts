@@ -36,7 +36,7 @@ async function manejar(req: Request) {
 
   const periodo: Periodo = b.periodo === 'anual' ? 'anual' : 'mensual';
   const pago: MetodoPago = b.pago === 'OXXO' ? 'OXXO' : b.pago === 'Mercado Pago' ? 'Mercado Pago' : 'SPEI';
-  // Buen Mes: solo anual, con cupo y una vez por negocio.
+  // Promo Navidad: solo anual, con cupo y una vez por negocio.
   const promoTipo = await promoTipoNegocio(periodo, key);
   const precioReal = calcularTotal(periodo, Number(b.sucursales) || Number(t.sucursales) || 1, pago, promoTipo);
   // SOLO PARA PRUEBAS: LEALTAD_PRECIO_TEST=20 cobra $20 en vez del total. Quitar la variable al terminar.
