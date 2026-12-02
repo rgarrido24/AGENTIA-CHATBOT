@@ -49,6 +49,33 @@ export async function estadoPromo(): Promise<EstadoPromo> {
   return { ...base, activa: restantes > 0, restantes };
 }
 
+/**
+ * Bloque para el bot de ventas: la promo vigente, leída del servidor (fechas, precios y lugares reales).
+ * Si no hay promo activa, devuelve '' y el bot no menciona ninguna.
+ */
+export async function textoPromoParaBot(): Promise<string> {
+  let anual: EstadoPromo | null = null;
+  try { anual = await estadoPromo(); } catch { anual = null; }
+  const mes = estadoPromoMes();
+  if (!(anual && anual.activa) && !mes.activa) return '';
+  const fmt = (iso: string) => new Date(iso).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', timeZone: 'America/Mexico_City' });
+  const fin = fmt((anual && anual.activa ? anual.fin : mes.fin));
+  const lineas = [
+    `## PROMO NAVIDAD VIGENTE (dato real del servidor; termina el ${fin})`,
+  ];
+  if (mes.activa) lineas.push(`- Primer mes a $${PRECIO_PROMO_MES} MXN (antes $399). Después $399/mes, sin permanencia. Una vez por negocio.`);
+  if (anual && anual.activa) lineas.push(`- Plan anual a $1,990 MXN el primer año (antes $3,990), equivale a ~$166/mes. Solo ${anual.cupo} lugares y QUEDAN ${anual.restantes}. Una vez por negocio. El lugar se asegura al pagar.`);
+  lineas.push(
+    `- Antes de pagar puede usar 7 días de prueba gratis, sin tarjeta (la prueba no aparta el precio ni el lugar).`,
+    `- Precios con IVA incluido y factura. Por SPEI u OXXO es el precio publicado; con tarjeta vía Mercado Pago se suma 5%.`,
+    `- Para contratar o probar: https://agentia.software/lealtad#buenmes`,
+    `CÓMO USARLA: menciona la promo navideña de forma natural en tu primera respuesta a quien pregunte por la tarjeta, por LEALTAD, por precio o por una demo. ` +
+      `Puedes decir cuántos lugares quedan (es el número real de arriba) y la fecha de cierre para dar urgencia, sin presionar ni inventar. ` +
+      `Nunca prometas descuentos, fechas ni lugares distintos a estos. Cierra pidiendo su giro y su WhatsApp, o mandando el link.`,
+  );
+  return lineas.join('\n');
+}
+
 /** ¿Este negocio existente puede usar la promo anual al renovar? Solo con cupo y una vez por negocio (de por vida). */
 export async function promoParaNegocio(tenantKey: string): Promise<boolean> {
   const ya = await (await getMongoDb())

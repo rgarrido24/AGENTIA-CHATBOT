@@ -521,7 +521,7 @@
   <div class="hero">
     <div class="wrap hero-grid">
       <div class="rv in">
-        <a class="xmas-pill" href="#buenmes" id="heroXmas" hidden><i>NAVIDAD</i> <span id="heroXmasTxt">Anual a $1,990 · solo 50 negocios</span> →</a>
+        <a class="xmas-pill" href="#buenmes" id="heroXmas" hidden><i>NAVIDAD</i> <span id="heroXmasTxt">Anual a $1,990 · lugares limitados</span> →</a>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;"><span class="iva-badge">✓ IVA incluido</span><span class="iva-badge xg">Factura CFDI</span><span class="iva-badge wh">Google Wallet</span></div>
         <h1>El cliente que no regresa no avisa. <em>Nosotros sí te avisamos.</em></h1>
         <p class="sub">Tarjeta de lealtad en Google Wallet + un panel que te dice, con nombre y días, quién se está enfriando. El mensaje de WhatsApp queda listo: tú lo revisas y lo envías. Sin app nueva para tus clientes, sin cambiar tu caja.</p>
@@ -588,7 +588,7 @@
       </div>
       <div class="bm-card tilt-card" id="bmAnualCard" hidden>
         <svg class="bm-moño" viewBox="0 0 74 52" aria-hidden="true"><path d="M37 30 C20 8 4 10 6 24 C8 36 26 34 37 30 Z" fill="#F2C14E"/><path d="M37 30 C54 8 70 10 68 24 C66 36 48 34 37 30 Z" fill="#E0B23E"/><circle cx="37" cy="29" r="7" fill="#FFDF8A"/></svg>
-        <span class="bm-tag">Promo Navidad · 50 lugares nuevos</span>
+        <span class="bm-tag">Promo Navidad · <span id="bmTagCupo">lugares limitados</span></span>
         <h2>Tu tarjeta de lealtad todo el año por $1,990</h2>
         <div class="bm-price"><span class="now">$1,990</span><span class="was">$3,990</span><span>MXN / año · IVA incluido</span></div>
         <p>Plan anual de 1 sucursal, con panel de caja, banner con QR, link para redes y factura CFDI. Equivale a $165.83 al mes.</p>
@@ -1406,7 +1406,7 @@
         var pm = !!(window.__promo && window.__promo.activa);
         $("mainPrice").textContent= pm ? "$1,990" : "$3,990"; $("mainPricePer").textContent="MXN / año";
         $("pricePeriodLabel").textContent= pm ? "por año · promo Navidad (antes $3,990)" : "por año · paga 10, usa 12";
-        $("priceSub").textContent= pm ? "Promo Navidad, solo 50 negocios. Equivale a $165.83/mes. Factura CFDI incluida." : "Equivale a $332.50/mes. Precio final por SPEI u OXXO. Factura CFDI incluida.";
+        $("priceSub").textContent= pm ? "Promo Navidad, solo " + ((window.__promo && window.__promo.cupo) || 50) + " negocios. Equivale a $165.83/mes. Factura CFDI incluida." : "Equivale a $332.50/mes. Precio final por SPEI u OXXO. Factura CFDI incluida.";
         $("extraSucursal").innerHTML='Sucursal adicional: <strong>+$1,500/año IVA incluido</strong> (o +$150/mes). Mismo panel, su propia caja.';
         $("paySpeiPrice").innerHTML=(pm?'$1,990':'$3,990')+' <small style="font-size:13px;font-weight:600;color:var(--muted);">IVA incluido</small>';
         $("payOxxoPrice").innerHTML=(pm?'$1,990':'$3,990')+' <small style="font-size:13px;font-weight:600;color:var(--muted);">IVA incluido</small>';
@@ -1742,7 +1742,7 @@
         var txt = left<=10 ? "¡últimos "+left+" lugares!" : "quedan "+left+" de "+cupo+" lugares";
         $("bmLeft").textContent=txt.charAt(0).toUpperCase()+txt.slice(1);
         $("bmBar").style.width=Math.max(4,Math.round((cupo-left)/cupo*100))+"%";
-        $("bmCupo").textContent=cupo; $("bmFin").textContent="el "+fmt(p.fin);
+        $("bmCupo").textContent=cupo; var tg=$("bmTagCupo"); if(tg) tg.textContent="solo "+cupo+" lugares"; $("bmFin").textContent="el "+fmt(p.fin);
         show("bmAnualCard",true);
         partes.push("anual <b>$1,990</b> ("+txt+")");
         var cta=$("bmCta"); if(cta) cta.addEventListener("click",function(){ if(window.__setPriceAnnual) window.__setPriceAnnual(true); });

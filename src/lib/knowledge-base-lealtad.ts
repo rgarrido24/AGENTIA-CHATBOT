@@ -48,8 +48,10 @@ PLAN BASE $399 MXN/mes — 1 sucursal. Incluye:
 - Aviso de cumpleaños con el mensaje listo
 - Soporte por WhatsApp incluido
 Sucursal extra: +$150 MXN/mes cada una.
+Plan anual: $3,990 MXN/año (paga 10 meses, usa 12).
+Prueba gratis: 7 días, sin tarjeta y sin cargos automáticos. Al día 7 se pausa si no contrata; sus clientes y puntos se guardan.
 NUNCA menciones $299, $499, "plan básico" ni "desde $299".
-Si preguntan por un plan más barato: el plan base es $399. Extra sucursales van aparte.
+Si preguntan por un plan más barato: el plan base es $399. Si hay una PROMO NAVIDAD VIGENTE (bloque aparte), ofrécela primero. Extra sucursales van aparte.
 
 ## ONBOARDING
 Con el logo, el pase puede estar activo en unas 24 horas. Agentia conecta; el dueño no instala servidores ni aprende un software.

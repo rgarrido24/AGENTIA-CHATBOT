@@ -57,6 +57,7 @@ import {
   isLealtadSalesClient,
   KNOWLEDGE_BASE_LEALTAD,
 } from '../lib/knowledge-base-lealtad';
+import { textoPromoParaBot } from '@/lib/lealtad-promo';
 import {
   extractDocDataFromImage,
   formatConfirmationMessage,
@@ -741,6 +742,17 @@ export async function handleChat(params: {
         `NUNCA menciones $299 ni $499 ni plan Básico. ` +
         `Si preguntan por ser vendedor o comisión: idea general (comisiones recurrentes, sin inversión), ` +
         `SIN montos ni porcentajes, y remite a un asesor por WhatsApp.\n`;
+      try {
+        const promo = await textoPromoParaBot();
+        if (promo) {
+          finalSystemInstruction +=
+            `\n${promo}\n` +
+            `REGLA: mientras esta promo esté vigente, SÍ puedes decir $199 (primer mes) y $1,990 (anual); ` +
+            `aclara siempre que después del primer mes son $399/mes.\n`;
+        }
+      } catch (e) {
+        console.error('[lealtad] promo para el bot:', e);
+      }
     }
 
     if (isIzziClient(clientId) && knowledgeBaseIzzi) {
