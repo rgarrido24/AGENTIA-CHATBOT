@@ -136,6 +136,32 @@ const cleanNom=v=>String(v||'').replace(/[<>|]/g,'').replace(/\s+/g,' ').trim().
 function addPoints(c,sub,disc){return;let cu=S.cust.find(x=>x.tel===c.tel);if(!cu){cu={tel:c.tel,name:c.name||'Cliente',pts:0,visits:0,last:0};S.cust.push(cu)}if(c.name&&cu.name==='Cliente')cu.name=c.name;cu.pts+=Math.floor((sub-disc)/10);cu.visits++;cu.last=0}
 function closeTicket(orders,o2){const lines=[];orders.forEach(o=>o.lines.forEach(l=>lines.push(Object.assign({},l,{cost:lineCost(l)}))));const sub=sumLines(lines);const t=Object.assign({id:(o2&&o2.method==='Link de pago'&&!anyTok())?custId():S.tseq++,ts:Date.now(),lines,sub,disc:0,tip:0,method:'Efectivo',cliente:{},canal:'mesa',mesa:null,orderIds:orders.map(o=>o.id)},o2);t.total=sub-t.disc+t.tip+(t.envio||0);S.tickets.push(t);orders.forEach(o=>{o.closed=true});if(t.mesa&&!mesaOrders(t.mesa).length)delete S.cuenta[t.mesa];addPoints(t.cliente,sub,t.disc);return t}
 function restockCancel(o){if(!o.hold)deduct(o,-1);o.cancel=true}
+/* cancelar UN platillo (mesero, cocina, barra, caja o dueño): sale del pedido, el total se recalcula solo y queda un aviso para el otro lado */
+const LCAN_MOT=['Error al capturar','El cliente cambió de opinión','Se acabó el producto','Problema con el producto','El cliente se fue'];
+function lcanDo(oid,uidL,motivo,nota){
+ const o=S.orders.find(x=>String(x.id)===String(oid));if(!o||o.cancel||o.closed)return false;
+ const i=o.lines.findIndex(x=>x.uid===uidL);if(i<0)return false;
+ const l=o.lines[i];let costo=0;
+ if(!o.hold){if(l.status==='nuevo')deduct({lines:[l],src:'mesero'},-1);else costo=lineCost(l)}
+ o.lines.splice(i,1);
+ o.lcancel=(o.lcancel||[]).concat([{uid:l.uid,name:l.name,v:l.v,qty:l.qty,unit:l.unit,station:l.station,st:l.status,por:S.role||'mesero',motivo:motivo||'',nota:String(nota||'').slice(0,80),ts:Date.now(),costo:Math.round(costo*100)/100,vista:false}]);
+ if(!o.lines.length){o.cancel=true;S.cancelados++}
+ return true}
+function lcanHtml(md){
+ const o=S.orders.find(x=>String(x.id)===String(md.oid)),l=o&&o.lines.find(x=>x.uid===md.uid);
+ if(!o||!l)return'<div class="row between"><h2>Platillo</h2><button class="btn ghost sm" data-a="mclose">Cerrar</button></div><div class="small muted">Ya no está en el pedido.</div>';
+ const prep=l.status!=='nuevo'&&!o.hold;
+ let h='<div class="row between"><h2>Cancelar platillo</h2><button class="btn ghost sm" data-a="mclose">Cerrar</button></div><div class="stack" style="margin-top:10px"><div class="b">'+esc(ordEtq(o))+'</div><div class="small">'+l.qty+' × '+lineHtml(l)+' · '+stPill(l.status)+'</div>';
+ h+='<div class="banner '+(prep?'warn':'good')+'">'+(o.hold?'Aún no llega a cocina.':prep?'Ya se empezó a preparar o ya está listo: se pierde el insumo (costo aprox. '+m(lineCost(l))+'). Cocina y mesero verán el aviso.':'Todavía no se prepara: el inventario regresa completo. Cocina y mesero verán el aviso.')+'</div>';
+ h+='<div class="b small">Motivo</div><div class="chips">'+LCAN_MOT.map(x=>'<button class="chip" data-a="ocmot" data-v="'+x+'" aria-pressed="'+(md.motivo===x)+'">'+x+'</button>').join('')+'</div>';
+ h+='<label class="f">Nota (opcional)<input type="text" maxlength="80" data-in="ocnota" value="'+esc(md.nota||'')+'" placeholder="Qué pasó"></label>';
+ return h+'<button class="btn pri" data-a="lcgo"'+(md.motivo?'':' disabled')+'>Cancelar este platillo</button></div>'}
+/* avisos de cancelación: cocina ve lo que cancela el mesero y el mesero lo que cancela cocina */
+function lcAvisos(filtro,quien){
+ const now=Date.now();let h='';
+ S.orders.forEach(o=>(o.lcancel||[]).forEach(e=>{if(e.vista||now-e.ts>1800000||!filtro(e,o))return;
+  h+='<div class="banner bad"><div class="row between" style="align-items:flex-start;gap:8px"><div class="small grow"><b>CANCELADO</b> · '+esc(ordEtq(o))+'<div><s>'+e.qty+' × '+esc(e.name)+(e.v?' ('+esc(e.v)+')':'')+'</s></div><div class="xs">'+esc(e.motivo)+(e.nota?' · '+esc(e.nota):'')+' · lo canceló '+esc(e.por==='cocina'?'cocina':e.por==='barra'?'barra':e.por==='mesero'?'el mesero':e.por==='caja'?'caja':'el dueño')+' hace '+ago(e.ts)+'</div></div><button class="btn sm" data-a="lvista" data-o="'+o.id+'" data-u="'+e.uid+'">Enterado</button></div></div>'}));
+ return h}
 function beep(){if(!S||!S.sound)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();[[880,0],[1175,.22]].forEach(x=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+x[1];o.type='triangle';o.frequency.value=x[0];o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.45,t);g.gain.exponentialRampToValueAtTime(.001,t+.4);o.start(t);o.stop(t+.42)})}catch(e){}}
 let audioUnlock=false;function unlockAudio(){if(audioUnlock)return;audioUnlock=true;const f=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}};document.addEventListener('pointerdown',f,{once:true,capture:true});document.addEventListener('keydown',f,{once:true,capture:true})}
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;$('#toast').appendChild(d);setTimeout(()=>d.remove(),3200)}
@@ -359,7 +385,7 @@ function modalHtml(){
   if(NUEVO&&md.target==='cli')h+=nvPairHtml(p);
   h+='<div class="row between"><div class="qty"><button data-a="mq" data-d="-1" aria-label="Quitar uno">−</button><b class="num">'+md.qty+'</b><button data-a="mq" data-d="1" aria-label="Agregar uno">+</button></div><button class="btn pri" data-a="madd"'+(ready?'':' disabled')+'>Agregar '+m(ln.unit*md.qty)+'</button></div></div>';
  }
- if(md.type==='ocan'){h+=ocanHtml(md)}
+ if(md.type==='ocan'){h+=ocanHtml(md)}if(md.type==='lcan'){h+=lcanHtml(md)}
  if(md.type==='revs'){const p=PM(md.pid),a=avgOf(md.pid),r=S.soc.rate[md.pid];const revs=S.soc.reviews.filter(x=>x.pid===md.pid&&!x.hide).sort((x,y)=>relv(y)-relv(x));
   h+='<div class="row between"><h2>Opiniones · '+esc(p?p.name:'')+'</h2><button class="btn ghost sm" data-a="mclose">Cerrar</button></div><div class="stack" style="margin-top:10px"><div class="soc">'+starsHtml(a)+'<span class="num">'+(r.n?a.toFixed(1)+' ('+r.n+')':'Sin calificaciones')+'</span></div>'+(revs.length?revItems(revs,30):'<div class="small muted">Aún no hay opiniones. Sé el primero.</div>')+'<div class="xs muted">Mostramos primero las más útiles: con foto y buena calificación.</div><button class="btn pri" data-a="review" data-p="'+md.pid+'">Calificar y opinar</button></div>';
  }
@@ -448,10 +474,10 @@ function vMesero(){
 function qrHtml(k){let s='';let a=parseInt(tokenOf(k),10);for(let i=0;i<81;i++){a=(a*1103515245+12345)&0x7fffffff;const corner=(i%9<3&&Math.floor(i/9)<3)||(i%9>5&&Math.floor(i/9)<3)||(i%9<3&&Math.floor(i/9)>5);s+='<i class="'+((corner||a%3===0)?'on':'')+'"></i>'}return'<div class="qr" aria-hidden="true">'+s+'</div>'}
 function mDetail(k){
  const s=mesaState(k);const pend=S.orders.filter(o=>o.mesa===k&&o.aprobar&&!o.cancel&&!o.closed);let h='<div class="card stack"><div class="row between"><h3>'+mLabel(k)+'</h3><span class="b num">'+m(s.total)+'</span></div><div class="row" style="gap:12px">'+mesaQr(k)+'<div class="small muted">QR de la mesa (se imprime en Dueño, Lealtad y QR). El QR es propio de esta mesa. El cliente ve su cuenta y, si el dueño abre los pedidos, puede pedir desde su lugar.</div></div>';
- if(!s.os.length&&!pend.length)h+='<div class="small muted">Mesa libre. Agrega un pedido o espera a que el cliente escanee el QR.</div>';
+ h+=lcAvisos((e,o)=>o.mesa===k&&(e.por==='cocina'||e.por==='barra'));if(!s.os.length&&!pend.length)h+='<div class="small muted">Mesa libre. Agrega un pedido o espera a que el cliente escanee el QR.</div>';
  pend.concat(s.os).forEach(o=>{h+='<div class="stack" style="gap:6px"><div class="row between"><span class="b small">Pedido #'+o.id+(o.nombre?' · '+esc(o.nombre):'')+' · '+(o.src==='cliente'?'por QR del cliente':'tomado por mesero')+'</span><span class="xs muted">hace '+ago(o.created)+'</span></div>';
   if(o.aprobar)h+='<div class="banner bad"><b>Pedido por aprobar.</b> El cliente lo pidió desde su celular. Revisa que sea real y mándalo a cocina.<div class="row" style="margin-top:6px"><button class="btn sm pri" data-a="aprob" data-o="'+o.id+'">Aprobar y mandar a cocina</button><button class="btn sm" data-a="rechaz" data-o="'+o.id+'">Rechazar</button></div></div>';else if(o.porConfirmar)h+='<div class="banner bad"><b>Confirma que hay gente en la mesa.</b> Si no hay nadie, anula el pedido y regresa el inventario.<div class="row" style="margin-top:6px"><button class="btn sm pri" data-a="conf" data-o="'+o.id+'">Sí, hay clientes</button><button class="btn sm" data-a="anular" data-o="'+o.id+'">Anular pedido</button></div></div>';
-  o.lines.forEach((l,li)=>{h+='<div class="row between" style="align-items:flex-start"><div class="small grow">'+l.qty+' × '+lineHtml(l)+(l.extra?' <span class="xs muted">(agregado por el mesero)</span>':'')+'</div>'+(o.aprobar?'<span class="row" style="gap:4px"><button class="btn ghost sm" data-a="lqty" data-o="'+o.id+'" data-i="'+li+'" data-d="-1" aria-label="Quitar uno">−</button><button class="btn ghost sm" data-a="lqty" data-o="'+o.id+'" data-i="'+li+'" data-d="1" aria-label="Agregar uno">+</button><button class="btn ghost sm" data-a="lrm" data-o="'+o.id+'" data-i="'+li+'">Quitar</button></span>':stPill(l.status))+'</div>'});
+  o.lines.forEach((l,li)=>{h+='<div class="row between" style="align-items:flex-start"><div class="small grow">'+l.qty+' × '+lineHtml(l)+(l.extra?' <span class="xs muted">(agregado por el mesero)</span>':'')+'</div>'+(o.aprobar?'<span class="row" style="gap:4px"><button class="btn ghost sm" data-a="lqty" data-o="'+o.id+'" data-i="'+li+'" data-d="-1" aria-label="Quitar uno">−</button><button class="btn ghost sm" data-a="lqty" data-o="'+o.id+'" data-i="'+li+'" data-d="1" aria-label="Agregar uno">+</button><button class="btn ghost sm" data-a="lrm" data-o="'+o.id+'" data-i="'+li+'">Quitar</button></span>':stPill(l.status)+'<button class="btn ghost sm" data-a="lcan" data-o="'+o.id+'" data-u="'+l.uid+'" aria-label="Cancelar este platillo">Cancelar</button>')+'</div>'});
   if(o.aprobar)h+='<div class="row between"><span class="small b">Total '+m(orderSub(o))+'</span><button class="btn sm" data-a="oadd" data-o="'+o.id+'">Agregar o sugerir algo</button></div>';
   h+='</div><hr>'});
  {const rl=readyLines(k);if(rl.length)h+='<button class="btn pri" data-a="servall" data-k="'+k+'">Ya lo entregué ('+rl.length+')</button>'}
@@ -471,12 +497,12 @@ function vKds(st){
  const stOf=x=>x.ls.every(l=>l.status==='listo')?'listo':x.ls.some(l=>l.status==='preparando')?'preparando':'nuevo';
  const cols=[['nuevo','Nuevos'],['preparando','Preparando'],['listo','Listos']];
  const sc=S.kds.screen;
- let h='<div class="stack" style="margin-top:12px"><div class="row between"><h2>'+title+'</h2><span class="row" style="gap:8px"><span class="small muted">'+(sc?'Modo pantalla: sin tocar. Avanza solo; el pedal o botón marca listo.':'Se actualiza solo. Toca el botón de cada comanda para avanzar.')+'</span><button class="btn sm" data-a="kscreen" aria-pressed="'+sc+'">'+(sc?'Salir de modo pantalla':'Modo pantalla (sin tocar)')+'</button></span></div><div class="kds">';
+ let h='<div class="stack" style="margin-top:12px"><div class="row between"><h2>'+title+'</h2><span class="row" style="gap:8px"><span class="small muted">'+(sc?'Modo pantalla: sin tocar. Avanza solo; el pedal o botón marca listo.':'Se actualiza solo. Toca el botón de cada comanda para avanzar.')+'</span><button class="btn sm" data-a="kscreen" aria-pressed="'+sc+'">'+(sc?'Salir de modo pantalla':'Modo pantalla (sin tocar)')+'</button></span></div>'+lcAvisos((e,o)=>e.station===st&&e.por!==st)+'<div class="kds">';
  cols.forEach(c=>{const arr=tks.filter(x=>stOf(x)===c[0]).sort((a,b)=>a.o.created-b.o.created);
   h+='<div class="kcol"><h3>'+c[1]+' ('+arr.length+')</h3>';
   if(!arr.length)h+='<div class="small muted">Sin comandas</div>';
   arr.forEach(x=>{const mi=mins(x.o.created);const cls=c[0]==='listo'?'ok':mi>=15?'late':'';
-   h+='<div class="ticket '+cls+'"><div class="row between"><b>'+(x.o.canal==='mesa'?mLabel(x.o.mesa)+(x.o.nombre?' · '+esc(x.o.nombre):''):x.o.canal==='llevar'?'Para llevar':'Entrega')+' · #'+x.o.id+'</b><span class="status '+(mi>=15&&c[0]!=='listo'?'s-bad':'s-neutral')+' num">'+mi+' min</span></div>'+(x.o.porConfirmar?'<div class="xs" style="color:var(--warn)">Mesero por confirmar mesa</div>':'')+'<ul>'+x.ls.map(l=>'<li>'+l.qty+' × '+lineHtml(l)+'</li>').join('')+'</ul>'+(sc?(c[0]==='nuevo'?'<span class="small muted">Entra a preparación en unos segundos</span>':c[0]==='preparando'?'<span class="small b">Pedal o tecla Espacio: marcar listo</span>':'<span class="small b" style="color:var(--good)">Listo. El mesero ya fue avisado</span>'):(c[0]==='nuevo'?'<button class="btn pri sm" data-a="kadv" data-o="'+x.o.id+'" data-s="'+st+'">Marcar listo</button>':c[0]==='preparando'?'<button class="btn pri sm" data-a="kadv" data-o="'+x.o.id+'" data-s="'+st+'">Marcar listo</button>':'<span class="small b" style="color:var(--good)">Esperando al mesero</span>'))+'</div>'});
+   h+='<div class="ticket '+cls+'"><div class="row between"><b>'+(x.o.canal==='mesa'?mLabel(x.o.mesa)+(x.o.nombre?' · '+esc(x.o.nombre):''):x.o.canal==='llevar'?'Para llevar':'Entrega')+' · #'+x.o.id+'</b><span class="status '+(mi>=15&&c[0]!=='listo'?'s-bad':'s-neutral')+' num">'+mi+' min</span></div>'+(x.o.porConfirmar?'<div class="xs" style="color:var(--warn)">Mesero por confirmar mesa</div>':'')+'<ul>'+x.ls.map(l=>'<li>'+l.qty+' × '+lineHtml(l)+(sc?'':' <button class="btn ghost sm" data-a="lcan" data-o="'+x.o.id+'" data-u="'+l.uid+'" aria-label="Cancelar este platillo">Cancelar</button>')+'</li>').join('')+'</ul>'+(sc?(c[0]==='nuevo'?'<span class="small muted">Entra a preparación en unos segundos</span>':c[0]==='preparando'?'<span class="small b">Pedal o tecla Espacio: marcar listo</span>':'<span class="small b" style="color:var(--good)">Listo. El mesero ya fue avisado</span>'):(c[0]==='nuevo'?'<button class="btn pri sm" data-a="kadv" data-o="'+x.o.id+'" data-s="'+st+'">Marcar listo</button>':c[0]==='preparando'?'<button class="btn pri sm" data-a="kadv" data-o="'+x.o.id+'" data-s="'+st+'">Marcar listo</button>':'<span class="small b" style="color:var(--good)">Esperando al mesero</span>'))+'</div>'});
   h+='</div>'});
  return h+'</div></div>'}
 
@@ -532,7 +558,29 @@ function cobroTot(){const c=S.caja,os=cobroOrders(c.sel);const env=os.reduce((a,
 const cambioTxt=tot=>{const r=parseFloat(S.caja.recv);if(!r)return'Cambio: escribe lo recibido';return r>=tot?'Cambio: '+m(r-tot):'Faltan '+m(tot-r)};
 function dayTickets(){const d=new Date();d.setHours(0,0,0,0);return S.tickets.filter(t=>t.ts>=d.getTime())}
 const movNet=()=>S.caja.movs.reduce((a,x)=>a+(x.tipo==='entrada'?x.monto:-x.monto),0);
+const DIAS=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const dkey=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+function semIni(off){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7)-7*(off||0));return d}
+function propDias(n){const out=[],h=new Date();h.setHours(0,0,0,0);for(let i=n-1;i>=0;i--){const d=new Date(h);d.setDate(d.getDate()-i);out.push(d)}return out}
+function diaFila(d){const a=d.getTime(),b=a+86400000,ts=S.tickets.filter(t=>t.ts>=a&&t.ts<b);let sub=0,tip=0,tot=0;const by={};ts.forEach(t=>{sub+=t.sub-t.disc;tip+=t.tip||0;tot+=t.total;by[t.method]=(by[t.method]||0)+(t.tip||0)});return{d,n:ts.length,sub,tip,tot,by}}
+function propCard(n,tit){const f=propDias(n).map(diaFila),tot=f.reduce((a,x)=>a+x.tip,0);return '<div class="card stack"><h3>'+tit+'</h3>'+f.map(x=>'<div class="row between"><span>'+DIAS[x.d.getDay()]+' '+x.d.getDate()+'/'+(x.d.getMonth()+1)+'</span><b class="num">'+m(x.tip)+'</b></div>').join('')+'<div class="sep"></div><div class="row between"><span class="b">Total propinas</span><b class="num">'+m(tot)+'</b></div></div>'}
+function corteSemana(){
+ const c=S.caja,off=c.woff||0,ini=semIni(off),fin=new Date(ini);fin.setDate(fin.getDate()+6);
+ const dias=[];for(let i=0;i<7;i++){const d=new Date(ini);d.setDate(d.getDate()+i);dias.push(diaFila(d))}
+ const T=dias.reduce((a,x)=>({n:a.n+x.n,sub:a.sub+x.sub,tip:a.tip+x.tip,tot:a.tot+x.tot}),{n:0,sub:0,tip:0,tot:0});
+ const a=ini.getTime(),b=a+7*86400000,wt=S.tickets.filter(t=>t.ts>=a&&t.ts<b),by={};wt.forEach(t=>{by[t.method]=(by[t.method]||0)+t.total});
+ let h='<div class="card stack"><div class="row between"><button class="btn ghost sm" data-a="cwk" data-d="1">‹ Semana anterior</button><b class="small">'+ini.getDate()+'/'+(ini.getMonth()+1)+' al '+fin.getDate()+'/'+(fin.getMonth()+1)+(off?'':' (esta semana)')+'</b><button class="btn ghost sm" data-a="cwk" data-d="-1"'+(off?'':' disabled')+'>Siguiente ›</button></div>';
+ h+='<div class="row between xs muted" style="gap:8px"><span style="flex:1.2">Día</span><span style="flex:.6;text-align:right">Tickets</span><span style="flex:1;text-align:right">Ventas</span><span style="flex:1;text-align:right">Propinas</span><span style="flex:1;text-align:right">Total</span></div>';
+ dias.forEach(x=>{h+='<div class="row between small" style="gap:8px"><span style="flex:1.2">'+DIAS[x.d.getDay()]+' '+x.d.getDate()+'/'+(x.d.getMonth()+1)+'</span><span class="num" style="flex:.6;text-align:right">'+x.n+'</span><span class="num" style="flex:1;text-align:right">'+m(x.sub)+'</span><b class="num" style="flex:1;text-align:right">'+m(x.tip)+'</b><span class="num" style="flex:1;text-align:right">'+m(x.tot)+'</span></div>'});
+ h+='<div class="sep"></div><div class="row between b" style="gap:8px"><span style="flex:1.2">Semana</span><span class="num" style="flex:.6;text-align:right">'+T.n+'</span><span class="num" style="flex:1;text-align:right">'+m(T.sub)+'</span><span class="num" style="flex:1;text-align:right">'+m(T.tip)+'</span><span class="num" style="flex:1;text-align:right">'+m(T.tot)+'</span></div></div>';
+ h+='<div class="card stack"><h3>Por forma de pago (semana)</h3>'+['Efectivo','Tarjeta','Transferencia','Link de pago'].map(k=>'<div class="row between"><span>'+k+'</span><b class="num">'+m(by[k]||0)+'</b></div>').join('')+'</div>';
+ return h}
 function corte(){
+ const c=S.caja;
+ const pre='<div class="chips"><button class="chip" data-a="cper" data-v="dia" aria-pressed="'+(c.cper!=='sem')+'">Hoy</button><button class="chip" data-a="cper" data-v="sem" aria-pressed="'+(c.cper==='sem')+'">Por semana</button></div>';
+ if(c.cper==='sem')return pre+corteSemana();
+ return pre+corteDia()+propCard(7,'Propinas por día (últimos 7 días)')}
+function corteDia(){
  const c=S.caja,ts=dayTickets();const by={Efectivo:0,Tarjeta:0,Transferencia:0,'Link de pago':0};let tips=0,sub=0;
  ts.forEach(t=>{by[t.method]=(by[t.method]||0)+t.total;tips+=t.tip;sub+=t.sub-t.disc});
  const esp=Number(c.fondo||0)+by.Efectivo+movNet(),cont=parseFloat(c.contado);
@@ -1298,6 +1346,9 @@ root.addEventListener('click',e=>{
   case'conf':{S.orders.find(x=>x.id===+g('o')).porConfirmar=false;toast('Mesa confirmada');break}
   case'ocan':if(!S.auth.dueno){toast('Solo el dueño puede cancelar');break}S.modal={type:'ocan',oid:g('o'),motivo:'',nota:''};break;
   case'ocmot':S.modal.motivo=g('v');break;
+  case'lcan':if(!STAFF||S.role==='cliente'){break}S.modal={type:'lcan',oid:g('o'),uid:g('u'),motivo:'',nota:''};break;
+  case'lcgo':{const md=S.modal;if(md&&md.motivo&&lcanDo(md.oid,md.uid,md.motivo,md.nota))toast('Platillo cancelado');S.modal=null;break}
+  case'lvista':{const oo=S.orders.find(x=>String(x.id)===g('o'));if(oo)(oo.lcancel||[]).forEach(e=>{if(e.uid===g('u'))e.vista=true});break}
   case'ocgo':if(S.auth.dueno)ocanDo(g('m'));break;
   case'anular':{const o=S.orders.find(x=>x.id===+g('o'));restockCancel(o);S.cancelados++;toast('Pedido anulado e inventario regresado');break}
   case'servall':{const k=g('k');let n=0;mesaOrders(k).forEach(o=>o.lines.forEach(l=>{if(l.status==='listo'||(S.kds.screen&&l.status==='preparando')){l.status='entregado';n++}}));if(n)toast('Entregado en '+mLabel(k));break}
@@ -1355,6 +1406,8 @@ root.addEventListener('click',e=>{
   case'printt':{const t=S.tickets.find(x=>x.id===+g('t'));const w=window.open('','_blank','width=320,height=600');if(w){w.document.write('<pre style="font:14px monospace">'+esc(ticketTxt(t))+'</pre>');w.document.close();w.print()}return}
   /* caja */
   case'ctab':S.caja.tab=g('v');break;
+  case'cper':S.caja.cper=g('v');break;
+  case'cwk':S.caja.woff=Math.max(0,(S.caja.woff||0)+Number(g('d')));break;
   case'gdob':S.caja.gdob=!S.caja.gdob;break;
   case'csel':{S.caja.gdob=false;S.caja.sel=g('k');S.caja.recv='';S.caja.canje=false;S.caja.split=1;const oc=(CONTRA||S.caja.sel.indexOf('n:')===0?cobroOrders(S.caja.sel):mesaOrders(S.caja.sel)).find(o=>o.cliente&&String(o.cliente.tel||'').length===10);if(oc){S.caja.tel=oc.cliente.tel;S.caja.lc=null;loadCajaCliente(oc.cliente.tel)}break}
   case'tip':S.caja.tip=+g('v');S.caja.tipx='';break;
