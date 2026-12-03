@@ -16,6 +16,8 @@ const BMODS:any[]=[
  // Vasos adicionales, aparte del vaso inicial: se cobran como vasos independientes
  {g:'Vaso extra (aparte del primero)',req:false,prefix:false,opts:[{l:'Vaso escarchado sal y limón',p:[10,15]},{l:'Vaso escarchado de sabor',p:[10,15]},{l:'Vaso michelado',p:[20,25]},{l:'Vaso cubano',p:[25,30]},{l:'Vaso clamato',p:[35,50]}]}
 ];
+// Snacks de bolsa y papas: preparadas (Maggi, tajín, salsa inglesa y limón) cuestan $10 más
+const PREPS:any[]=[{g:'Preparadas',req:false,prefix:false,opts:[{l:'Preparadas (Maggi, tajín, inglesa y limón)',p:[10]}]}];
 const P=(o:any):Producto=>Object.assign({avail:true,mods:[],desc:''},o);
 const T=(id:string,name:string,p1:number,p3:number,prot:Record<string,number>,desc?:string,torKey?:string,ing?:string[])=>P({id,cat:'Tacos',name,desc:desc||'Servidos con papas y nopales',ing:ing||['papas','nopales'],emoji:'🌮',station:'cocina',v:[{l:'Pza',p:p1,f:1,s:0},{l:'Orden (3 pzas)',p:p3,f:3,s:1}],use:Object.assign({[torKey||'tor']:1,nop:.03,pap:.05},prot)});
 const B=(id:string,name:string,im:string,h:number,mg:number,imm?:string)=>{const v:any[]=[];if(h)v.push({l:'1/2',p:h,f:1,s:0,u:{[im]:1}});if(mg)v.push({l:'Mega',p:mg,f:2,s:1,u:{[imm||im]:1}});return P({id,cat:'Cervezas',name,emoji:'🍺',station:'barra',v,use:{[h?im:(imm||im)]:1},mods:BMODS,desc:((h&&!mg)?'Solo en 1/2':(!h?'Solo en Mega':'Media o Mega'))+' · Escarchada en '+SAB.length+' sabores'})};
@@ -31,7 +33,7 @@ const MENU:Producto[]=[
  T('tcm','Taco de camarón',78,220,{cam:.08,agu:.1},'Camarón empanizado con mayonesa, cebolla morada, jitomate y aguacate en tortilla de harina','torh',['mayonesa','cebolla morada','jitomate','aguacate']),
  T('tcc','Taco de camachera',80,230,{cam:.05,arr:.05},'Camarón y arrachera con queso, cebolla morada, jitomate y aguacate en tortilla de harina','torh',['queso','cebolla morada','jitomate','aguacate']),
  B('cor','Corona','cor',60,120,'corm'),B('vic','Victoria','vic',60,120,'vicm'),B('pac','Pacífico','pac',60,120,'pacm'),B('xx','XX Lager','xx',0,120),
- B('ult','Ultra','ult',60,0),B('mod','Modelo','mod',60,0),B('leo','León','leo',0,120),
+ B('ult','Ultra','ult',60,0),Object.assign(B('mod','Modelo','mod',60,0),{desc:'Modelo Especial o Negra Modelo · Solo en 1/2 · Escarchada en '+SAB.length+' sabores',mods:[{g:'Tipo',req:true,prefix:false,opts:[{l:'Modelo Especial',p:[0,0]},{l:'Negra Modelo',p:[0,0]}]},...BMODS]}),B('leo','León','leo',0,120),
  // Vasos adicionales sueltos (no hace falta pedir cerveza): el precio sale del tipo de vaso y del tamaño
  P({id:'vpe',cat:'Cervezas',name:'Vasos preparados extras',desc:'Un vaso adicional: escarchado, michelado, cubano o clamato',emoji:'🍹',station:'barra',v:[{l:'1/2',p:0,f:1,s:0},{l:'Mega',p:0,f:1,s:1}],use:{},mods:[
   {g:'Tipo de vaso',req:true,prefix:false,opts:[{l:'Escarchado sal y limón',p:[10,15]},{l:'Escarchado de sabor',p:[10,15]},{l:'Michelado',p:[20,25]},{l:'Cubano',p:[25,30]},{l:'Clamato',p:[35,50]}]},
@@ -45,8 +47,9 @@ const MENU:Producto[]=[
  P({id:'cln',cat:'Bebidas',name:'Clamato natural',emoji:'🍅',station:'barra',v:[{l:'Vaso',p:60,f:1,s:0}],use:{clm:.3}}),
  P({id:'ha',cat:'Snacks',name:'Hamburguesa',desc:'Con lechuga, jitomate, queso americano y mayonesa',ing:['lechuga','jitomate','queso americano','mayonesa'],emoji:'🍔',station:'cocina',v:[{l:'Sola',p:90,f:1,s:0}],use:{pan:1,car:1}}),
  P({id:'hp',cat:'Snacks',name:'Hamburguesa con papas',desc:'Con lechuga, jitomate, queso americano y mayonesa, y papas a la francesa',ing:['lechuga','jitomate','queso americano','mayonesa'],emoji:'🍔',station:'cocina',v:[{l:'Con papas',p:110,f:1,s:0}],use:{pan:1,car:1,pap:.15}}),
- P({id:'pf',cat:'Snacks',name:'Papas a la francesa',desc:'Con queso derretido',ing:['queso derretido'],emoji:'🍟',station:'cocina',v:[{l:'Orden',p:60,f:1,s:0}],use:{pap:.25}}),
- P({id:'pr',cat:'Snacks',name:'Papas fritas',desc:'Con Maggi, tajín, salsa inglesa y limón',ing:['Maggi','tajín','salsa inglesa','limón'],emoji:'🍟',station:'cocina',v:[{l:'Orden',p:60,f:1,s:0}],use:{pap:.25}})
+ P({id:'pf',cat:'Snacks',name:'Papas a la francesa',desc:'Con queso derretido. Preparadas: con Maggi, tajín, salsa inglesa y limón',ing:['Maggi','tajín','salsa inglesa','limón'],emoji:'🍟',station:'cocina',v:[{l:'Orden',p:50,f:1,s:0}],use:{pap:.25},mods:PREPS}),
+ P({id:'pr',cat:'Snacks',name:'Papa surtida',desc:'Surtido de las papas de exhibición. Preparadas: con Maggi, tajín, salsa inglesa y limón',ing:['Maggi','tajín','salsa inglesa','limón'],emoji:'🍟',station:'barra',v:[{l:'Orden',p:40,f:1,s:0}],use:{},mods:PREPS}),
+ P({id:'cac',cat:'Snacks',name:'Cacahuates',desc:'Normal, japonés o mixto. Preparados: con Maggi, tajín, salsa inglesa y limón',ing:['Maggi','tajín','salsa inglesa','limón'],emoji:'🥜',station:'barra',v:[{l:'Normal',p:30,f:1,s:0},{l:'Japonés',p:30,f:1,s:0},{l:'Mixto',p:30,f:1,s:0}],use:{},mods:PREPS})
 ];
 /* fotos reales: id del producto -> archivo en /public/tostichelas/p/ (png, fondo transparente) */
 const FOTOS:Record<string,string>={tcm:'/tostichelas/p/tcm.png?v=3',ha:'/tostichelas/p/ha.png?v=3',hp:'/tostichelas/p/hp.png?v=4',pf:'/tostichelas/p/pf.png?v=4',pr:'/tostichelas/p/pr.png?v=4',tar:'/tostichelas/p/tar.png?v=3',tcc:'/tostichelas/p/tcc.png?v=3',tca:'/tostichelas/p/tca.png?v=3',tpo:'/tostichelas/p/tpo.png?v=3',tmi:'/tostichelas/p/tmi.png?v=3',tlo:'/tostichelas/p/tlo.png?v=3',tbi:'/tostichelas/p/tbi.png?v=3',tag:'/tostichelas/p/tag.png?v=3',tce:'/tostichelas/p/tce.png?v=3',cor:'/tostichelas/p/cor.png?v=3',vic:'/tostichelas/p/vic.png?v=3',pac:'/tostichelas/p/pac.png?v=3',xx:'/tostichelas/p/xx.png?v=3',mod:'/tostichelas/p/mod.png?v=3',leo:'/tostichelas/p/leo.png?v=3',ult:'/tostichelas/p/ult.png?v=3',czr:'/tostichelas/p/czr.png?v=3',boi:'/tostichelas/p/boi.png?v=3',min:'/tostichelas/p/min.png?v=4',coc:'/tostichelas/p/coc.png?v=5',suc:'/tostichelas/p/suc.png?v=1',sgr:'/tostichelas/p/sgr.png?v=1',cln:'/tostichelas/p/cln.png?v=3'};
