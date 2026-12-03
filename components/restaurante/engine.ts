@@ -561,34 +561,43 @@ const cambioTxt=tot=>{const r=parseFloat(S.caja.recv);if(!r)return'Cambio: escri
 function dayTickets(){const d=new Date();d.setHours(0,0,0,0);return S.tickets.filter(t=>t.ts>=d.getTime())}
 const movNet=()=>S.caja.movs.reduce((a,x)=>a+(x.tipo==='entrada'?x.monto:-x.monto),0);
 const DIAS=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
-const dkey=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const MET=['Efectivo','Tarjeta','Transferencia','Link de pago'],METL={Tarjeta:'Tarjeta (terminal)'};
+const metL=k=>METL[k]||k;
 function semIni(off){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7)-7*(off||0));return d}
-function propDias(n){const out=[],h=new Date();h.setHours(0,0,0,0);for(let i=n-1;i>=0;i--){const d=new Date(h);d.setDate(d.getDate()-i);out.push(d)}return out}
-function diaFila(d){const a=d.getTime(),b=a+86400000,ts=S.tickets.filter(t=>t.ts>=a&&t.ts<b);let sub=0,tip=0,tot=0;const by={};ts.forEach(t=>{sub+=t.sub-t.disc;tip+=t.tip||0;tot+=t.total;by[t.method]=(by[t.method]||0)+(t.tip||0)});return{d,n:ts.length,sub,tip,tot,by}}
-function propCard(n,tit){const f=propDias(n).map(diaFila),tot=f.reduce((a,x)=>a+x.tip,0);return '<div class="card stack"><h3>'+tit+'</h3>'+f.map(x=>'<div class="row between"><span>'+DIAS[x.d.getDay()]+' '+x.d.getDate()+'/'+(x.d.getMonth()+1)+'</span><b class="num">'+m(x.tip)+'</b></div>').join('')+'<div class="sep"></div><div class="row between"><span class="b">Total propinas</span><b class="num">'+m(tot)+'</b></div></div>'}
+function diaIni(off){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(off||0));return d}
+const tkRango=(a,b)=>S.tickets.filter(t=>t.ts>=a&&t.ts<b);
+function resumen(ts){const r={n:ts.length,sub:0,tip:0,tot:0,by:{}};MET.forEach(k=>r.by[k]={n:0,sub:0,tip:0,tot:0});ts.forEach(t=>{const k=r.by[t.method]||(r.by[t.method]={n:0,sub:0,tip:0,tot:0}),sb=t.sub-t.disc;k.n++;k.sub+=sb;k.tip+=t.tip||0;k.tot+=t.total;r.n+=0;r.sub+=sb;r.tip+=t.tip||0;r.tot+=t.total});return r}
+function diaFila(d){const a=d.getTime();const r=resumen(tkRango(a,a+86400000));r.d=d;return r}
+const fila=(a,b,c,d,e,cls)=>'<div class="row between '+(cls||'small')+'" style="gap:6px"><span style="flex:1.5">'+a+'</span><span class="num" style="flex:.5;text-align:right">'+b+'</span><span class="num" style="flex:1;text-align:right">'+c+'</span><span class="num" style="flex:1;text-align:right">'+d+'</span><b class="num" style="flex:1;text-align:right">'+e+'</b></div>';
+/* tabla por forma de pago: tickets, venta sin propina, propina y total */
+function tblMetodo(r,tit){let h='<div class="card stack"><h3>'+tit+'</h3>'+fila('Método','Tkts','Ventas','Propinas','Total','xs muted');MET.forEach(k=>{const x=r.by[k]||{n:0,sub:0,tip:0,tot:0};h+=fila(metL(k),x.n,m(x.sub),m(x.tip),m(x.tot))});h+='<div class="sep"></div>'+fila('Todo',r.n,m(r.sub),m(r.tip),m(r.tot),'b')+'</div>';return h}
+/* propinas: cuánto quedó en efectivo (está en el cajón) y cuánto entró por terminal (se paga después) */
+function tipCard(filas,tit){const ef=filas.reduce((a,x)=>a+((x.by.Efectivo||{}).tip||0),0),tj=filas.reduce((a,x)=>a+((x.by.Tarjeta||{}).tip||0),0),ot=filas.reduce((a,x)=>a+x.tip,0)-ef-tj;
+ let h='<div class="card stack"><h3>'+tit+'</h3><div class="row between xs muted" style="gap:6px"><span style="flex:1.4">Día</span><span style="flex:1;text-align:right">Efectivo</span><span style="flex:1;text-align:right">Terminal</span><span style="flex:1;text-align:right">Total</span></div>';
+ filas.forEach(x=>{h+='<div class="row between small" style="gap:6px"><span style="flex:1.4">'+DIAS[x.d.getDay()]+' '+x.d.getDate()+'/'+(x.d.getMonth()+1)+'</span><span class="num" style="flex:1;text-align:right">'+m((x.by.Efectivo||{}).tip||0)+'</span><span class="num" style="flex:1;text-align:right">'+m((x.by.Tarjeta||{}).tip||0)+'</span><b class="num" style="flex:1;text-align:right">'+m(x.tip)+'</b></div>'});
+ h+='<div class="sep"></div><div class="row between b" style="gap:6px"><span style="flex:1.4">Total</span><span class="num" style="flex:1;text-align:right">'+m(ef)+'</span><span class="num" style="flex:1;text-align:right">'+m(tj)+'</span><span class="num" style="flex:1;text-align:right">'+m(ef+tj+ot)+'</span></div>';
+ h+='<div class="xs muted">Efectivo: ya está en la caja, repártelo al equipo. Terminal: entra al banco con la liquidación de la terminal y se paga después.'+(ot>0?' Propinas por transferencia o link: '+m(ot)+'.':'')+'</div></div>';return h}
+function propDias(n){const out=[],h=diaIni(0);for(let i=n-1;i>=0;i--){const d=new Date(h);d.setDate(d.getDate()-i);out.push(d)}return out}
 function corteSemana(){
  const c=S.caja,off=c.woff||0,ini=semIni(off),fin=new Date(ini);fin.setDate(fin.getDate()+6);
  const dias=[];for(let i=0;i<7;i++){const d=new Date(ini);d.setDate(d.getDate()+i);dias.push(diaFila(d))}
- const T=dias.reduce((a,x)=>({n:a.n+x.n,sub:a.sub+x.sub,tip:a.tip+x.tip,tot:a.tot+x.tot}),{n:0,sub:0,tip:0,tot:0});
- const a=ini.getTime(),b=a+7*86400000,wt=S.tickets.filter(t=>t.ts>=a&&t.ts<b),by={};wt.forEach(t=>{by[t.method]=(by[t.method]||0)+t.total});
- let h='<div class="card stack"><div class="row between"><button class="btn ghost sm" data-a="cwk" data-d="1">‹ Semana anterior</button><b class="small">'+ini.getDate()+'/'+(ini.getMonth()+1)+' al '+fin.getDate()+'/'+(fin.getMonth()+1)+(off?'':' (esta semana)')+'</b><button class="btn ghost sm" data-a="cwk" data-d="-1"'+(off?'':' disabled')+'>Siguiente ›</button></div>';
- h+='<div class="row between xs muted" style="gap:8px"><span style="flex:1.2">Día</span><span style="flex:.6;text-align:right">Tickets</span><span style="flex:1;text-align:right">Ventas</span><span style="flex:1;text-align:right">Propinas</span><span style="flex:1;text-align:right">Total</span></div>';
- dias.forEach(x=>{h+='<div class="row between small" style="gap:8px"><span style="flex:1.2">'+DIAS[x.d.getDay()]+' '+x.d.getDate()+'/'+(x.d.getMonth()+1)+'</span><span class="num" style="flex:.6;text-align:right">'+x.n+'</span><span class="num" style="flex:1;text-align:right">'+m(x.sub)+'</span><b class="num" style="flex:1;text-align:right">'+m(x.tip)+'</b><span class="num" style="flex:1;text-align:right">'+m(x.tot)+'</span></div>'});
- h+='<div class="sep"></div><div class="row between b" style="gap:8px"><span style="flex:1.2">Semana</span><span class="num" style="flex:.6;text-align:right">'+T.n+'</span><span class="num" style="flex:1;text-align:right">'+m(T.sub)+'</span><span class="num" style="flex:1;text-align:right">'+m(T.tip)+'</span><span class="num" style="flex:1;text-align:right">'+m(T.tot)+'</span></div></div>';
- h+='<div class="card stack"><h3>Por forma de pago (semana)</h3>'+['Efectivo','Tarjeta','Transferencia','Link de pago'].map(k=>'<div class="row between"><span>'+k+'</span><b class="num">'+m(by[k]||0)+'</b></div>').join('')+'</div>';
- return h}
+ const r=resumen(tkRango(ini.getTime(),ini.getTime()+7*86400000));
+ let h='<div class="card stack"><div class="row between"><button class="btn ghost sm" data-a="cwk" data-d="1">‹ Anterior</button><b class="small">Lun '+ini.getDate()+'/'+(ini.getMonth()+1)+' al Dom '+fin.getDate()+'/'+(fin.getMonth()+1)+(off?'':' · esta semana')+'</b><button class="btn ghost sm" data-a="cwk" data-d="-1"'+(off?'':' disabled')+'>Siguiente ›</button></div>';
+ h+=fila('Día','Tkts','Ventas','Propinas','Total','xs muted');
+ dias.forEach(x=>{h+=fila(DIAS[x.d.getDay()]+' '+x.d.getDate()+'/'+(x.d.getMonth()+1),x.n,m(x.sub),m(x.tip),m(x.tot))});
+ h+='<div class="sep"></div>'+fila('Semana',r.n,m(r.sub),m(r.tip),m(r.tot),'b')+'</div>';
+ return h+tblMetodo(r,'Por forma de pago (semana)')+tipCard(dias,'Propinas por día (semana)')}
 function corte(){
  const c=S.caja;
- const pre='<div class="chips"><button class="chip" data-a="cper" data-v="dia" aria-pressed="'+(c.cper!=='sem')+'">Hoy</button><button class="chip" data-a="cper" data-v="sem" aria-pressed="'+(c.cper==='sem')+'">Por semana</button></div>';
+ const pre='<div class="chips"><button class="chip" data-a="cper" data-v="dia" aria-pressed="'+(c.cper!=='sem')+'">Día</button><button class="chip" data-a="cper" data-v="sem" aria-pressed="'+(c.cper==='sem')+'">Semana (lun a dom)</button></div>';
  if(c.cper==='sem')return pre+corteSemana();
- return pre+corteDia()+propCard(7,'Propinas por día (últimos 7 días)')}
+ return pre+corteDia()}
 function corteDia(){
- const c=S.caja,ts=dayTickets();const by={Efectivo:0,Tarjeta:0,Transferencia:0,'Link de pago':0};let tips=0,sub=0;
- ts.forEach(t=>{by[t.method]=(by[t.method]||0)+t.total;tips+=t.tip;sub+=t.sub-t.disc});
+ const c=S.caja,off=c.doff||0,d0=diaIni(off),ts=off?tkRango(d0.getTime(),d0.getTime()+86400000):dayTickets(),R=resumen(ts),by={};MET.forEach(k=>by[k]=(R.by[k]||{tot:0}).tot);
  const esp=Number(c.fondo||0)+by.Efectivo+movNet(),cont=parseFloat(c.contado);
- let h='<div class="grid2"><div class="card stack"><h3>Corte del día</h3>';
- [['Efectivo',by.Efectivo],['Tarjeta',by.Tarjeta],['Transferencia',by.Transferencia],['Link de pago',by['Link de pago']||0]].forEach(x=>{h+='<div class="row between"><span>'+x[0]+'</span><b class="num">'+m(x[1])+'</b></div>'});
- h+='<div class="sep"></div><div class="row between"><span>Ventas sin propina</span><b class="num">'+m(sub)+'</b></div><div class="row between"><span>Propinas</span><b class="num">'+m(tips)+'</b></div><div class="row between"><span>Tickets</span><b class="num">'+ts.length+'</b></div></div>';
+ let h='<div class="card stack"><div class="row between"><button class="btn ghost sm" data-a="cdk" data-d="1">‹ Día anterior</button><b class="small">'+DIAS[d0.getDay()]+' '+d0.getDate()+'/'+(d0.getMonth()+1)+(off?'':' · hoy')+'</b><button class="btn ghost sm" data-a="cdk" data-d="-1"'+(off?'':' disabled')+'>Siguiente ›</button></div></div>'+tblMetodo(R,'Corte del día')+tipCard([Object.assign(R,{d:d0})],'Propinas del día');
+ if(off)return h;
+ h+='<div class="grid2">';
  h+='<div class="card stack"><h3>Cuadre de efectivo</h3><label class="f">Fondo inicial<input type="number" inputmode="decimal" data-in="fondo" value="'+esc(c.fondo)+'"></label>'+(c.movs.length?c.movs.map(x=>'<div class="row between small"><span>'+(x.tipo==='entrada'?'Entrada':'Retiro')+': '+esc(x.motivo)+'</span><b class="num">'+(x.tipo==='entrada'?'+':'−')+m(x.monto)+'</b></div>').join(''):'')+'<div class="row between"><span>Efectivo esperado</span><b class="num" id="esp">'+m(esp)+'</b></div><label class="f">Efectivo contado<input type="number" inputmode="decimal" data-in="contado" value="'+esc(c.contado)+'" placeholder="0"></label><div class="b" id="dif">'+difTxt(esp,cont)+'</div><div class="xs muted">En producción este cierre se guarda y se manda al dueño por WhatsApp.</div></div></div>';
  h+='<div class="card stack"><h3>Entradas y retiros de efectivo</h3><div class="chips"><button class="chip" data-a="mtipo" data-v="retiro" aria-pressed="'+(c.mt==='retiro')+'">Retiro</button><button class="chip" data-a="mtipo" data-v="entrada" aria-pressed="'+(c.mt==='entrada')+'">Entrada</button></div><div class="grid2" style="gap:8px"><label class="f">Monto<input type="number" inputmode="decimal" data-in="mm" value="'+esc(c.mm)+'" placeholder="0"></label><label class="f">Motivo<input type="text" data-in="mo" value="'+esc(c.mo)+'" placeholder="Hielo, cambio, propina…"></label></div><button class="btn" data-a="movadd">Registrar movimiento</button><div class="xs muted">Queda en el corte con quién y cuándo, y descuenta del efectivo esperado.</div></div>';
  return h}
@@ -1409,6 +1418,7 @@ root.addEventListener('click',e=>{
   /* caja */
   case'ctab':S.caja.tab=g('v');break;
   case'cper':S.caja.cper=g('v');break;
+  case'cdk':S.caja.doff=Math.max(0,(S.caja.doff||0)+Number(g('d')));break;
   case'cwk':S.caja.woff=Math.max(0,(S.caja.woff||0)+Number(g('d')));break;
   case'gdob':S.caja.gdob=!S.caja.gdob;break;
   case'csel':{S.caja.gdob=false;S.caja.sel=g('k');S.caja.recv='';S.caja.canje=false;S.caja.split=1;const oc=(CONTRA||S.caja.sel.indexOf('n:')===0?cobroOrders(S.caja.sel):mesaOrders(S.caja.sel)).find(o=>o.cliente&&String(o.cliente.tel||'').length===10);if(oc){S.caja.tel=oc.cliente.tel;S.caja.lc=null;loadCajaCliente(oc.cliente.tel)}break}
