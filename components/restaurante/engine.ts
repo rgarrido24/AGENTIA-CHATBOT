@@ -225,7 +225,7 @@ const artHtml=p=>p.img?'<img src="'+esc(p.img)+'" alt="" loading="lazy">':artSvg
 const avgOf=id=>{const r=S.soc.rate[id];return r.n?r.sum/r.n:0};
 const scoreOf=id=>S.soc.likes[id]+S.soc.rate[id].n*avgOf(id);
 function lineHtml(l){return esc(l.name)+' <span class="muted">'+esc(l.v)+'</span>'+(l.mods.length?'<div class="mods">'+l.mods.map(x=>esc(x.l)).join(' · ')+'</div>':'')+(l.note?'<div class="xs muted">Nota: '+esc(l.note)+'</div>':'')}
-function fromPrice(p){const min=Math.min.apply(null,p.v.map(v=>v.p));return(p.v.length>1?'desde ':'')+m(min)}
+function fromPrice(p){let min=Math.min.apply(null,p.v.map(v=>v.p));if(min===0&&p.mods&&p.mods[0]&&p.mods[0].req)min=Math.min.apply(null,p.mods[0].opts.map(x=>Math.min.apply(null,x.p)));return(p.v.length>1?'desde ':'')+m(min)}
 /* relevancia: con foto, buenas calificaciones, comentario con contenido y consumo verificado suben; las viejas bajan poco a poco */
 const relv=x=>(x.foto?3:0)+(x.stars>=4?2:x.stars<=2?-2:0)+((x.text||'').length>40?1:0)+(x.v?1:0)-(Date.now()-x.ts)/864e5*.05;
 function revItems(revs,n){return revs.slice(0,n).map(x=>'<div class="rev"><div class="row between"><span class="b small">'+esc(x.user)+'</span>'+starsHtml(x.stars)+'</div>'+(x.foto?'<img src="'+esc(x.foto)+'" loading="lazy" alt="Foto de '+esc(x.user)+'" style="width:100%;max-height:200px;object-fit:cover;border-radius:12px;margin:6px 0">':'')+'<div class="small">'+esc(x.text)+'</div><div class="xs muted">'+(x.v?'<span class="status s-good" style="padding:1px 8px">Consumo verificado</span> ':'')+ago(x.ts)+'</div></div>').join('')}
@@ -364,7 +364,7 @@ function modalHtml(){
  if(md.type==='prod'){
   const p=PM(md.pid),v=p.v[md.vi];
   h+='<div class="row between"><h2>'+esc(p.name)+'</h2><button class="btn ghost sm" data-a="mclose">Cerrar</button></div><div class="stack" style="margin-top:10px">'+(NUEVO?nvHero(p):'');
-  if(p.v.length>1){h+='<div><div class="b small">Presentación</div><div class="chips">'+p.v.map((x,i)=>'<button class="chip" data-a="mv" data-i="'+i+'" aria-pressed="'+(i===md.vi)+'">'+esc(x.l)+' · '+m(x.p)+'</button>').join('')+'</div></div>'}
+  if(p.v.length>1){h+='<div><div class="b small">Presentación</div><div class="chips">'+p.v.map((x,i)=>'<button class="chip" data-a="mv" data-i="'+i+'" aria-pressed="'+(i===md.vi)+'">'+esc(x.l)+(x.p?' · '+m(x.p):'')+'</button>').join('')+'</div></div>'}
   p.mods.forEach(g=>{
    if(!shownG(g,md))return;
    h+='<div><div class="b small">'+esc(g.g)+(g.req?' (obligatorio)':' (opcional)')+'</div><div class="chips">';

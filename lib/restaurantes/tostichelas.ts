@@ -32,6 +32,10 @@ const MENU:Producto[]=[
  T('tcc','Taco de camachera',80,230,{cam:.05,arr:.05},'Camarón y arrachera con queso, cebolla morada, jitomate y aguacate en tortilla de harina','torh',['queso','cebolla morada','jitomate','aguacate']),
  B('cor','Corona','cor',60,120,'corm'),B('vic','Victoria','vic',60,120,'vicm'),B('pac','Pacífico','pac',60,120,'pacm'),B('xx','XX Lager','xx',0,120),
  B('ult','Ultra','ult',60,0),B('mod','Modelo','mod',60,0),B('leo','León','leo',0,120),
+ // Vasos adicionales sueltos (no hace falta pedir cerveza): el precio sale del tipo de vaso y del tamaño
+ P({id:'vpe',cat:'Cervezas',name:'Vasos preparados extras',desc:'Un vaso adicional: escarchado, michelado, cubano o clamato',emoji:'🍹',station:'barra',v:[{l:'1/2',p:0,f:1,s:0},{l:'Mega',p:0,f:1,s:1}],use:{},mods:[
+  {g:'Tipo de vaso',req:true,prefix:false,opts:[{l:'Escarchado sal y limón',p:[10,15]},{l:'Escarchado de sabor',p:[10,15]},{l:'Michelado',p:[20,25]},{l:'Cubano',p:[25,30]},{l:'Clamato',p:[35,50]}]},
+  {g:'Sabor del escarchado',req:true,showIf:['Tipo de vaso','Escarchado de sabor'],prefix:false,opts:SAB.map(l=>({l,p:[0,0]}))}]}),
  P({id:'suc',cat:'Cervezas',name:'Suero chico',desc:'Escarchado de limón y sal, con limón y sal adentro y agua mineral',emoji:'🥤',station:'barra',v:[{l:'Chico',p:50,f:1,s:0}],use:{sue:1}}),
  P({id:'sgr',cat:'Cervezas',name:'Suero grande',desc:'Escarchado de limón y sal, con limón y sal adentro y agua mineral',emoji:'🥤',station:'barra',v:[{l:'Grande',p:70,f:1,s:0}],use:{sue:2}}),
  P({id:'boi',cat:'Bebidas',name:'Boing',emoji:'🥤',station:'barra',v:[{l:'Botella',p:40,f:1,s:0}],use:{boi:1}}),
