@@ -175,7 +175,7 @@ function seed(){
   cli:{tab:'menu',geo:'dentro',mesa:CFG.mesaInicial||(MESAS[0]?MESAS[0].k:''),canal:'mesa',cat:'Todo',sort:'pop',cart:[],addr:'',open:{},purchased:{}},
   me:{name:'',tel:''},
   mw:{sel:null,adding:false,cart:[],tel:'',guest:false,nombre:'',extra:[],nin:''},
-  caja:{sel:null,tab:'cobro',split:1,tip:0,tipx:'',method:'Efectivo',recv:'',tel:'',canje:false,fondo:500,contado:'',lc:null,nom:'',nac:'',busy:false,movs:[],mt:'retiro',mm:'',mo:''},
+  caja:{sel:null,tab:'cobro',split:1,tip:0,tipx:'',folio:'',tipSet:false,method:'Efectivo',recv:'',tel:'',canje:false,fondo:500,contado:'',lc:null,nom:'',nac:'',busy:false,movs:[],mt:'retiro',mm:'',mo:''},
   auth:{},pins:Object.assign({},(CFG.demo&&CFG.demo.pins)||{}),
   loy:{tel:'',data:null,loading:false,nom:'',nac:''},real:null,kds:{screen:false},
   own:{tab:'resumen'}};
@@ -537,7 +537,7 @@ function cobro(){
  h+='<div><div class="b small">Propina</div><div class="chips">'+[0,10,15,20].map(x=>'<button class="chip" data-a="tip" data-v="'+x+'" aria-pressed="'+(c.tip===x)+'">'+(x?x+'%':'Sin propina')+'</button>').join('')+'</div><label class="f">Propina en monto exacto (si el cliente ya la puso en la terminal)<input type="number" inputmode="decimal" data-in="tipx" value="'+esc(c.tipx)+'" placeholder="0"></label></div>';
  h+='<div><div class="b small">Método</div><div class="chips">'+['Efectivo','Tarjeta','Transferencia'].map(x=>'<button class="chip" data-a="method" data-v="'+x+'" aria-pressed="'+(c.method===x)+'">'+x+'</button>').join('')+'</div></div>';
  if(c.method==='Efectivo')h+='<label class="f">Recibido<input type="number" inputmode="decimal" data-in="recv" value="'+esc(c.recv)+'" placeholder="0"></label><div class="b" id="cambio">'+cambioTxt(tot)+'</div>';
- else if(c.method==='Tarjeta')h+='<div class="small muted">Cobra en la terminal (Mercado Pago). Si el cliente ya dejó propina en la terminal, escríbela arriba en "monto exacto" para que el ticket y el corte cuadren.</div>';
+ else if(c.method==='Tarjeta')h+='<div class="banner warn small">Cobra primero en la terminal (Mercado Pago). Aquí registra lo mismo que dice el recibo: la propina (elige "Sin propina" si no dejó) y el folio, para que el corte cuadre con la terminal.</div><label class="f">Folio o últimos 4 dígitos del recibo de la terminal (obligatorio)<input type="text" inputmode="numeric" data-in="folio" maxlength="12" value="'+esc(c.folio)+'" placeholder="1234"></label>'+(c.tipSet?'':'<div class="xs" style="color:var(--danger,#ff8a7a)">Falta confirmar la propina de la terminal.</div>');
  h+='<div><div class="b small">Dividir cuenta</div><div class="chips">'+[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15].map(x=>'<button class="chip" data-a="split" data-v="'+x+'" aria-pressed="'+(c.split===x)+'">'+x+'</button>').join('')+'</div>'+(c.split>1?'<div class="small">Cada quien paga <b class="num">'+m(tot/c.split)+'</b></div>':'')+'</div>';
 
  h+='<div class="stack" style="gap:6px"><label class="f">WhatsApp del cliente (tarjeta de lealtad y ticket)<input type="tel" data-in="ctel" value="'+esc(c.tel)+'" placeholder="10 dígitos"></label>'+(c.tel.length===10?'':'<div class="xs" style="color:var(--warn)">Sin su WhatsApp no se le suman puntos. Al cobrar, se cargan solos a su tarjeta.</div>');
@@ -599,13 +599,17 @@ function tkLista(ts){
  let h='<div class="card stack"><h3>Tickets del día ('+ord.length+')</h3>';
  if(falt.length)h+='<div class="banner warn small">Faltan los números de ticket '+falt.map(x=>'#'+x).join(', ')+'. Revisa si se cobraron en otro dispositivo y aún no sincroniza, o si se perdieron.</div>';
  h+=fila('Ticket','Hora','Venta','Propina','Total','xs muted');
- ord.forEach(t=>{const d=new Date(t.ts);h+=fila('#'+t.id+' '+(t.mesa?'M'+esc(t.mesa):t.canal==='llevar'?'Llevar':t.canal==='entrega'?'Entrega':'')+'<div class="xs muted">'+esc(metL(t.method))+'</div>',d.getHours()+':'+String(d.getMinutes()).padStart(2,'0'),m(t.sub-t.disc),m(t.tip||0),m(t.total))});
+ ord.forEach(t=>{const d=new Date(t.ts);h+=fila('#'+t.id+' '+(t.mesa?'M'+esc(t.mesa):t.canal==='llevar'?'Llevar':t.canal==='entrega'?'Entrega':'')+'<div class="xs muted">'+esc(metL(t.method))+(t.folio?' · folio '+esc(t.folio):'')+'</div>',d.getHours()+':'+String(d.getMinutes()).padStart(2,'0'),m(t.sub-t.disc),m(t.tip||0),m(t.total))});
  return h+'</div>'}
+/* cuentas que siguen abiertas: si ya se cobraron en la terminal pero aquí no, se ven antes de cerrar el día */
+function abiertas(){const g={};S.orders.forEach(o=>{if(o.closed||o.cancel||o.hold||o.porConfirmar||o.aprobar)return;const k=o.mesa?'Mesa '+o.mesa:(o.canal==='entrega'?'Entrega':'Para llevar')+' #'+o.id;g[k]=(g[k]||0)+orderSub(o)});const ks=Object.keys(g);
+ return '<div class="card stack"><h3>Cuentas abiertas ('+ks.length+')</h3>'+(ks.length?'<div class="banner warn small">Antes de cerrar el día revisa estas cuentas. Si ya se cobraron en la terminal, ciérralas en Cobrar para que el corte cuadre.</div>'+ks.map(k=>'<div class="row between"><span>'+esc(k)+'</span><b class="num">'+m(g[k])+'</b></div>').join(''):'<div class="small muted">No hay cuentas abiertas.</div>')+'</div>'}
 function corteDia(){
  const c=S.caja,off=c.doff||0,d0=diaIni(off),ts=off?tkRango(d0.getTime(),d0.getTime()+86400000):dayTickets(),R=resumen(ts),by={};MET.forEach(k=>by[k]=(R.by[k]||{tot:0}).tot);
  const esp=Number(c.fondo||0)+by.Efectivo+movNet(),cont=parseFloat(c.contado);
  let h='<div class="card stack"><div class="row between"><button class="btn ghost sm" data-a="cdk" data-d="1">‹ Día anterior</button><b class="small">'+DIAS[d0.getDay()]+' '+d0.getDate()+'/'+(d0.getMonth()+1)+(off?'':' · hoy')+'</b><button class="btn ghost sm" data-a="cdk" data-d="-1"'+(off?'':' disabled')+'>Siguiente ›</button></div></div>'+tblMetodo(R,'Corte del día')+tipCard([Object.assign(R,{d:d0})],'Propinas del día')+tkLista(ts);
  if(off)return h;
+ h+=abiertas();
  h+='<div class="grid2">';
  h+='<div class="card stack"><h3>Cuadre de efectivo</h3><label class="f">Fondo inicial<input type="number" inputmode="decimal" data-in="fondo" value="'+esc(c.fondo)+'"></label>'+(c.movs.length?c.movs.map(x=>'<div class="row between small"><span>'+(x.tipo==='entrada'?'Entrada':'Retiro')+': '+esc(x.motivo)+'</span><b class="num">'+(x.tipo==='entrada'?'+':'−')+m(x.monto)+'</b></div>').join(''):'')+'<div class="row between"><span>Efectivo esperado</span><b class="num" id="esp">'+m(esp)+'</b></div><label class="f">Efectivo contado<input type="number" inputmode="decimal" data-in="contado" value="'+esc(c.contado)+'" placeholder="0"></label><div class="b" id="dif">'+difTxt(esp,cont)+'</div><div class="xs muted">En producción este cierre se guarda y se manda al dueño por WhatsApp.</div></div></div>';
  h+='<div class="card stack"><h3>Entradas y retiros de efectivo</h3><div class="chips"><button class="chip" data-a="mtipo" data-v="retiro" aria-pressed="'+(c.mt==='retiro')+'">Retiro</button><button class="chip" data-a="mtipo" data-v="entrada" aria-pressed="'+(c.mt==='entrada')+'">Entrada</button></div><div class="grid2" style="gap:8px"><label class="f">Monto<input type="number" inputmode="decimal" data-in="mm" value="'+esc(c.mm)+'" placeholder="0"></label><label class="f">Motivo<input type="text" data-in="mo" value="'+esc(c.mo)+'" placeholder="Hielo, cambio, propina…"></label></div><button class="btn" data-a="movadd">Registrar movimiento</button><div class="xs muted">Queda en el corte con quién y cuándo, y descuenta del efectivo esperado.</div></div>';
@@ -848,6 +852,7 @@ function loadLista(){lget('lista=1').then(j=>{S.real=j;render()}).catch(()=>{S.r
 async function doCobro(){
  const c=S.caja;if(c.busy||!c.sel)return;
  const sn=c.sel.indexOf('n:')===0?selN(c.sel):null,k=sn?sn.k:c.sel.slice(2),os=cobroOrders(c.sel);if(!os.length)return;
+ if(c.method==='Tarjeta'&&(!c.tipSet||String(c.folio||'').length<3)){toast(!c.tipSet?'Confirma la propina de la terminal (o elige Sin propina)':'Escribe el folio o los últimos 4 dígitos del recibo');return}
  const sub=os.reduce((a,o)=>a+orderSub(o),0),tip=tipOf(c,sub),tel=c.tel;
  const L=c.lc&&c.lc.found?c.lc:null;const saldo=L?Math.floor(L.cliente.puntos):0;
  const disc=(c.canje&&saldo>0&&L.modelo==='cashback')?Math.min(saldo,sub):0;
@@ -862,9 +867,9 @@ async function doCobro(){
   c.busy=false;
  }
  const cl={name:nombre||(L?L.cliente.nombre:''),tel};
- const o2={method:c.method,tip,disc,cliente:cl,mesa:k,canal:'mesa'};if(sn)o2.nombre=sn.n;if(c.sel.indexOf('o:')===0){o2.mesa=null;o2.canal=os[0].canal;o2.envio=os[0].envio||0}
+ const o2={method:c.method,tip,disc,cliente:cl,mesa:k,canal:'mesa'};if(c.method==='Tarjeta')o2.folio=String(c.folio).slice(0,12);if(sn)o2.nombre=sn.n;if(c.sel.indexOf('o:')===0){o2.mesa=null;o2.canal=os[0].canal;o2.envio=os[0].envio||0}
  const t=closeTicket(os,o2);t.loy=loy;
- c.sel=null;c.tel='';c.canje=false;c.tip=0;c.tipx='';c.recv='';c.split=1;c.lc=null;c.nom='';c.nac='';c.gdob=false;
+ c.sel=null;c.tel='';c.canje=false;c.tip=0;c.tipx='';c.folio='';c.tipSet=false;c.recv='';c.split=1;c.lc=null;c.nom='';c.nac='';c.gdob=false;
  S.modal={type:'ticket',id:t.id};S.real=null;render();
 }
 
@@ -1267,7 +1272,7 @@ function setupInput(el){
  else if(k.indexOf('pw_')===0){(S.pw||(S.pw={}))[k.slice(3)]=v.slice(0,64)}else if(k==='code'){S.modal.code=v}else if(k==='segcode'){if(S.seg.setup)S.seg.setup.code=v}else if(k==='segoffcode'){S.seg.offCode=v}
  else if(k==='addr')S.cli.addr=v;else if(k==='ocnota'){S.modal.nota=v}else if(k==='mnomin'){S.mw.nin=v.slice(0,20)}else if(k==='mtel'){S.mw.tel=v.replace(/\D/g,'').slice(0,10);if(S.mw.tel)S.mw.guest=false}else if(k==='mnote'){S.modal.note=v}
  else if(k==='rtext')S.modal.text=v;
- else if(k==='tipx'){S.caja.tipx=v;const e=$('#ctot');if(e)e.textContent=m(cobroTot());const e2=$('#cambio');if(e2)e2.textContent=cambioTxt(cobroTot())}
+ else if(k==='folio'){S.caja.folio=v.replace(/\D/g,'').slice(0,12)}else if(k==='tipx'){S.caja.tipx=v;S.caja.tipSet=v!=='';const e=$('#ctot');if(e)e.textContent=m(cobroTot());const e2=$('#cambio');if(e2)e2.textContent=cambioTxt(cobroTot())}
  else if(k==='recv'){S.caja.recv=v;const e=$('#cambio');if(e){const os=cobroOrders(S.caja.sel);const sub=os.reduce((a,o)=>a+orderSub(o),0);const L=S.caja.lc&&S.caja.lc.found?S.caja.lc:null;const sd=L?Math.floor(L.cliente.puntos):0;const disc=(S.caja.canje&&sd>0&&L.modelo==='cashback')?Math.min(sd,sub):0;e.textContent=cambioTxt(sub-disc+Math.round(sub*S.caja.tip/100)+os.reduce((a,o)=>a+(o.envio||0),0))}}
  else if(k==='ctel'){const t=v.replace(/\D/g,'').slice(0,10);S.caja.canje=false;if(t!==S.caja.tel){S.caja.tel=t;S.caja.lc=null;if(t.length===10)loadCajaCliente(t)}}
  else if(k==='pe_uq')S.modal.f.use[+el.getAttribute('data-i')].q=v;else if(k==='qk'){MCFG.quick=MCFG.quick||{};MCFG.quick[el.getAttribute('data-c')]=v}else if(k==='f_con')S.fin.con=v;else if(k==='f_monto')S.fin.monto=v;else if(k==='lcb')S.lcb=v;else if(k==='in_name')S.invNew.name=v;else if(k==='in_stock')S.invNew.stock=v;else if(k==='in_min')S.invNew.min=v;else if(k==='in_cost')S.invNew.cost=v;else if(k==='pe_name')S.modal.f.name=v;else if(k==='pe_desc')S.modal.f.desc=v;else if(k==='pe_label')S.modal.f.label=v;else if(k==='pe_cost')S.modal.f.cost=v;else if(k==='pe_p')S.modal.f.price[+el.getAttribute('data-i')]=v;else if(k==='ptxt')S.modal.txt=v;else if(k==='icost'){const i=ins(el.getAttribute('data-i'));if(i)i.cost=Math.max(0,Number(v)||0)}
@@ -1431,7 +1436,7 @@ root.addEventListener('click',e=>{
   case'cwk':S.caja.woff=Math.max(0,(S.caja.woff||0)+Number(g('d')));break;
   case'gdob':S.caja.gdob=!S.caja.gdob;break;
   case'csel':{S.caja.gdob=false;S.caja.sel=g('k');S.caja.recv='';S.caja.canje=false;S.caja.split=1;const oc=(CONTRA||S.caja.sel.indexOf('n:')===0?cobroOrders(S.caja.sel):mesaOrders(S.caja.sel)).find(o=>o.cliente&&String(o.cliente.tel||'').length===10);if(oc){S.caja.tel=oc.cliente.tel;S.caja.lc=null;loadCajaCliente(oc.cliente.tel)}break}
-  case'tip':S.caja.tip=+g('v');S.caja.tipx='';break;
+  case'tip':S.caja.tip=+g('v');S.caja.tipx='';S.caja.tipSet=true;break;
   case'method':S.caja.method=g('v');break;
   case'split':S.caja.split=+g('v');break;
   case'canje':S.caja.canje=!S.caja.canje;break;
