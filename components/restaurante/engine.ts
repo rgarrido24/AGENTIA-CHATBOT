@@ -599,7 +599,7 @@ function tkLista(ts){
  let h='<div class="card stack"><h3>Tickets del día ('+ord.length+')</h3>';
  if(falt.length)h+='<div class="banner warn small">Faltan los números de ticket '+falt.map(x=>'#'+x).join(', ')+'. Revisa si se cobraron en otro dispositivo y aún no sincroniza, o si se perdieron.</div>';
  h+=fila('Ticket','Hora','Venta','Propina','Total','xs muted');
- ord.forEach(t=>{const d=new Date(t.ts);h+=fila('#'+t.id+' '+(t.mesa?'M'+esc(t.mesa):t.canal==='llevar'?'Llevar':t.canal==='entrega'?'Entrega':'')+'<div class="xs muted">'+esc(metL(t.method))+(t.folio?' · folio '+esc(t.folio):'')+'</div>',d.getHours()+':'+String(d.getMinutes()).padStart(2,'0'),m(t.sub-t.disc),m(t.tip||0),m(t.total))});
+ ord.forEach(t=>{const d=new Date(t.ts);h+=fila('#'+t.id+' '+(t.mesa?'M'+esc(t.mesa):t.canal==='llevar'?'Llevar':t.canal==='entrega'?'Entrega':'')+((t.nombre||(t.cliente&&t.cliente.name))?'<div class="xs"><b>'+esc(t.nombre||t.cliente.name)+'</b></div>':'')+'<div class="xs muted">'+esc(metL(t.method))+(t.folio?' · folio '+esc(t.folio):'')+'</div>',d.getHours()+':'+String(d.getMinutes()).padStart(2,'0'),m(t.sub-t.disc),m(t.tip||0),m(t.total))});
  return h+'</div>'}
 /* cuentas que siguen abiertas: si ya se cobraron en la terminal pero aquí no, se ven antes de cerrar el día */
 function abiertas(){const g={};S.orders.forEach(o=>{if(o.closed||o.cancel||o.hold||o.porConfirmar||o.aprobar)return;const k=o.mesa?'Mesa '+o.mesa:(o.canal==='entrega'?'Entrega':'Para llevar')+' #'+o.id;g[k]=(g[k]||0)+orderSub(o)});const ks=Object.keys(g);
