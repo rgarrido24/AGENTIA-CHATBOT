@@ -7,6 +7,8 @@ import {
   getAgentiaWhatsAppPhoneNumberId,
 } from '@/lib/agentia-panel';
 import { sendPushNotification } from '@/lib/panel-push';
+import { agentiaMensajeRespaldo } from '@/lib/agentia-cerrador';
+import { correrAgentiaSeguimientoSiToca } from '@/lib/agentia-seguimiento';
 import { getWaAccountByPhoneNumberId, recordWaInbound, recordWaStatus } from '@/lib/wa-accounts';
 import { extractInboundContent } from '@/lib/wa-media';
 import { maybeSendReplyAlert } from '@/lib/wa-automation';
@@ -130,6 +132,8 @@ async function sendWhatsAppCloudApiTextReply(
  * Procesa mensajes entrantes de WhatsApp Cloud API (CWF o Agentia según phone_number_id).
  */
 async function handleWhatsAppCloudApiPost(body: unknown): Promise<NextResponse> {
+  // seguimiento automático de Agentia (como mucho cada 10 min); no bloquea la respuesta a Meta
+  void correrAgentiaSeguimientoSiToca().catch((e) => console.error('[agentia-seguimiento] error', e));
   if (!isWhatsAppCloudApiWithMessages(body)) {
     const value = getWhatsAppCloudChangeValue(body);
     const statuses = value?.statuses;
@@ -302,7 +306,9 @@ async function handleWhatsAppCloudApiPost(body: unknown): Promise<NextResponse> 
   const replyText =
     typeof chatJson.reply === 'string' && chatJson.reply.trim()
       ? chatJson.reply
-      : 'En este momento no puedo responderte. Intenta de nuevo en unos minutos.';
+      : tenant.clientId === AGENTIA_PANEL_CLIENT_ID
+        ? agentiaMensajeRespaldo()
+        : 'En este momento no puedo responderte. Intenta de nuevo en unos minutos.';
 
   let graphStatus = 0;
   try {

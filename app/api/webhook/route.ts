@@ -5,6 +5,8 @@ import { getMongoDb } from '@/lib/mongodb';
 import { AGENTIA_PANEL_CLIENT_ID, isAgentiaSocialPageId } from '@/lib/agentia-panel';
 import { appendPanelMessages, getPanelConversationById } from '@/lib/panel-conversations';
 import { makeLeadIdFromParams } from '@/src/lib/leads';
+import { agentiaMensajeRespaldo } from '@/lib/agentia-cerrador';
+import { correrAgentiaSeguimientoSiToca } from '@/lib/agentia-seguimiento';
 
 function getEnv(name: string): string | undefined {
   const value = process.env[name];
@@ -196,6 +198,8 @@ export async function POST(request: NextRequest) {
         if (r) last = r;
       }
     }
+    // seguimiento automático de Agentia (como mucho cada 10 min); no bloquea la respuesta a Meta
+    void correrAgentiaSeguimientoSiToca().catch((e) => console.log('[agentia-seguimiento] error', e));
     return NextResponse.json({ status: 'EVENT_RECEIVED', ...last });
   } catch (err) {
     console.log('[webhook] unhandled error:', err);
@@ -355,7 +359,9 @@ async function handleEvent(request: NextRequest, body: any): Promise<any> {
       }
     }
 
-    const FALLBACK_REPLY = '¡Hola! Gracias por escribirnos 🙌 En breve una asesora te responde con toda la información.';
+    const FALLBACK_REPLY = isAgentiaSocialPageId(pageId)
+      ? agentiaMensajeRespaldo()
+      : '¡Hola! Gracias por escribirnos 🙌 En breve una asesora te responde con toda la información.';
     let replyText = '';
     const rule = matchSocialRule(cfg.socialRules, incomingText, isComment ? 'comment' : 'dm');
     if (rule) {

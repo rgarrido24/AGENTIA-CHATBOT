@@ -12,6 +12,7 @@ import {
   platformToChannel,
   type PanelChannel,
 } from '@/lib/panel-conversations';
+import { AGENTIA_EMBUDO_ETAPAS, computeAgentiaEmbudo } from '@/lib/agentia-cerrador';
 
 export const dynamic = 'force-dynamic';
 
@@ -74,7 +75,17 @@ export async function GET(req: NextRequest) {
     }
   }
 
+  const embudoCount: Record<string, number> = { all: conversations.length };
+  const embudoById = new Map<string, string>();
+  for (const c of conversations) {
+    const e = computeAgentiaEmbudo(c);
+    embudoById.set(panelConversationPublicId(c), e);
+    embudoCount[e] = (embudoCount[e] ?? 0) + 1;
+  }
+
   return NextResponse.json({
+    embudoEtapas: AGENTIA_EMBUDO_ETAPAS,
+    embudoCount,
     unreadByChannel,
     phoneDisplay: AGENTIA_PANEL_PHONE_DISPLAY,
     channel,
@@ -90,6 +101,9 @@ export async function GET(req: NextRequest) {
       messageCount: c.messages.length,
       botPaused: c.botPaused,
       unread: isUnread(c),
+      embudo: embudoById.get(panelConversationPublicId(c)),
+      embudoManual: Boolean(c.embudoManual),
+      seguimientoAt: c.seguimiento?.enviadoAt ? new Date(c.seguimiento.enviadoAt).toISOString() : null,
       ...(c.channel === 'whatsapp'
         ? { stage: 'lead' as const, replies: 0 }
         : computeStage(c.messages, rules)),

@@ -31,9 +31,24 @@ type ConversationSummary = {
   stage?: 'lead' | 'keyword';
   unread?: boolean;
   replies?: number;
+  embudo?: string;
+  embudoManual?: boolean;
+  seguimientoAt?: string | null;
 };
 
-type StageFilter = 'all' | 'lead' | 'keyword';
+/** 'all' o una etapa del embudo (sin_contestar, nuevo, link_enviado, probando, en_seguimiento, cliente, perdido). */
+type StageFilter = string;
+
+type EmbudoEtapa = { id: string; label: string; color: string };
+const EMBUDO_DEFAULT: EmbudoEtapa[] = [
+  { id: 'sin_contestar', label: 'Sin contestar', color: '#ef4444' },
+  { id: 'nuevo', label: 'Nuevo (sin link)', color: '#f59e0b' },
+  { id: 'link_enviado', label: 'Link enviado', color: '#3b82f6' },
+  { id: 'probando', label: 'Probando', color: '#8b5cf6' },
+  { id: 'en_seguimiento', label: 'En seguimiento', color: '#06b6d4' },
+  { id: 'cliente', label: 'Cliente', color: '#22c55e' },
+  { id: 'perdido', label: 'No interesado', color: '#6b7280' },
+];
 
 type ConversationMessage = {
   role: 'user' | 'assistant' | 'agent';
@@ -152,6 +167,7 @@ export default function AgentiaConversacionesPage() {
   const [channelFilter, setChannelFilter] = useState<ChannelFilter>('all');
   const [unreadByChannel, setUnreadByChannel] = useState<Record<string, number>>({});
   const [stageFilter, setStageFilter] = useState<StageFilter>('all');
+  const [embudoEtapas, setEmbudoEtapas] = useState<EmbudoEtapa[]>(EMBUDO_DEFAULT);
   const [phoneDisplay, setPhoneDisplay] = useState('+52 984 492 7769');
   const [list, setList] = useState<ConversationSummary[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -178,6 +194,7 @@ export default function AgentiaConversacionesPage() {
       }
       if (typeof data.phoneDisplay === 'string') setPhoneDisplay(data.phoneDisplay);
       if (data.unreadByChannel) setUnreadByChannel(data.unreadByChannel);
+      if (Array.isArray(data.embudoEtapas) && data.embudoEtapas.length) setEmbudoEtapas(data.embudoEtapas);
       const items = (data.conversations ?? []) as ConversationSummary[];
       setList(items);
       setSelectedId((prev) => {
@@ -254,8 +271,24 @@ export default function AgentiaConversacionesPage() {
     [list, selectedId]
   );
 
+  const etapaDe = (id?: string) => embudoEtapas.find((e) => e.id === id);
+  const cambiarEmbudo = async (convId: string, embudo: string | null) => {
+    try {
+      const res = await fetch(`/api/agentia-panel/conversations/${encodeURIComponent(convId)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ embudo }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { setError(data?.error || 'No se pudo cambiar la etapa'); return; }
+      setList((prev) => prev.map((c) => (c.id === convId ? { ...c, embudo: data.embudo, embudoManual: data.embudoManual } : c)));
+      setDetail((d) => (d && d.id === convId ? { ...d, embudo: data.embudo, embudoManual: data.embudoManual } : d));
+    } catch {
+      setError('Error de conexión al cambiar la etapa');
+    }
+  };
   const visibleList = list.filter((c) =>
-    stageFilter === 'all' ? true : stageFilter === 'lead' ? c.stage === 'lead' : c.stage !== 'lead',
+    stageFilter === 'all' ? true : c.embudo === stageFilter,
   );
   const activeChannel = detail?.channel ?? selectedSummary?.channel ?? 'whatsapp';
   const botPaused = detail?.botPaused ?? selectedSummary?.botPaused ?? false;
@@ -490,8 +523,7 @@ export default function AgentiaConversacionesPage() {
         <div className="flex gap-1.5 px-4 pb-3 overflow-x-auto scrollbar-hide">
           {([
             { id: 'all', label: 'Todos', n: list.length },
-            { id: 'lead', label: '🔥 Leads (respondieron)', n: list.filter((c) => c.stage === 'lead').length },
-            { id: 'keyword', label: 'Solo keyword', n: list.filter((c) => c.stage !== 'lead').length },
+            ...embudoEtapas.map((e) => ({ id: e.id, label: e.label, n: list.filter((c) => c.embudo === e.id).length })),
           ] as Array<{ id: StageFilter; label: string; n: number }>).map((t) => (
             <button
               key={t.id}
@@ -574,6 +606,14 @@ export default function AgentiaConversacionesPage() {
                           >
                             {c.botPaused ? 'MANUAL' : 'BOT'}
                           </span>
+                          {etapaDe(c.embudo) ? (
+                            <span
+                              className="text-[10px] px-2 py-0.5 rounded-full border"
+                              style={{ color: etapaDe(c.embudo)!.color, borderColor: `${etapaDe(c.embudo)!.color}66`, background: `${etapaDe(c.embudo)!.color}1a` }}
+                            >
+                              {etapaDe(c.embudo)!.label}
+                            </span>
+                          ) : null}
                           {c.channel !== 'whatsapp' && c.stage === 'lead' ? (
                             <span className="text-[10px] px-2 py-0.5 rounded-full border border-amber-500/40 text-amber-300 bg-amber-500/10">
                               🔥 LEAD
@@ -637,6 +677,19 @@ export default function AgentiaConversacionesPage() {
                   ) : null}
                 </div>
                 <div className="flex shrink-0 gap-2">
+                  <select
+                    aria-label="Etapa del embudo"
+                    value={(detail?.embudoManual ?? selectedSummary?.embudoManual) ? (detail?.embudo ?? selectedSummary?.embudo ?? '') : ''}
+                    onChange={(e) => selectedId && void cambiarEmbudo(selectedId, e.target.value || null)}
+                    className="max-w-[9.5rem] rounded-lg bg-black/40 border border-white/10 text-slate-200 text-xs px-2 py-2"
+                  >
+                    <option value="">
+                      Auto: {etapaDe(detail?.embudo ?? selectedSummary?.embudo)?.label ?? '—'}
+                    </option>
+                    {embudoEtapas.map((e) => (
+                      <option key={e.id} value={e.id}>{e.label}</option>
+                    ))}
+                  </select>
                   {!botPaused ? (
                     <button
                       type="button"

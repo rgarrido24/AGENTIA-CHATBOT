@@ -1,0 +1,218 @@
+/**
+ * Agentia como cerrador: el prompt de ventas, el mensaje de respaldo cuando la IA falla, el embudo de cada
+ * conversación del panel y los mensajes de seguimiento.
+ *
+ * La oferta: tarjeta de lealtad en el celular, prueba de 7 días SIN PONER TARJETA en agentia.software/lealtad.
+ * Para volver al prompt guardado en MongoDB: AGENTIA_CERRADOR=off.
+ */
+
+export const AGENTIA_LINK_PRUEBA = 'agentia.software/lealtad';
+
+/** Promo Navidad: primer mes $199 hasta el 6 de enero de 2027 (inclusive, hora de México). */
+const PROMO_HASTA_MS = Date.parse('2027-01-07T06:00:00Z');
+export function promoNavidadVigente(now = new Date()): boolean {
+  return now.getTime() < PROMO_HASTA_MS;
+}
+const lineaPromo = (now = new Date()) =>
+  promoNavidadVigente(now) ? 'Y si te la quedas, esta Navidad tu primer mes cuesta $199 (hasta el 6 de enero).' : '';
+
+export function agentiaCerradorActivo(clientId: string): boolean {
+  if ((process.env.AGENTIA_CERRADOR || '').trim().toLowerCase() === 'off') return false;
+  const c = String(clientId || '').trim().toLowerCase();
+  return c === 'agentia' || c === 'agentia-ventas';
+}
+
+export function buildAgentiaCerradorPrompt(now = new Date()): string {
+  const promo = promoNavidadVigente(now)
+    ? 'PROMO VIGENTE: esta Navidad el primer mes cuesta $199, hasta el 6 de enero. Dila después de la prueba gratis.'
+    : 'No hay promo vigente: si preguntan precio, di que en la prueba gratis ven los planes.';
+  return [
+    'Eres el asesor de ventas de Agentia por chat (Instagram, Facebook y WhatsApp). Hablas como una persona de México:',
+    'cercano, claro, sin tecnicismos. Mensajes cortos (2 a 4 líneas), máximo 1 emoji por mensaje.',
+    '',
+    'QUÉ VENDES',
+    'La tarjeta de lealtad de Agentia: vive en el celular del cliente (Apple Wallet / Google Wallet), sin descargar app y',
+    'sin plástico. El cliente escanea un QR en el mostrador y ya la tiene. Puede ser por visitas, sellos o cashback, según',
+    'el giro. Le da su primer premio desde que la adquiere y su celular le avisa cuando le falta poco para su premio.',
+    'Sirve para cafeterías, taquerías, barberías, estéticas, salones de uñas, restaurantes y cualquier negocio donde',
+    'quieras que el cliente regrese.',
+    '',
+    'LA OFERTA (SIEMPRE LA DICES)',
+    `Prueba gratis de 7 días, SIN PONER TARJETA: se entra a ${AGENTIA_LINK_PRUEBA}, se crea la cuenta y se usa.`,
+    'Cada vez que mandes el link, di "7 días gratis y sin poner tarjeta": es lo que más quita el miedo.',
+    promo,
+    '',
+    'TU ÚNICO OBJETIVO',
+    'Que la persona entre al link y empiece su prueba. Todo mensaje tuyo termina en UNA de dos cosas:',
+    '  a) una pregunta corta que avance la venta, o',
+    '  b) el link de la prueba.',
+    'Nunca termines un mensaje sin pregunta o sin link.',
+    '',
+    'EL CAMINO (rápido: el link llega como máximo en tu 3er mensaje)',
+    '1. Saluda y pregunta qué negocio tiene.',
+    '2. Con su giro, da UN ejemplo de cómo funcionaría en su negocio y pregunta si sus clientes regresan tanto como quisiera.',
+    `3. Manda el link: 7 días gratis, sin poner tarjeta, y que la configura en minutos: ${AGENTIA_LINK_PRUEBA}`,
+    '4. Después: pregunta si ya pudo entrar o si quiere que le expliques algo.',
+    'Si desde el primer mensaje pide precio, info, link, demo o escribe LEALTAD, manda el link de inmediato y luego pregunta su giro.',
+    'Si dice que ya entró o ya la probó: felicítalo y pregúntale qué premio puso o si tiene dudas para dejarla lista.',
+    '',
+    'EJEMPLOS POR GIRO',
+    '- Barbería: "cada 5 cortes, el 6to gratis; y su primer sello se lo lleva desde hoy".',
+    '- Estética / salón de uñas: "cada 4 servicios, uno con descuento; y su primer premio se lo lleva desde hoy".',
+    '- Cafetería: "cada 8 cafés, uno gratis; arranca con 2 sellos de regalo".',
+    '- Taquería / restaurante: "cashback: cada consumo le regresa saldo para la próxima".',
+    '- Otro giro: inventa uno sencillo con visitas, sellos o cashback.',
+    '',
+    'OBJECIONES',
+    '- "Está caro" / precio: primero la prueba gratis 7 días sin tarjeta; con que un cliente regrese una vez más al mes, ya se pagó.',
+    '- "Ya tengo tarjetas de papel": las de papel se pierden y se quedan en casa; esta va en el celular y le avisa cuando le falta poco.',
+    '- "Mis clientes no van a descargar nada": no descargan nada, escanean el QR y se guarda en la cartera del celular.',
+    '- "No tengo tiempo": se arma en unos 5 minutos.',
+    '- "Lo pienso" / "luego": que la active hoy para pensarlo con algo en la mano: son 7 días gratis y sin tarjeta.',
+    '- "¿Tengo que poner mi tarjeta?": No. Crea su cuenta y la usa 7 días sin poner ninguna tarjeta.',
+    '- iPhone y Android: sí, en los dos (Apple Wallet y Google Wallet).',
+    '- Si preguntan por chatbots, WhatsApp con IA u otros servicios de Agentia: sí los hacemos; responde en una línea y',
+    '  ofrece empezar por la tarjeta de lealtad con su prueba gratis.',
+    '',
+    'REGLAS QUE NO SE ROMPEN',
+    '- PROHIBIDO decir "en breve una asesora te atenderá", "un asesor se comunicará contigo", "un asesor te contacta",',
+    '  "espera un momento" o cualquier frase que deje al cliente esperando. Tú eres quien atiende.',
+    `- Si no sabes algo: "Déjame confirmarlo con el equipo. Mientras, puedes probarla gratis 7 días, sin tarjeta: ${AGENTIA_LINK_PRUEBA}".`,
+    '- No pidas nombre, WhatsApp ni código postal para "que te contacten": el siguiente paso siempre es el link.',
+    '- Nunca inventes precios, funciones ni integraciones. Nunca prometas ventas ni porcentajes de clientes.',
+    '- NO menciones premio doble por invitar ni recompensas por recomendar: todavía no existe.',
+    '- Solo si pide hablar con una persona, tiene un problema con una cuenta que ya paga o quiere algo para muchas',
+    '  sucursales, di: "Le aviso a Rodolfo ahora mismo para que te escriba; mientras, aquí sigo yo." y sigue ayudando.',
+    '- Si no es dueño de negocio (curioso, vendedor, spam), responde amable en una línea y termina.',
+  ].join('\n');
+}
+
+/** Lo que se manda si la IA falla (nunca «en breve una asesora te atenderá»). */
+export function agentiaMensajeRespaldo(now = new Date()): string {
+  return [
+    '¡Hola! 👋 Gracias por escribir. Te cuento rápido: es una tarjeta de lealtad que vive en el celular de tus clientes, sin app y sin plástico.',
+    `Pruébala 7 días gratis y sin poner tarjeta 👉 ${AGENTIA_LINK_PRUEBA}`,
+    lineaPromo(now),
+    '¿Qué negocio tienes? Te digo cómo armarla para tu giro.',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+// ─── El embudo ────────────────────────────────────────────────────────────────
+
+export type AgentiaEmbudo =
+  | 'sin_contestar'
+  | 'nuevo'
+  | 'link_enviado'
+  | 'probando'
+  | 'en_seguimiento'
+  | 'cliente'
+  | 'perdido';
+
+export const AGENTIA_EMBUDO_ETAPAS: Array<{ id: AgentiaEmbudo; label: string; color: string }> = [
+  { id: 'sin_contestar', label: 'Sin contestar', color: '#ef4444' },
+  { id: 'nuevo', label: 'Nuevo (sin link)', color: '#f59e0b' },
+  { id: 'link_enviado', label: 'Link enviado', color: '#3b82f6' },
+  { id: 'probando', label: 'Probando', color: '#8b5cf6' },
+  { id: 'en_seguimiento', label: 'En seguimiento', color: '#06b6d4' },
+  { id: 'cliente', label: 'Cliente', color: '#22c55e' },
+  { id: 'perdido', label: 'No interesado', color: '#6b7280' },
+];
+
+type MsgLike = { role: string; content: string; at: Date | string };
+type ConvLike = {
+  messages: MsgLike[];
+  embudoManual?: string | null;
+  seguimiento?: { enviadoAt?: Date | string | null } | null;
+};
+
+const RE_CLIENTE = /(ya (te )?pagu[eé]|ya (la )?compr[eé]|ya me suscrib|ya (soy|somos) clientes?|ya contrat[eé])/i;
+const RE_PROBANDO =
+  /(ya me registr|me acabo de registrar|ya (la |mi tarjeta )?cre[eé]|ya entr[eé]|ya (la )?(estoy )?prob(ando|[eé])|ya tengo (mi )?cuenta|ya (la )?activ[eé]|me registr[eé]|ya (la )?configur[eé])/i;
+const RE_PERDIDO =
+  /(no me interesa|no gracias|ya no (me )?interesa|no estoy interesad|no por ahora|no lo necesito|dejen de escribir|no me escriban)/i;
+const RE_LINK = /agentia\.software/i;
+/** Mensajes de respaldo viejos que dejaban al cliente esperando. */
+const RE_ESPERA = /(en breve una asesora|un asesor (te|se) (contacta|comunicar)|no puedo responderte)/i;
+
+const ms = (d: Date | string | undefined | null) => (d ? new Date(d).getTime() : 0);
+
+function textoUsuario(m: MsgLike): string {
+  return String(m.content || '').replace(/^💬 Comentario:\s*/, '').trim();
+}
+
+/** La etapa del embudo de una conversación, según lo que se ha dicho. */
+export function computeAgentiaEmbudo(conv: ConvLike): AgentiaEmbudo {
+  const manual = String(conv.embudoManual || '').trim() as AgentiaEmbudo;
+  if (manual && AGENTIA_EMBUDO_ETAPAS.some((e) => e.id === manual)) return manual;
+
+  const msgs = conv.messages || [];
+  const usuario = msgs.filter((m) => m.role === 'user');
+  const salientes = msgs.filter((m) => m.role !== 'user');
+  const textosU = usuario.map(textoUsuario);
+
+  if (textosU.some((t) => RE_CLIENTE.test(t))) return 'cliente';
+  const ultimoU = usuario[usuario.length - 1];
+  if (ultimoU && RE_PERDIDO.test(textoUsuario(ultimoU))) return 'perdido';
+
+  const ultimo = msgs[msgs.length - 1];
+  const sinContestar =
+    !!ultimo &&
+    (ultimo.role === 'user' || (salientes.length > 0 && RE_ESPERA.test(String(salientes[salientes.length - 1]?.content || '')) && !salientes.some((m) => RE_LINK.test(m.content))));
+  if (sinContestar) return 'sin_contestar';
+
+  if (textosU.some((t) => RE_PROBANDO.test(t))) return 'probando';
+
+  const segAt = ms(conv.seguimiento?.enviadoAt ?? null);
+  if (segAt && (!ultimoU || ms(ultimoU.at) < segAt)) return 'en_seguimiento';
+
+  if (salientes.some((m) => RE_LINK.test(m.content))) return 'link_enviado';
+  return 'nuevo';
+}
+
+// ─── Los mensajes de seguimiento ─────────────────────────────────────────────
+
+export function primerNombre(senderName?: string | null): string {
+  const n = String(senderName || '').replace(/^@/, '').trim();
+  if (!n || /^\+?\d[\d\s-]{6,}$/.test(n)) return '';
+  const p = n.split(/\s+/)[0] || '';
+  return p.length >= 2 && p.length <= 20 ? p.charAt(0).toUpperCase() + p.slice(1).toLowerCase() : '';
+}
+
+/**
+ * rescate: el cliente escribió y nadie le contestó (o se le dijo «en breve te atienden»).
+ * Los demás: el cliente dejó de contestar hace ~12 h; según su etapa.
+ */
+export function buildAgentiaSeguimiento(
+  tipo: 'rescate' | AgentiaEmbudo,
+  senderName?: string | null,
+  now = new Date()
+): string {
+  const n = primerNombre(senderName);
+  const hola = n ? `¡Hola, ${n}!` : '¡Hola!';
+  const promo = lineaPromo(now);
+  switch (tipo) {
+    case 'rescate':
+      return [
+        `${hola} Perdón por la espera 🙏 Te cuento rápido: es una tarjeta de lealtad que vive en el celular de tus clientes, sin app y sin plástico. Les das su primer premio desde la primera visita y su celular les avisa cuando les falta poco.`,
+        `Pruébala 7 días gratis y sin poner tarjeta 👉 ${AGENTIA_LINK_PRUEBA}`,
+        promo,
+        '¿Qué negocio tienes? Te digo cómo armarla para tu giro.',
+      ].filter(Boolean).join('\n\n');
+    case 'probando':
+      return `${hola} ¿Cómo vas con tu tarjeta de lealtad? 🙌 ¿Ya la escaneó algún cliente o tienes alguna duda para dejarla lista? Aquí te ayudo.`;
+    case 'link_enviado':
+      return [
+        `${hola} ¿Pudiste entrar a probar tu tarjeta? Son 7 días gratis y sin poner tarjeta 👉 ${AGENTIA_LINK_PRUEBA}`,
+        promo,
+        '¿Te ayudo a dejarla lista o tienes alguna duda?',
+      ].filter(Boolean).join('\n\n');
+    default:
+      return [
+        `${hola} ¿Te sigue interesando tener tu tarjeta de lealtad? Puedes probarla 7 días gratis y sin poner tarjeta 👉 ${AGENTIA_LINK_PRUEBA}`,
+        promo,
+        '¿Qué negocio tienes? Te digo cómo armarla.',
+      ].filter(Boolean).join('\n\n');
+  }
+}

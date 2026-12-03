@@ -1,5 +1,6 @@
 import { getMongoDb } from "../../lib/mongodb";
 import { isIzziClient } from "../../lib/izzi-panel";
+import { agentiaCerradorActivo, buildAgentiaCerradorPrompt } from "../../lib/agentia-cerrador";
 
 export type BusinessConfig = {
   clientId: string;
@@ -305,7 +306,8 @@ export function buildSystemInstruction(params: {
     ? `## Conocimiento específico del negocio\nSOLO usa precios y paquetes que aparezcan explícitamente aquí. NUNCA inventes.\n\n${knowledge}\n`
     : "";
 
-  const systemPrompt = (cfg.systemPrompt ?? "").trim();
+  // Agentia vende como cerrador (prompt en código: lib/agentia-cerrador.ts; AGENTIA_CERRADOR=off para usar el de MongoDB)
+  const systemPrompt = agentiaCerradorActivo(clientId) ? buildAgentiaCerradorPrompt() : (cfg.systemPrompt ?? "").trim();
   if (!systemPrompt) {
     throw new Error(`business_configs sin systemPrompt para clientId='${clientId}'`);
   }

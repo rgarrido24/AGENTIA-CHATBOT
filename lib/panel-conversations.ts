@@ -42,6 +42,10 @@ export type PanelConversation = {
   lastReadAt?: Date;
   createdAt: Date;
   updatedAt: Date;
+  /** Etapa del embudo puesta a mano desde el panel (Agentia). */
+  embudoManual?: string;
+  /** Último seguimiento automático enviado (Agentia). */
+  seguimiento?: { paraUserAt?: Date; enviadoAt?: Date; tipo?: string; total?: number };
 };
 
 type RawMessage = {
@@ -75,6 +79,8 @@ export type RawConversation = {
   lastReadAt?: Date | string;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  embudoManual?: string;
+  seguimiento?: { paraUserAt?: Date; enviadoAt?: Date; tipo?: string; total?: number };
 };
 
 export function platformToChannel(platform: string): PanelChannel {
@@ -153,6 +159,8 @@ export function normalizePanelConversation(doc: RawConversation, defaultClientId
     lastReadAt: doc.lastReadAt ? parseDate(doc.lastReadAt) : undefined,
     createdAt: parseDate(doc.createdAt),
     updatedAt: parseDate(doc.updatedAt ?? doc.lastMessageAt),
+    ...(typeof doc.embudoManual === 'string' && doc.embudoManual ? { embudoManual: doc.embudoManual } : {}),
+    ...(doc.seguimiento && typeof doc.seguimiento === 'object' ? { seguimiento: doc.seguimiento } : {}),
   };
 }
 
