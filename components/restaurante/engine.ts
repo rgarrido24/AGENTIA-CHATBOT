@@ -97,8 +97,8 @@ let XSIG='';
 function applyExtras(){
  MENU.forEach(q=>{if(!q.bm)q.bm=(q.mods||[]).slice();const r=q.bm.slice();
   EXT.forEach(e=>{const v=S.settings[e.k];if(!(v>=0)||!e.cats.includes(q.cat)||(e.ids&&!e.ids.includes(q.id)))return;
-   if(e.salsa)r.push({g:e.g,req:false,opts:(e.opciones||['Verde','Roja']).map(l=>({l,p:[0,0]}))});
-   else r.push({g:e.g,req:false,opts:[{l:'Sí',p:[v,Math.round(v*(e.mult||1))]}]})});
+   if(e.salsa)r.push({g:e.g,req:false,prefix:true,opts:(e.opciones||['Verde','Roja']).map(l=>({l,p:[0,0]}))});
+   else r.push({g:e.g,req:false,xt:true,opts:[{l:'Sí',p:[v,Math.round(v*(e.mult||1))]}]})});
   q.mods=r})}
 
 /* ---------- extras por restaurante (todo se activa desde la config) ---------- */
@@ -433,7 +433,7 @@ function modalHtml(){
 /* un grupo de opciones se muestra siempre, o solo si otra elección lo pide: showIf:[grupo,valor] o showIfAny:[[grupo,valor],…] */
 function shownG(g,md){if(g.showIfAny)return g.showIfAny.some(x=>md.pick[x[0]]===x[1]);if(g.showIf)return md.pick[g.showIf[0]]===g.showIf[1];return true}
 function optP(o,v,md){if(o.gratisSi&&(o.gratisSi[1]||[]).indexOf(md.pick[o.gratisSi[0]])>=0)return 0;return o.p[v.s]}
-function buildLine(){const md=S.modal,p=PM(md.pid),v=p.v[md.vi];const mods=[];p.mods.forEach(g=>{if(!shownG(g,md))return;const l=md.pick[g.g];if(!l)return;const o=g.opts.find(x=>x.l===l);mods.push({g:g.g,l:g.prefix?g.g+' '+l:l,p:optP(o,v,md)})});if(p.salsas&&ARM&&CFG.salsas){[md.pick.Salsa,dosSab(p)?md.pick.Salsa2:null].forEach(id=>{const x=id&&salsaBy(id);if(x)mods.push({g:'Salsa',l:'Salsa '+x.nombre,p:Number(x.extra)||0})})}return lineFrom(p,md.vi,mods,md.qty,(md.quick||[]).concat(md.note&&md.note.trim()?[md.note.trim()]:[]).join(', '))}
+function buildLine(){const md=S.modal,p=PM(md.pid),v=p.v[md.vi];const mods=[];p.mods.forEach(g=>{if(!shownG(g,md))return;const l=md.pick[g.g];if(!l)return;const o=g.opts.find(x=>x.l===l);mods.push({g:g.g,l:g.xt?g.g:g.prefix?g.g+' '+l:l,p:optP(o,v,md)})});if(p.salsas&&ARM&&CFG.salsas){[md.pick.Salsa,dosSab(p)?md.pick.Salsa2:null].forEach(id=>{const x=id&&salsaBy(id);if(x)mods.push({g:'Salsa',l:'Salsa '+x.nombre,p:Number(x.extra)||0})})}return lineFrom(p,md.vi,mods,md.qty,(md.quick||[]).concat(md.note&&md.note.trim()?[md.note.trim()]:[]).join(', '))}
 
 /* ---------- mesero ---------- */
 function mesaState(k){const os=mesaOrders(k);return{os,pc:os.some(o=>o.porConfirmar)||S.orders.some(o=>o.mesa===k&&o.aprobar&&!o.cancel&&!o.closed),listo:os.some(o=>o.lines.some(l=>l.status==='listo')),cuenta:!!S.cuenta[k],total:os.reduce((a,o)=>a+orderSub(o),0)}}
