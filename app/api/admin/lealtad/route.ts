@@ -42,7 +42,7 @@ export async function GET(req: Request) {
     solicitudes: solicitudes.map((s) => ({
       ref: s.ref, tipo: s.tipo, trial: !!s.trial, estado: s.estado, negocio: s.negocio, whatsapp: s.whatsapp,
       pago: s.pago, total: s.total, periodo: s.periodo, concepto: s.concepto ?? null, createdAt: s.createdAt,
-      error: s.error ?? null, tenantKey: s.tenantKey ?? null, archivada: s.archivada === true,
+      error: s.error ?? null, tenantKey: s.tenantKey ?? null, archivada: s.archivada === true, src: s.src ?? null,
     })),
     tenants: tenants.map((t) => ({ ...t, clientes: usoPorKey.get(String(t.key))?.clientes ?? 0, ultimaVenta: usoPorKey.get(String(t.key))?.ultimaVenta ?? null })),
   });

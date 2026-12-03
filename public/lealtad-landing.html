@@ -234,6 +234,8 @@
   .pay-opt .pay-price{ font-size:20px; font-weight:800; margin-top:8px; letter-spacing:-0.02em; }
   .sticky-cta{ position:fixed; left:12px; right:12px; bottom:12px; z-index:65; background:rgba(8,14,10,.86); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); color:var(--ink); border:1px solid var(--line-strong); border-radius:12px; padding:12px 14px; display:none; align-items:center; justify-content:space-between; gap:12px; box-shadow:0 16px 40px rgba(0,0,0,.5), 0 0 30px rgba(76,175,80,.12); transition:opacity .3s; }
   .sticky-cta.show{ display:flex; }
+  .hero-mini{ display:none; margin:2px 0 16px; }
+  @media(max-width:899px){ .hero-mini{ display:inline-flex; } }
   .sticky-cta strong{ font-size:15px; line-height:1.2; display:block; }
   .sticky-cta span{ font-size:12.5px; color:var(--muted); }
   .sticky-cta a{ background:var(--wa); color:#052E16; font-weight:800; font-size:14px; text-decoration:none; padding:11px 16px; border-radius:8px; white-space:nowrap; }
@@ -515,7 +517,7 @@
       <a class="hide-sm" href="#demo">Demo en vivo</a>
       <a class="hide-sm" href="#precio">Precio</a>
       <a class="hide-sm" href="#calculadora">Calculadora</a>
-      <a class="nav-cta" href="#contratar" id="navCta">Contratar — $399</a>
+      <a class="nav-cta" href="#contratar" id="navCta">Probar gratis</a>
     </nav>
   </div>
 </header>
@@ -529,13 +531,14 @@
         <a class="xmas-pill" href="#buenmes" id="heroXmas" hidden><i>NAVIDAD</i> <span id="heroXmasTxt">Anual a $1,990 · lugares limitados</span> →</a>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;"><span class="iva-badge">✓ IVA incluido</span><span class="iva-badge xg">Factura CFDI</span><span class="iva-badge wh">Google Wallet</span></div>
         <h1>El cliente que no regresa no avisa. <em>Nosotros sí te avisamos.</em></h1>
+        <a class="btn btn-wa hero-mini" href="#contratar" id="heroTrial2">Probar 7 días gratis · sin tarjeta →</a>
         <p class="sub">Tarjeta de lealtad en Google Wallet + un panel que te dice, con nombre y días, quién se está enfriando. El mensaje de WhatsApp queda listo: tú lo revisas y lo envías. Sin app nueva para tus clientes, sin cambiar tu caja.</p>
         <div class="hero-ctas">
-          <a class="btn btn-wa" href="https://wa.me/529844927769?text=Hola%2C%20quiero%20informaci%C3%B3n%20de%20Agentia%20Lealtad%20para%20mi%20negocio" target="_blank" rel="noopener">
+          <a class="btn btn-wa" href="#contratar" id="heroTrial">Probar 7 días gratis · sin tarjeta →</a>
+          <a class="btn btn-ink" href="https://wa.me/529844927769?text=Hola%2C%20quiero%20informaci%C3%B3n%20de%20Agentia%20Lealtad%20para%20mi%20negocio" target="_blank" rel="noopener">
             <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M13.601 2.326A7.854 7.854 0 0 0 7.994.001C3.622.001-.071 3.558-.071 7.928c0 1.399.366 2.762 1.07 3.965L0 16l4.204-1.102a7.933 7.933 0 0 0 3.79.965h.004c4.368 0 7.926-3.558 7.93-7.93A7.898 7.898 0 0 0 13.6 2.326zM7.994 14.521a6.573 6.573 0 0 1-3.356-.92l-.24-.144-2.494.654.666-2.433-.156-.251a6.56 6.56 0 0 1-1.007-3.505c0-3.626 2.957-6.584 6.591-6.584a6.56 6.56 0 0 1 4.66 1.931 6.557 6.557 0 0 1 1.928 4.66c-.004 3.639-2.961 6.592-6.592 6.592zm3.615-4.934c-.197-.099-1.17-.578-1.353-.646-.182-.065-.315-.099-.445.099-.133.197-.513.646-.627.775-.114.133-.232.148-.43.05-.197-.1-.836-.308-1.592-.985-.59-.526-.985-1.175-1.103-1.372-.114-.198-.011-.304.088-.403.087-.088.197-.232.296-.346.1-.114.133-.198.198-.33.065-.134.034-.248-.015-.347-.05-.099-.445-1.076-.612-1.47-.16-.389-.323-.335-.445-.34-.114-.007-.247-.007-.38-.007a.729.729 0 0 0-.529.247c-.182.198-.691.677-.691 1.654 0 .977.71 1.916.81 2.049.098.133 1.394 2.132 3.383 2.992.47.205.84.326 1.129.418.475.152.904.129 1.246.08.38-.058 1.171-.48 1.338-.943.164-.464.164-.86.114-.943-.049-.084-.182-.133-.38-.232z"/></svg>
             Preguntar por WhatsApp
           </a>
-          <a class="btn btn-ink" href="#contratar">Contratar y activar el mío</a>
         </div>
         <p class="hero-note"><strong>$399/mes — precio final, IVA incluido.</strong> O $3,990/año (2 meses gratis). Sin contrato forzoso, con factura. 7 días de prueba gratis, sin tarjeta. Por SPEI u OXXO pagas exactamente eso; con tarjeta vía Mercado Pago se suma la comisión. Pruébalo primero en la demo, sin registrarte.</p>
         <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:18px;font-size:13.5px;font-weight:700;color:var(--muted);"><span>↳ Sin permanencia</span><span>↳ Cancela cuando quieras</span><span>↳ Soporte por WhatsApp en México</span></div>
@@ -1688,12 +1691,21 @@
       }).catch(function(){ st.textContent = "No pudimos subir el logo. Puedes mandarlo por WhatsApp después."; });
     });
 
+    function origenVisita(){
+      try {
+        var qs = new URLSearchParams(location.search);
+        var o = (qs.get("src") || qs.get("utm_source") || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 20);
+        if (o) sessionStorage.setItem("lealtad_src", o); else o = sessionStorage.getItem("lealtad_src") || "";
+        return o;
+      } catch (e) { return ""; }
+    }
+    origenVisita();
     function bodyWizard(){
       var d = window.__wizData; if (!d) return null;
       var parametro = d.modelo === "Sellos" ? parseInt($("wSellos").value, 10) : d.modelo === "Cashback" ? parseInt($("wCash").value, 10) : 1;
       return { negocio: d.negocio, giro: d.giro, whatsapp: d.whatsapp, direccion: d.direccion, horario: d.horario,
         modelo: d.modelo, parametro: parametro, recompensa: d.recompensa, color: d.color, logoUrl: window.__logoUrl || "",
-        sucursales: d.sucursales, periodo: d.periodo, pago: d.pago };
+        sucursales: d.sucursales, periodo: d.periodo, pago: d.pago, src: origenVisita() };
     }
     /* prueba 7 días */
     var trialBtn = $("wizTrialBtn");
@@ -1751,7 +1763,7 @@
       }
       if(window.__promoMes){
         $("bmMesFin").textContent=fmt(window.__promoMes.fin);
-        var nc=$("navCta"); if(nc) nc.textContent="Contratar — desde $199";
+        var nc=$("navCta"); if(nc) nc.textContent="Probar gratis · 1er mes $199";
         var stt=$("stickyTit"); if(stt) stt.textContent="🎄 Primer mes a $199"; var sts=$("stickySub"); if(sts) sts.textContent="Promo Navidad · 7 días gratis, sin tarjeta";
         show("bmMesCard",true);
         partes.push("primer mes <b>$199</b> (hasta el "+fmt(window.__promoMes.fin)+")");

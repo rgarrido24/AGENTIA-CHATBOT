@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 type Sol = {
   ref: string; tipo: string; trial: boolean; estado: string; negocio: string; whatsapp: string;
   pago: string; total: number; periodo: string; concepto: string | null; createdAt: string;
-  error: string | null; tenantKey: string | null; archivada?: boolean;
+  error: string | null; tenantKey: string | null; archivada?: boolean; src?: string | null;
 };
 type Ten = {
   key: string; nombre: string; plan: string; panelActivo?: boolean; desactivadoTotal?: boolean; origen?: string;
@@ -303,7 +303,7 @@ export default function AdminLealtad() {
           {cerradas.slice(0, 60).map((s) => (
             <div key={s.ref} className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 p-2 ${s.archivada ? 'opacity-50' : ''}`}>
               <div className="min-w-0 text-xs">
-                <b>{s.negocio}</b> · {s.trial ? 'prueba gratis' : s.tipo === 'renovacion' ? 'renovación' : 'nuevo'} · {s.trial ? 'gratis' : `${s.pago} · $${s.total}`} · {s.estado}
+                <b>{s.negocio}</b> · {s.trial ? 'prueba gratis' : s.tipo === 'renovacion' ? 'renovación' : 'nuevo'}{s.src ? ` · vía ${s.src}` : ''} · {s.trial ? 'gratis' : `${s.pago} · $${s.total}`} · {s.estado}
                 <span className="text-white/50"> · {hace(s.createdAt)}</span>
               </div>
               <button onClick={() => archivar(s, s.archivada ? 'desarchivar' : 'archivar')} disabled={busy === s.ref} className={btn}>

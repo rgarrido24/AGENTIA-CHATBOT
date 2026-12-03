@@ -49,6 +49,7 @@ async function manejar(req: Request) {
   await col.insertOne({
     ref,
     tipo: 'contratar',
+    src: String(b.src ?? '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 20) || null,
     trial: true,
     estado: 'pagado', // sin cobro: entra directo a activación
     negocio,
