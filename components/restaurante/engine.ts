@@ -134,7 +134,7 @@ const mesaTotal=k=>mesaOrders(k).reduce((a,o)=>a+orderSub(o),0);
 const nomsMesa=k=>{const a=[];mesaOrders(k).forEach(o=>{if(o.nombre&&a.indexOf(o.nombre)<0)a.push(o.nombre)});return a};
 const cleanNom=v=>String(v||'').replace(/[<>|]/g,'').replace(/\s+/g,' ').trim().slice(0,20);
 function addPoints(c,sub,disc){return;let cu=S.cust.find(x=>x.tel===c.tel);if(!cu){cu={tel:c.tel,name:c.name||'Cliente',pts:0,visits:0,last:0};S.cust.push(cu)}if(c.name&&cu.name==='Cliente')cu.name=c.name;cu.pts+=Math.floor((sub-disc)/10);cu.visits++;cu.last=0}
-function closeTicket(orders,o2){const lines=[];orders.forEach(o=>o.lines.forEach(l=>lines.push(Object.assign({},l,{cost:lineCost(l)}))));const sub=sumLines(lines);const t=Object.assign({id:(o2&&o2.method==='Link de pago'&&!anyTok())?custId():S.tseq++,ts:Date.now(),lines,sub,disc:0,tip:0,method:'Efectivo',cliente:{},canal:'mesa',mesa:null,orderIds:orders.map(o=>o.id)},o2);t.total=sub-t.disc+t.tip+(t.envio||0);S.tickets.push(t);orders.forEach(o=>{o.closed=true});if(t.mesa&&!mesaOrders(t.mesa).length)delete S.cuenta[t.mesa];addPoints(t.cliente,sub,t.disc);return t}
+function closeTicket(orders,o2){const lines=[];orders.forEach(o=>o.lines.forEach(l=>lines.push(Object.assign({},l,{cost:lineCost(l)}))));const sub=sumLines(lines);const t=Object.assign({id:(o2&&o2.method==='Link de pago'&&!anyTok())?custId():S.tseq++,ts:Date.now(),lines,sub,disc:0,tip:0,method:'Efectivo',cliente:{},canal:'mesa',mesa:null,orderIds:orders.map(o=>o.id)},o2);t.total=sub-t.disc+t.tip+(t.envio||0);if(t.id<100000)t.k=t.id+'-'+CID.slice(-6);S.tickets.push(t);orders.forEach(o=>{o.closed=true});if(t.mesa&&!mesaOrders(t.mesa).length)delete S.cuenta[t.mesa];addPoints(t.cliente,sub,t.disc);return t}
 function restockCancel(o){if(!o.hold)deduct(o,-1);o.cancel=true}
 /* cancelar UN platillo (mesero, cocina, barra, caja o dueño): sale del pedido, el total se recalcula solo y queda un aviso para el otro lado */
 const LCAN_MOT=['Error al capturar','El cliente cambió de opinión','Se acabó el producto','Problema con el producto','El cliente se fue'];
@@ -592,10 +592,19 @@ function corte(){
  const pre='<div class="chips"><button class="chip" data-a="cper" data-v="dia" aria-pressed="'+(c.cper!=='sem')+'">Día</button><button class="chip" data-a="cper" data-v="sem" aria-pressed="'+(c.cper==='sem')+'">Semana (lun a dom)</button></div>';
  if(c.cper==='sem')return pre+corteSemana();
  return pre+corteDia()}
+/* cada ticket del día, uno por uno, para compararlo contra el papel: si falta uno, aquí se ve */
+function tkLista(ts){
+ const ord=ts.slice().sort((a,b)=>a.ts-b.ts);const ids=ord.map(t=>t.id).filter(x=>x<100000);let falt=[];
+ if(ids.length>1){const mn=Math.min.apply(null,ids),mx=Math.max.apply(null,ids),set={};ids.forEach(x=>set[x]=1);for(let i=mn;i<=mx&&falt.length<20;i++)if(!set[i])falt.push(i)}
+ let h='<div class="card stack"><h3>Tickets del día ('+ord.length+')</h3>';
+ if(falt.length)h+='<div class="banner warn small">Faltan los números de ticket '+falt.map(x=>'#'+x).join(', ')+'. Revisa si se cobraron en otro dispositivo y aún no sincroniza, o si se perdieron.</div>';
+ h+=fila('Ticket','Hora','Venta','Propina','Total','xs muted');
+ ord.forEach(t=>{const d=new Date(t.ts);h+=fila('#'+t.id+' '+(t.mesa?'M'+esc(t.mesa):t.canal==='llevar'?'Llevar':t.canal==='entrega'?'Entrega':'')+'<div class="xs muted">'+esc(metL(t.method))+'</div>',d.getHours()+':'+String(d.getMinutes()).padStart(2,'0'),m(t.sub-t.disc),m(t.tip||0),m(t.total))});
+ return h+'</div>'}
 function corteDia(){
  const c=S.caja,off=c.doff||0,d0=diaIni(off),ts=off?tkRango(d0.getTime(),d0.getTime()+86400000):dayTickets(),R=resumen(ts),by={};MET.forEach(k=>by[k]=(R.by[k]||{tot:0}).tot);
  const esp=Number(c.fondo||0)+by.Efectivo+movNet(),cont=parseFloat(c.contado);
- let h='<div class="card stack"><div class="row between"><button class="btn ghost sm" data-a="cdk" data-d="1">‹ Día anterior</button><b class="small">'+DIAS[d0.getDay()]+' '+d0.getDate()+'/'+(d0.getMonth()+1)+(off?'':' · hoy')+'</b><button class="btn ghost sm" data-a="cdk" data-d="-1"'+(off?'':' disabled')+'>Siguiente ›</button></div></div>'+tblMetodo(R,'Corte del día')+tipCard([Object.assign(R,{d:d0})],'Propinas del día');
+ let h='<div class="card stack"><div class="row between"><button class="btn ghost sm" data-a="cdk" data-d="1">‹ Día anterior</button><b class="small">'+DIAS[d0.getDay()]+' '+d0.getDate()+'/'+(d0.getMonth()+1)+(off?'':' · hoy')+'</b><button class="btn ghost sm" data-a="cdk" data-d="-1"'+(off?'':' disabled')+'>Siguiente ›</button></div></div>'+tblMetodo(R,'Corte del día')+tipCard([Object.assign(R,{d:d0})],'Propinas del día')+tkLista(ts);
  if(off)return h;
  h+='<div class="grid2">';
  h+='<div class="card stack"><h3>Cuadre de efectivo</h3><label class="f">Fondo inicial<input type="number" inputmode="decimal" data-in="fondo" value="'+esc(c.fondo)+'"></label>'+(c.movs.length?c.movs.map(x=>'<div class="row between small"><span>'+(x.tipo==='entrada'?'Entrada':'Retiro')+': '+esc(x.motivo)+'</span><b class="num">'+(x.tipo==='entrada'?'+':'−')+m(x.monto)+'</b></div>').join(''):'')+'<div class="row between"><span>Efectivo esperado</span><b class="num" id="esp">'+m(esp)+'</b></div><label class="f">Efectivo contado<input type="number" inputmode="decimal" data-in="contado" value="'+esc(c.contado)+'" placeholder="0"></label><div class="b" id="dif">'+difTxt(esp,cont)+'</div><div class="xs muted">En producción este cierre se guarda y se manda al dueño por WhatsApp.</div></div></div>';
@@ -917,7 +926,7 @@ const SAPI=CFG.api+'/estado';
 let EPOCH=0,REV=0,LAST={cols:{},kv:{}},UU={},syncBusy=false,dirty=false,online=true,fails=0;
 const COLS={
  orders:{arr:()=>S.orders,key:o=>String(o.id)},
- tickets:{arr:()=>S.tickets,key:t=>String(t.id)},
+ tickets:{arr:()=>S.tickets,key:t=>t.k||String(t.id)},
  mermas:{arr:()=>S.mermas,key:x=>x.ts+'_'+String(x.name).replace(/\W/g,'')},
  movs:{arr:()=>S.caja.movs,key:x=>String(x.ts)},
  reviews:{arr:()=>S.soc.reviews,key:x=>x.ts+'_'+x.pid},
