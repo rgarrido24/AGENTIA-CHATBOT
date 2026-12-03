@@ -55,6 +55,8 @@ export type TenantConfig = {
   tarroHero?: string;
   /** Recompensa al llenar el tarro. */
   premio?: string;
+  /** Bono de bienvenida: sellos/puntos que recibe un cliente nuevo al registrarse. Cada negocio lo activa y elige la cantidad. */
+  bienvenida?: { activa: boolean; cantidad: number };
 };
 
 /**
@@ -357,6 +359,16 @@ export function tenantCashbackPct(tenant: TenantConfig): number {
   return Number.isFinite(tenant.cashbackPct) && tenant.cashbackPct > 0
     ? tenant.cashbackPct
     : 1;
+}
+
+/** Cantidad del bono de bienvenida (0 si el negocio no lo usa). En sellos nunca llega a completar la tarjeta. */
+export function tenantBienvenida(tenant: TenantConfig | null | undefined): number {
+  const b = tenant?.bienvenida;
+  if (!b?.activa) return 0;
+  const n = Math.floor(Number(b.cantidad));
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  const rec = tenantRecompensa(tenant as TenantConfig);
+  return rec.modelo === 'sellos' ? Math.min(n, Math.max(0, rec.parametro - 1)) : Math.min(n, 100);
 }
 
 export function tenantRecompensa(tenant: TenantConfig): {

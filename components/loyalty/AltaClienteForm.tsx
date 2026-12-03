@@ -33,6 +33,7 @@ export function AltaClienteForm({
 
   const [cliente, setCliente] = useState<LoyaltyClienteUi | null>(null);
   const [esNuevo, setEsNuevo] = useState<boolean>(false);
+  const [bono, setBono] = useState(0);
   const [walletLoading, setWalletLoading] = useState(false);
   const [walletError, setWalletError] = useState<string | null>(null);
 
@@ -55,12 +56,13 @@ export function AltaClienteForm({
           fechaNacimiento,
         }),
       });
-      const json = (await res.json()) as { cliente?: LoyaltyClienteUi; esNuevo?: boolean; error?: string };
+      const json = (await res.json()) as { cliente?: LoyaltyClienteUi; esNuevo?: boolean; bono?: number; error?: string };
       if (!res.ok || !json.cliente) {
         throw new Error(json.error ?? 'No se pudo registrar');
       }
       setCliente(json.cliente);
       setEsNuevo(Boolean(json.esNuevo));
+      setBono(json.bono ?? 0);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo registrar');
     } finally {
@@ -212,6 +214,7 @@ export function AltaClienteForm({
                 {esNuevo ? 'Registro creado' : 'Ya estabas registrado'}
               </p>
               <p className="mt-2 text-sm leading-relaxed text-white/75">
+                {bono > 0 ? <>🎁 ¡Te regalamos <strong style={{ color: accent }}>{Math.round(bono)}</strong> de bienvenida! </> : null}
                 Saldo actual: <strong style={{ color: accent }}>{formatPuntos(cliente.puntos)} puntos</strong>.
               </p>
               <p className="mt-1 text-sm text-white/50">{cliente.telefono}</p>

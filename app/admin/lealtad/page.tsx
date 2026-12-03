@@ -11,6 +11,7 @@ type Ten = {
   key: string; nombre: string; plan: string; panelActivo?: boolean; desactivadoTotal?: boolean; origen?: string;
   vigenteHasta?: string; whatsapp?: string; estadoSuscripcion?: string; createdAt?: string;
   clientes?: number; ultimaVenta?: string | null; periodo?: string; sucursales?: number;
+  bienvenida?: { activa: boolean; cantidad: number };
 };
 
 const DIA = 24 * 3600 * 1000;
@@ -142,6 +143,14 @@ export default function AdminLealtad() {
     await post('/api/admin/lealtad/tenant', { key: t.key, accion, dias }, `${t.nombre}: listo`, `t-${t.key}`);
   }
 
+  async function bienvenida(t: Ten) {
+    const act = t.bienvenida?.activa ? t.bienvenida.cantidad : 0;
+    const r = prompt(`Bono de bienvenida de ${t.nombre}: ¿cuántos sellos/puntos de inicio? (0 = apagado)`, String(act));
+    if (r === null) return;
+    const n = Math.max(0, Math.round(Number(r) || 0));
+    await post('/api/admin/lealtad/tenant', { key: t.key, accion: 'bienvenida', cantidad: n }, `${t.nombre}: bienvenida ${n > 0 ? '+' + n : 'apagada'}`, `t-${t.key}`);
+  }
+
   const pendientes = sols.filter((s) => PENDIENTES.includes(s.estado) && !s.archivada);
   const cerradas = sols.filter((s) => !PENDIENTES.includes(s.estado) || s.archivada);
 
@@ -268,6 +277,7 @@ export default function AdminLealtad() {
               </div>
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {wa && <a href={wa} target="_blank" rel="noreferrer" className={`${btn} bg-green-600/80`}>💬 Escribirle</a>}
+                <button disabled={ocupado} onClick={() => bienvenida(t)} className={btn}>🎁 Bienvenida{t.bienvenida?.activa ? ` (+${t.bienvenida.cantidad})` : ''}</button>
                 <button disabled={ocupado} onClick={() => negocio(t, 'extender', 7)} className={btn}>+7 días</button>
                 <button disabled={ocupado} onClick={() => negocio(t, 'extender', 30)} className={btn}>+30 días</button>
                 {(e === 'prueba' || e === 'pagando') && (

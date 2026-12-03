@@ -24,6 +24,7 @@ export async function POST(req: Request, ctx: Ctx) {
       nombre?: string;
       nombreCompleto?: string;
       fechaNacimiento?: string;
+      bono?: boolean;
     };
 
     const result = await registrarVenta(tenant, {
@@ -32,6 +33,7 @@ export async function POST(req: Request, ctx: Ctx) {
       nombre: body.nombre != null ? String(body.nombre) : undefined,
       nombreCompleto: body.nombreCompleto != null ? String(body.nombreCompleto) : undefined,
       fechaNacimiento: body.fechaNacimiento != null ? String(body.fechaNacimiento) : undefined,
+      bono: body.bono === false ? false : undefined,
     });
 
     await syncWalletPuntosByObjectId(
@@ -41,15 +43,17 @@ export async function POST(req: Request, ctx: Ctx) {
     );
 
     const rec = tenantRecompensa(cfg);
-    const mensaje =
+    const baseMsg =
       rec.modelo === 'sellos'
         ? `Visita registrada — +${Math.round(result.puntosGanados)} sello, total: ${Math.round(result.cliente.puntos)} sellos`
         : `Venta registrada — ${formatPuntos(result.puntosGanados)} puntos agregados, saldo total: ${formatPuntos(result.cliente.puntos)} puntos`;
+    const mensaje = result.bono > 0 ? `${baseMsg} (incluye ${formatPuntos(result.bono)} de bienvenida)` : baseMsg;
 
     return NextResponse.json({
       ok: true,
       puntosGanados: result.puntosGanados,
       esNuevo: result.esNuevo,
+      bono: result.bono,
       cliente: result.cliente,
       mensaje,
     });

@@ -14,9 +14,9 @@ export const dynamic = 'force-dynamic';
  *  - 'extender' → { dias } suma días a la vigencia (desde hoy si ya venció) y reactiva
  */
 export async function POST(req: Request) {
-  const { key, accion, dias } = (await req.json().catch(() => ({}))) as { key?: string; accion?: string; dias?: number };
+  const { key, accion, dias, cantidad } = (await req.json().catch(() => ({}))) as { key?: string; accion?: string; dias?: number; cantidad?: number };
   const k = String(key ?? '').trim();
-  if (!k || !['ocultar', 'mostrar', 'activar', 'suspender', 'extender'].includes(String(accion))) {
+  if (!k || !['ocultar', 'mostrar', 'activar', 'suspender', 'extender', 'bienvenida'].includes(String(accion))) {
     return NextResponse.json({ error: 'key y accion (ocultar|mostrar|activar|suspender|extender) requeridos' }, { status: 400 });
   }
   const set: Record<string, unknown> = { updatedAt: new Date() };
@@ -31,6 +31,10 @@ export async function POST(req: Request) {
     const actual = doc?.vigenteHasta ? new Date(doc.vigenteHasta).getTime() : 0;
     const base = Math.max(Date.now(), actual);
     Object.assign(set, { vigenteHasta: new Date(base + n * 24 * 3600 * 1000), panelActivo: true, desactivadoTotal: false });
+  }
+  if (accion === 'bienvenida') {
+    const n = Math.max(0, Math.min(100, Math.round(Number(cantidad) || 0)));
+    Object.assign(set, { bienvenida: { activa: n > 0, cantidad: Math.max(n, 1) } });
   }
   const r = await col.updateOne({ key: k }, { $set: set });
   if (r.matchedCount === 0) return NextResponse.json({ error: `No existe el negocio "${k}"` }, { status: 404 });

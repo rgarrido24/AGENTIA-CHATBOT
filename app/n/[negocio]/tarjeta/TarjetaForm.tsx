@@ -15,6 +15,10 @@ export function TarjetaForm({ tenantId }: { tenantId: string }) {
   const [color, setColor] = useState('#123B2A');
   const [direccion, setDireccion] = useState('');
   const [horario, setHorario] = useState('');
+  const [modelo, setModelo] = useState('sellos');
+  const [meta, setMeta] = useState(10);
+  const [bvActiva, setBvActiva] = useState(false);
+  const [bvCant, setBvCant] = useState(1);
   const [archivo, setArchivo] = useState<File | null>(null);
   const [preview, setPreview] = useState('');
   const [estado, setEstado] = useState('');
@@ -31,6 +35,10 @@ export function TarjetaForm({ tenantId }: { tenantId: string }) {
         setColor(/^#[0-9a-fA-F]{6}$/.test(j.color) ? j.color : '#123B2A');
         setDireccion(j.direccion ?? '');
         setHorario(j.horario ?? '');
+        setModelo(j.modelo ?? 'sellos');
+        setMeta(Number(j.meta) || 10);
+        setBvActiva(Boolean(j.bienvenida?.activa));
+        setBvCant(Number(j.bienvenida?.cantidad) || 1);
       })
       .catch(() => {});
   }, [tenantId]);
@@ -50,6 +58,8 @@ export function TarjetaForm({ tenantId }: { tenantId: string }) {
       fd.set('color', color);
       fd.set('direccion', direccion);
       fd.set('horario', horario);
+      fd.set('bienvenidaActiva', bvActiva ? '1' : '0');
+      fd.set('bienvenidaCantidad', String(bvCant));
       if (archivo) fd.set('logo', archivo);
       const r = await fetch(`/api/loyalty/${tenantId}/tarjeta`, { method: 'POST', body: fd });
       const j = await r.json();
@@ -148,6 +158,30 @@ export function TarjetaForm({ tenantId }: { tenantId: string }) {
         <div>
           <label className={label}>Horario (aparece en la tarjeta)</label>
           <input className={input} maxLength={120} value={horario} placeholder="Lun a Sáb 9:00–20:00" onChange={(e) => setHorario(e.target.value)} />
+        </div>
+
+        <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
+          <label className="flex cursor-pointer items-center gap-3 text-sm font-semibold">
+            <input type="checkbox" className="h-5 w-5" checked={bvActiva} onChange={(e) => setBvActiva(e.target.checked)} />
+            🎁 Bono de bienvenida para clientes nuevos
+          </label>
+          <p className="mt-1 text-xs text-white/50">
+            Al registrar a un cliente nuevo le damos de inicio {modelo === 'sellos' ? 'sellos' : 'puntos'}. En caja tú decides, cliente por cliente, si se lo das o no.
+          </p>
+          {bvActiva ? (
+            <div className="mt-3 flex items-center gap-2 text-sm">
+              <span>Dar</span>
+              <input
+                type="number"
+                min={1}
+                max={modelo === 'sellos' ? Math.max(1, meta - 1) : 100}
+                value={bvCant}
+                onChange={(e) => setBvCant(Number(e.target.value))}
+                className="w-20 rounded-lg border border-white/15 bg-white/[0.06] px-2 py-1.5 text-white outline-none"
+              />
+              <span>{modelo === 'sellos' ? `sello(s) de ${meta}` : 'puntos'}</span>
+            </div>
+          ) : null}
         </div>
 
         <button type="button" disabled={guardando} onClick={() => void guardar()} className="rounded-xl bg-white px-4 py-3 text-sm font-bold text-black disabled:opacity-60">

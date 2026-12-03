@@ -3,6 +3,7 @@ import { getMongoDb } from '@/lib/mongodb';
 import { requireTenantApi } from '@/lib/loyalty-session';
 import { getLoyaltyTenant, invalidateLoyaltyTenantCache, loyaltyDocToConfig } from '@/lib/loyalty-tenants';
 import { uploadPanelAttachment } from '@/lib/cloudinary-panel';
+import { tenantRecompensa } from '@/lib/wallet-tenant';
 import { actualizarDisenoClase } from '@/lib/wallet-class-admin';
 
 export const dynamic = 'force-dynamic';
@@ -22,6 +23,9 @@ export async function GET(_req: Request, ctx: Ctx) {
     color: cfg.colorPrimario,
     direccion: cfg.direccion ?? '',
     horario: cfg.horario ?? '',
+    modelo: tenantRecompensa(cfg).modelo,
+    meta: tenantRecompensa(cfg).parametro,
+    bienvenida: cfg.bienvenida ?? { activa: false, cantidad: 0 },
   });
 }
 
@@ -45,6 +49,13 @@ export async function POST(req: Request, ctx: Ctx) {
     }
     if (form.has('direccion')) set.direccion = String(form.get('direccion') ?? '').trim().slice(0, 160);
     if (form.has('horario')) set.horario = String(form.get('horario') ?? '').trim().slice(0, 120);
+
+    if (form.has('bienvenidaActiva')) {
+      const activa = String(form.get('bienvenidaActiva')) === '1';
+      const max = tenantRecompensa(cfg).modelo === 'sellos' ? Math.max(1, tenantRecompensa(cfg).parametro - 1) : 100;
+      const n = Math.min(max, Math.max(1, Math.round(Number(form.get('bienvenidaCantidad')) || 1)));
+      set.bienvenida = { activa, cantidad: n };
+    }
 
     const file = form.get('logo');
     if (file instanceof File && file.size > 0) {

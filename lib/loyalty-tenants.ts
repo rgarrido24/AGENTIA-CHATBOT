@@ -71,6 +71,10 @@ export function loyaltyDocToConfig(doc: Record<string, unknown>): TenantConfig {
     ubicacion: Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : undefined,
     tarroHero: doc.tarroHero ? String(doc.tarroHero) : undefined,
     premio: doc.premio ? String(doc.premio) : undefined,
+    bienvenida:
+      doc.bienvenida && typeof doc.bienvenida === 'object'
+        ? { activa: (doc.bienvenida as { activa?: unknown }).activa === true, cantidad: Number((doc.bienvenida as { cantidad?: unknown }).cantidad) || 0 }
+        : undefined,
     rewardMeta:
       modelo === 'sellos'
         ? parametro

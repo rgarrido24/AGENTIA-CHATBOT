@@ -1,12 +1,12 @@
 import { ObjectId, type Collection } from 'mongodb';
 import { getMongoDb } from '@/lib/mongodb';
 import { calcularPuntosCashback, roundPuntos } from '@/lib/wallet-sabucan-points';
-import { tenantCashbackPct, tenantRecompensa, type TenantId } from '@/lib/wallet-tenant';
+import { tenantBienvenida, tenantCashbackPct, tenantRecompensa, type TenantId } from '@/lib/wallet-tenant';
 import { getLoyaltyTenant } from '@/lib/loyalty-tenants';
 
 export const SABUCAN_CLIENTES_COLLECTION = 'sabucan_clientes';
 
-export type SabucanHistorialTipo = 'compra' | 'canje' | 'contacto_reactivacion';
+export type SabucanHistorialTipo = 'compra' | 'canje' | 'contacto_reactivacion' | 'bienvenida';
 
 export type SabucanCompra = {
   fecha: string;
@@ -191,12 +191,16 @@ export type RegistrarVentaInput = {
   nombre?: string;
   nombreCompleto?: string;
   fechaNacimiento?: string;
+  /** Cliente nuevo: false = el cajero decidió no darle el bono de bienvenida. Por defecto se da si el negocio lo activó. */
+  bono?: boolean;
 };
 
 export type RegistrarVentaResult = {
   cliente: SabucanCliente;
   puntosGanados: number;
   esNuevo: boolean;
+  /** Bono de bienvenida otorgado en este alta (0 si no hubo). */
+  bono: number;
 };
 
 export async function registrarVenta(
@@ -243,6 +247,7 @@ export async function registrarVenta(
       cliente: docToCliente(result as SabucanClienteDoc & { _id: ObjectId }),
       puntosGanados,
       esNuevo: false,
+      bono: 0,
     };
   }
 
@@ -255,14 +260,16 @@ export async function registrarVenta(
   }
   const fechaNacimiento = parseFechaNacimiento(input.fechaNacimiento);
 
+  const bono = input.bono === false ? 0 : tenantBienvenida(tenantCfg);
+  const regBono: SabucanCompra[] = bono > 0 ? [{ fecha: now, monto: 0, puntosGanados: bono, tipo: 'bienvenida' }] : [];
   const insert: SabucanClienteDoc = {
     telefono,
     nombre: nombreCompleto,
     nombreCompleto,
     fechaNacimiento,
     ultimaVisita: now,
-    puntos: puntosGanados,
-    historial: [compra],
+    puntos: puntosGanados + bono,
+    historial: [compra, ...regBono],
     created_at: now,
     updated_at: now,
   };
@@ -275,11 +282,12 @@ export async function registrarVenta(
       nombreCompleto,
       fechaNacimiento,
       ultimaVisita: now,
-      puntos: puntosGanados,
-      historial: [compra],
+      puntos: puntosGanados + bono,
+      historial: [compra, ...regBono],
     },
     puntosGanados,
     esNuevo: true,
+    bono,
   };
 }
 
@@ -293,11 +301,15 @@ export type AltaClienteInput = {
   telefono: string;
   nombreCompleto: string;
   fechaNacimiento: string;
+  /** false = no dar el bono de bienvenida. Por defecto se da si el negocio lo activó. */
+  bono?: boolean;
 };
 
 export type AltaClienteResult = {
   cliente: SabucanCliente;
   esNuevo: boolean;
+  /** Bono de bienvenida otorgado (0 si no hubo). */
+  bono: number;
 };
 
 /**
@@ -324,18 +336,20 @@ export async function altaCliente(
   const coll = await collection(tenantId);
   const existing = await coll.findOne({ telefono });
   if (existing?._id) {
-    return { cliente: docToCliente(existing as SabucanClienteDoc & { _id: ObjectId }), esNuevo: false };
+    return { cliente: docToCliente(existing as SabucanClienteDoc & { _id: ObjectId }), esNuevo: false, bono: 0 };
   }
 
   const now = new Date().toISOString();
+  // Bono de bienvenida solo al crear al cliente (el teléfono es único: registrarse otra vez no lo repite).
+  const bono = input.bono === false ? 0 : tenantBienvenida(await getLoyaltyTenant(tenantId));
   const doc: SabucanClienteDoc = {
     telefono,
     nombre: nombreCompleto,
     nombreCompleto,
     fechaNacimiento,
     ultimaVisita: now,
-    puntos: 0,
-    historial: [],
+    puntos: bono,
+    historial: bono > 0 ? [{ fecha: now, monto: 0, puntosGanados: bono, tipo: 'bienvenida' }] : [],
     created_at: now,
     updated_at: now,
   };
@@ -345,6 +359,7 @@ export async function altaCliente(
     return {
       cliente: docToCliente({ ...(doc as SabucanClienteDoc), _id: insertedId }),
       esNuevo: true,
+      bono,
     };
   } catch (e) {
     // En caso de concurrencia, el unique index por `telefono` puede fallar.
@@ -353,7 +368,7 @@ export async function altaCliente(
     if (/E11000|duplicate key/i.test(msg)) {
       const again = await coll.findOne({ telefono });
       if (again?._id) {
-        return { cliente: docToCliente(again as SabucanClienteDoc & { _id: ObjectId }), esNuevo: false };
+        return { cliente: docToCliente(again as SabucanClienteDoc & { _id: ObjectId }), esNuevo: false, bono: 0 };
       }
     }
     throw e;
