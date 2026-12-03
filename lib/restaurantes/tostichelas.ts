@@ -47,8 +47,9 @@ const MENU:Producto[]=[
  P({id:'cln',cat:'Bebidas',name:'Clamato natural',emoji:'🍅',station:'barra',v:[{l:'Vaso',p:60,f:1,s:0}],use:{clm:.3}}),
  P({id:'ha',cat:'Snacks',name:'Hamburguesa',desc:'Con lechuga, jitomate, queso americano y mayonesa',ing:['lechuga','jitomate','queso americano','mayonesa'],emoji:'🍔',station:'cocina',v:[{l:'Sola',p:90,f:1,s:0}],use:{pan:1,car:1}}),
  P({id:'hp',cat:'Snacks',name:'Hamburguesa con papas',desc:'Con lechuga, jitomate, queso americano y mayonesa, y papas a la francesa',ing:['lechuga','jitomate','queso americano','mayonesa'],emoji:'🍔',station:'cocina',v:[{l:'Con papas',p:110,f:1,s:0}],use:{pan:1,car:1,pap:.15}}),
- P({id:'pf',cat:'Snacks',name:'Papas a la francesa',desc:'Con queso derretido. Preparadas: con Maggi, tajín, salsa inglesa y limón',ing:['Maggi','tajín','salsa inglesa','limón'],emoji:'🍟',station:'cocina',v:[{l:'Orden',p:50,f:1,s:0}],use:{pap:.25},mods:PREPS}),
- P({id:'pr',cat:'Snacks',name:'Papa surtida',desc:'Surtido de las papas de exhibición. Preparadas: con Maggi, tajín, salsa inglesa y limón',ing:['Maggi','tajín','salsa inglesa','limón'],emoji:'🍟',station:'barra',v:[{l:'Orden',p:40,f:1,s:0}],use:{},mods:PREPS}),
+ P({id:'pf',cat:'Snacks',name:'Papas a la francesa',desc:'Con queso derretido',ing:['queso derretido'],emoji:'🍟',station:'cocina',v:[{l:'Orden',p:60,f:1,s:0}],use:{pap:.25}}),
+ P({id:'pr',cat:'Snacks',name:'Papas saladas',desc:'Papas fritas saladas. Preparadas: con Maggi, tajín, salsa inglesa y limón',ing:['Maggi','tajín','salsa inglesa','limón'],emoji:'🍟',station:'cocina',v:[{l:'Orden',p:50,f:1,s:0}],use:{pap:.25},mods:PREPS}),
+ P({id:'psu',cat:'Snacks',name:'Papa surtida',desc:'Surtido de las papas de exhibición. Preparadas: con Maggi, tajín, salsa inglesa y limón',ing:['Maggi','tajín','salsa inglesa','limón'],emoji:'🍟',station:'barra',v:[{l:'Orden',p:40,f:1,s:0}],use:{},mods:PREPS}),
  P({id:'cac',cat:'Snacks',name:'Cacahuates',desc:'Normal, japonés o mixto. Preparados: con Maggi, tajín, salsa inglesa y limón',ing:['Maggi','tajín','salsa inglesa','limón'],emoji:'🥜',station:'barra',v:[{l:'Normal',p:30,f:1,s:0},{l:'Japonés',p:30,f:1,s:0},{l:'Mixto',p:30,f:1,s:0}],use:{},mods:PREPS})
 ];
 /* fotos reales: id del producto -> archivo en /public/tostichelas/p/ (png, fondo transparente) */
