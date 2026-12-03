@@ -10,19 +10,30 @@ export const dynamic = 'force-dynamic';
  *  - 'ocultar'  → desactivado total: 404 en panel, registro público, link y APIs (datos intactos)
  *  - 'mostrar'  → vuelve a ser visible, sigue suspendido (pantalla "Servicio suspendido" + reactivar)
  *  - 'activar'  → abierto y operando
+ *  - 'suspender' → pausa el panel (pantalla "Servicio suspendido"); sirve para terminar una prueba cuando quieras
+ *  - 'extender' → { dias } suma días a la vigencia (desde hoy si ya venció) y reactiva
  */
 export async function POST(req: Request) {
-  const { key, accion } = (await req.json().catch(() => ({}))) as { key?: string; accion?: string };
+  const { key, accion, dias } = (await req.json().catch(() => ({}))) as { key?: string; accion?: string; dias?: number };
   const k = String(key ?? '').trim();
-  if (!k || !['ocultar', 'mostrar', 'activar'].includes(String(accion))) {
-    return NextResponse.json({ error: 'key y accion (ocultar|mostrar|activar) requeridos' }, { status: 400 });
+  if (!k || !['ocultar', 'mostrar', 'activar', 'suspender', 'extender'].includes(String(accion))) {
+    return NextResponse.json({ error: 'key y accion (ocultar|mostrar|activar|suspender|extender) requeridos' }, { status: 400 });
   }
   const set: Record<string, unknown> = { updatedAt: new Date() };
   if (accion === 'ocultar') Object.assign(set, { desactivadoTotal: true, panelActivo: false });
   if (accion === 'mostrar') Object.assign(set, { desactivadoTotal: false });
   if (accion === 'activar') Object.assign(set, { desactivadoTotal: false, panelActivo: true });
-  const r = await (await getMongoDb()).collection('loyalty_tenants').updateOne({ key: k }, { $set: set });
+  const col = (await getMongoDb()).collection('loyalty_tenants');
+  if (accion === 'suspender') Object.assign(set, { panelActivo: false });
+  if (accion === 'extender') {
+    const n = Math.max(1, Math.min(400, Number(dias) || 7));
+    const doc = await col.findOne({ key: k }, { projection: { vigenteHasta: 1 } });
+    const actual = doc?.vigenteHasta ? new Date(doc.vigenteHasta).getTime() : 0;
+    const base = Math.max(Date.now(), actual);
+    Object.assign(set, { vigenteHasta: new Date(base + n * 24 * 3600 * 1000), panelActivo: true, desactivadoTotal: false });
+  }
+  const r = await col.updateOne({ key: k }, { $set: set });
   if (r.matchedCount === 0) return NextResponse.json({ error: `No existe el negocio "${k}"` }, { status: 404 });
   invalidateLoyaltyTenantCache(k);
-  return NextResponse.json({ ok: true, key: k, accion });
+  return NextResponse.json({ ok: true, key: k, accion, dias: accion === 'extender' ? Math.max(1, Math.min(400, Number(dias) || 7)) : undefined });
 }

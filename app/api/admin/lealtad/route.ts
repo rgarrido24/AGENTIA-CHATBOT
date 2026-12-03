@@ -7,13 +7,19 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 /** Protegida por el login de /admin (middleware). GET: solicitudes y negocios. POST {ref}: confirma pago manual y activa. */
-export async function GET() {
+export async function GET(req: Request) {
   const db = await getMongoDb();
-  const solicitudes = await db.collection(SOLICITUDES).find({}).sort({ createdAt: -1 }).limit(100).toArray();
+  const verArchivadas = new URL(req.url).searchParams.get('archivadas') === '1';
+  const solicitudes = await db
+    .collection(SOLICITUDES)
+    .find(verArchivadas ? {} : { archivada: { $ne: true } })
+    .sort({ createdAt: -1 })
+    .limit(200)
+    .toArray();
   const tenants = await db
     .collection('loyalty_tenants')
-    .find({ origen: 'self-serve' })
-    .project({ key: 1, nombre: 1, plan: 1, panelActivo: 1, vigenteHasta: 1, whatsapp: 1, estadoSuscripcion: 1, createdAt: 1, collection: 1 })
+    .find({ isDemo: { $ne: true }, plan: { $ne: 'demo' } })
+    .project({ key: 1, nombre: 1, plan: 1, panelActivo: 1, vigenteHasta: 1, whatsapp: 1, estadoSuscripcion: 1, createdAt: 1, collection: 1, origen: 1, desactivadoTotal: 1, periodo: 1, sucursales: 1 })
     .sort({ createdAt: -1 })
     .toArray();
   // Uso real de cada negocio: clientes registrados y fecha de la última venta/visita.
@@ -36,16 +42,51 @@ export async function GET() {
     solicitudes: solicitudes.map((s) => ({
       ref: s.ref, tipo: s.tipo, trial: !!s.trial, estado: s.estado, negocio: s.negocio, whatsapp: s.whatsapp,
       pago: s.pago, total: s.total, periodo: s.periodo, concepto: s.concepto ?? null, createdAt: s.createdAt,
-      error: s.error ?? null, tenantKey: s.tenantKey ?? null,
+      error: s.error ?? null, tenantKey: s.tenantKey ?? null, archivada: s.archivada === true,
     })),
     tenants: tenants.map((t) => ({ ...t, clientes: usoPorKey.get(String(t.key))?.clientes ?? 0, ultimaVenta: usoPorKey.get(String(t.key))?.ultimaVenta ?? null })),
   });
 }
 
+/** Estados que se pueden borrar de verdad (nunca se cobró ni se activó nada). */
+const BORRABLES = ['pendiente_spei', 'pendiente_pago', 'error_checkout', 'monto_no_coincide', 'error_activacion'];
+
 export async function POST(req: Request) {
-  const { ref } = (await req.json().catch(() => ({}))) as { ref?: string };
+  const { ref, accion, dias } = (await req.json().catch(() => ({}))) as { ref?: string; accion?: string; dias?: number };
+  const colS = (await getMongoDb()).collection(SOLICITUDES);
+
+  // Limpieza masiva: borra los pendientes/errores con más de N días (por defecto 7) y archiva el historial cerrado viejo.
+  if (accion === 'limpiar') {
+    const n = Math.max(1, Math.min(365, Number(dias) || 7));
+    const corte = new Date(Date.now() - n * 24 * 3600 * 1000);
+    const borradas = await colS.deleteMany({ estado: { $in: BORRABLES }, createdAt: { $lt: corte } });
+    const archivadas = await colS.updateMany(
+      { estado: 'activada', createdAt: { $lt: corte }, archivada: { $ne: true } },
+      { $set: { archivada: true } },
+    );
+    return NextResponse.json({ ok: true, borradas: borradas.deletedCount, archivadas: archivadas.modifiedCount });
+  }
+
   if (!ref) return NextResponse.json({ error: 'ref requerido' }, { status: 400 });
-  const col = (await getMongoDb()).collection(SOLICITUDES);
+
+  if (accion === 'borrar') {
+    const r = await colS.deleteOne({ ref, estado: { $in: BORRABLES } });
+    if (r.deletedCount === 0) {
+      return NextResponse.json({ error: 'Solo se pueden borrar pendientes o con error. Las ya activadas se archivan.' }, { status: 409 });
+    }
+    return NextResponse.json({ ok: true });
+  }
+  if (accion === 'archivar') {
+    const r = await colS.updateOne({ ref }, { $set: { archivada: true } });
+    if (r.matchedCount === 0) return NextResponse.json({ error: 'No existe' }, { status: 404 });
+    return NextResponse.json({ ok: true });
+  }
+  if (accion === 'desarchivar') {
+    await colS.updateOne({ ref }, { $set: { archivada: false } });
+    return NextResponse.json({ ok: true });
+  }
+
+  const col = colS;
   const sol = await col.findOne({ ref });
   if (!sol) return NextResponse.json({ error: 'No existe' }, { status: 404 });
   if (sol.estado === 'activada') return NextResponse.json({ error: 'Ya estaba activada' }, { status: 409 });
