@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getIzziPanelClientId } from '@/lib/izzi-panel-auth';
 import { listIzziConversations } from '@/lib/izzi-conversations';
 import { panelConversationPublicId } from '@/lib/panel-conversations';
+import { infoIzziSeguimiento } from '@/lib/izzi-seguimiento';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,6 +30,7 @@ export async function GET(req: NextRequest) {
       etapa: c.etapa,
       notas: c.notas,
       atendidoPor: c.atendidoPor,
+      ...infoIzziSeguimiento(c.messages, (c as { seguimiento?: { paraUserAt?: Date } }).seguimiento),
     })),
   });
 }
