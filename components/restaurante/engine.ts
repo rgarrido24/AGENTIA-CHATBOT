@@ -63,6 +63,7 @@ const ctl=new AbortController();
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const m=n=>'$'+Math.round(n).toLocaleString('es-MX');
 const m2=n=>'$'+(Math.round(n*100)/100).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});
+const mc=n=>{const r=Math.round(n*100)/100;return '$'+r.toLocaleString('es-MX',{minimumFractionDigits:r%1?2:0,maximumFractionDigits:2})};
 const ago=ts=>{const x=Math.max(0,Math.floor((Date.now()-ts)/60000));return x<1?'ahora':x<60?x+' min':Math.floor(x/60)+' h '+(x%60)+' min'};
 const mins=ts=>Math.max(0,Math.floor((Date.now()-ts)/60000));
 let _u=0;const uid=()=>'u'+(++_u);
@@ -125,7 +126,7 @@ const lineTot=l=>l.unit*l.qty;
 const sumLines=ls=>ls.reduce((a,l)=>a+lineTot(l),0);
 const soldOut=p=>!p.avail||p.v.every(v=>{const u=v.u||(()=>{const r={};Object.keys(p.use).forEach(k=>r[k]=p.use[k]*v.f);return r})();return Object.keys(u).some(k=>{const it=ins(k);return it&&it.stock<u[k]})});
 function deduct(o,sign){const use={};o.lines.forEach(l=>{const p=PM(l.pid);const lu=lUse(p,l);Object.keys(lu).forEach(k=>{const i=ins(k);if(!i)return;const q=lu[k]*l.qty;use[k]=Math.round(((use[k]||0)+q)*100)/100;i.stock=Math.round((i.stock-(sign||1)*q)*100)/100})});if(!sign&&o.src==='cliente'&&!anyTok())o.dedo=use}
-function newOrder(x){const cl=x&&x.src==='cliente';const o=Object.assign({id:cl?custId():S.seq++,mesa:null,canal:'mesa',lines:[],cliente:{},hold:false,porConfirmar:false,src:'mesero',addr:'',envio:0,created:Date.now(),closed:false,cancel:false,stage:'cocina',done:false},x,cl?{cid:CID,mt:(S.cli&&S.cli.mt)||''}:{});S.orders.push(o);if(!o.hold)deduct(o);return o}
+function newOrder(x){const cl=x&&x.src==='cliente';const o=Object.assign({id:cl?custId():S.seq++,mesa:null,canal:'mesa',lines:[],cliente:{},hold:false,porConfirmar:false,src:'mesero',addr:'',envio:0,created:Date.now(),closed:false,cancel:false,stage:'cocina',done:false},x,cl?{cid:CID,mt:(S.cli&&S.cli.mt)||''}:{});if(o.id<100000)o.k=o.id+'-'+CID.slice(-6);S.orders.push(o);if(!o.hold)deduct(o);return o}
 function release(o){o.hold=false;o.created=Date.now();deduct(o);beep()}
 const live=()=>S.orders.filter(o=>!o.hold&&!o.cancel);
 const mesaOrders=k=>S.orders.filter(o=>o.mesa===k&&!o.closed&&!o.cancel&&!o.hold);
@@ -134,7 +135,7 @@ const mesaTotal=k=>mesaOrders(k).reduce((a,o)=>a+orderSub(o),0);
 const nomsMesa=k=>{const a=[];mesaOrders(k).forEach(o=>{if(o.nombre&&a.indexOf(o.nombre)<0)a.push(o.nombre)});return a};
 const cleanNom=v=>String(v||'').replace(/[<>|]/g,'').replace(/\s+/g,' ').trim().slice(0,20);
 function addPoints(c,sub,disc){return;let cu=S.cust.find(x=>x.tel===c.tel);if(!cu){cu={tel:c.tel,name:c.name||'Cliente',pts:0,visits:0,last:0};S.cust.push(cu)}if(c.name&&cu.name==='Cliente')cu.name=c.name;cu.pts+=Math.floor((sub-disc)/10);cu.visits++;cu.last=0}
-function closeTicket(orders,o2){const lines=[];orders.forEach(o=>o.lines.forEach(l=>lines.push(Object.assign({},l,{cost:lineCost(l)}))));const sub=sumLines(lines);const t=Object.assign({id:(o2&&o2.method==='Link de pago'&&!anyTok())?custId():S.tseq++,ts:Date.now(),lines,sub,disc:0,tip:0,method:'Efectivo',cliente:{},canal:'mesa',mesa:null,orderIds:orders.map(o=>o.id)},o2);t.total=sub-t.disc+t.tip+(t.envio||0);if(t.id<100000)t.k=t.id+'-'+CID.slice(-6);S.tickets.push(t);orders.forEach(o=>{o.closed=true});if(t.mesa&&!mesaOrders(t.mesa).length)delete S.cuenta[t.mesa];addPoints(t.cliente,sub,t.disc);return t}
+function closeTicket(orders,o2){const lines=[];orders.forEach(o=>o.lines.forEach(l=>lines.push(Object.assign({},l,{cost:lineCost(l)}))));const sub=sumLines(lines);const t=Object.assign({id:(o2&&o2.method==='Link de pago'&&!anyTok())?custId():S.tseq++,ts:Date.now(),lines,sub,disc:0,tip:0,method:'Efectivo',cliente:{},canal:'mesa',mesa:null,orderIds:orders.map(o=>o.id)},o2);t.total=Math.round((sub-t.disc+t.tip+(t.envio||0))*100)/100;if(t.id<100000)t.k=t.id+'-'+CID.slice(-6);S.tickets.push(t);orders.forEach(o=>{o.closed=true});if(t.mesa&&!mesaOrders(t.mesa).length)delete S.cuenta[t.mesa];addPoints(t.cliente,sub,t.disc);return t}
 function restockCancel(o){if(!o.hold)deduct(o,-1);o.cancel=true}
 /* cancelar UN platillo (mesero, cocina, barra, caja o dueño): sale del pedido, el total se recalcula solo y queda un aviso para el otro lado */
 const LCAN_MOT=['Error al capturar','El cliente cambió de opinión','Se acabó el producto','Problema con el producto','El cliente se fue'];
@@ -426,7 +427,7 @@ function modalHtml(){
  if(md.type==='ticket'){
   const t=S.tickets.find(x=>x.id===md.id);
   const txt=ticketTxt(t);
-  h+='<div class="row between"><h2>Ticket digital</h2><span class="row" style="gap:6px"><button class="btn ghost sm" data-a="printt" data-t="'+t.id+'">Imprimir (opcional)</button><button class="btn ghost sm" data-a="mclose">Cerrar</button></span></div><div class="stack" style="margin-top:10px"><div class="card stack" style="gap:6px"><b>'+NOMU+' · #'+t.id+'</b><span class="xs muted">'+new Date(t.ts).toLocaleString('es-MX')+' · '+(t.mesa?mLabel(t.mesa)+(t.nombre?' · '+esc(t.nombre):''):t.canal==='llevar'?'Para llevar':'Entrega')+'</span>'+t.lines.map(l=>'<div class="row between small"><span>'+l.qty+' × '+lineHtml(l)+'</span><span class="num">'+m(lineTot(l))+'</span></div>').join('')+(t.disc?'<div class="row between small"><span>Descuento por puntos</span><span class="num">−'+m(t.disc)+'</span></div>':'')+(t.tip?'<div class="row between small"><span>Propina</span><span class="num">'+m(t.tip)+'</span></div>':'')+(t.envio?'<div class="row between small"><span>Envío</span><span class="num">'+m(t.envio)+'</span></div>':'')+'<div class="row between b"><span>Total · '+esc(t.method)+'</span><span class="num">'+m(t.total)+'</span></div>'+(t.loy?'<hr><div class="small"><b>Tarjeta '+NOM+'</b><br>'+(t.loy.usado?'Usaste '+m(t.loy.usado)+' de saldo.<br>':'')+(t.loy.tarro?(t.loy.ganado?'Tu tarro se llenó un poco más: <b>'+(t.loy.saldo%(t.loy.meta||10)||t.loy.meta||10)+' de '+(t.loy.meta||10)+'</b> visitas.':t.loy.lleno?'Tu tarro está lleno: pide tu recompensa.':'Hoy ya habías sumado tu visita.'):t.loy.modelo==='cashback'?'Ganaste '+m2(t.loy.ganado)+' de saldo. Saldo ahora: <b>'+m2(t.loy.saldo)+'</b>':'Ganaste '+t.loy.ganado+' y llevas <b>'+t.loy.saldo+'</b>')+(t.loy.nuevo?'<br>Tu tarjeta ya está creada: guárdala en Google Wallet desde la pestaña Mis puntos.':'')+'</div>':'')+'</div><a class="btn pri" style="text-decoration:none;text-align:center" target="_blank" rel="noopener" href="https://wa.me/'+(t.cliente&&t.cliente.tel?'52'+esc(t.cliente.tel):'')+'?text='+encodeURIComponent(txt)+'">Enviar ticket por WhatsApp</a><button class="btn" disabled>Facturar (en integración)</button><div class="xs muted">Sin impresora: el cliente recibe este ticket en su WhatsApp, junto con el link para guardar su tarjeta y calificar.</div></div>';
+  h+='<div class="row between"><h2>Ticket digital</h2><span class="row" style="gap:6px"><button class="btn ghost sm" data-a="printt" data-t="'+t.id+'">Imprimir (opcional)</button><button class="btn ghost sm" data-a="mclose">Cerrar</button></span></div><div class="stack" style="margin-top:10px"><div class="card stack" style="gap:6px"><b>'+NOMU+' · #'+t.id+'</b><span class="xs muted">'+new Date(t.ts).toLocaleString('es-MX')+' · '+(t.mesa?mLabel(t.mesa)+(t.nombre?' · '+esc(t.nombre):''):t.canal==='llevar'?'Para llevar':'Entrega')+'</span>'+t.lines.map(l=>'<div class="row between small"><span>'+l.qty+' × '+lineHtml(l)+'</span><span class="num">'+m(lineTot(l))+'</span></div>').join('')+(t.disc?'<div class="row between small"><span>Descuento por puntos</span><span class="num">−'+m(t.disc)+'</span></div>':'')+(t.tip?'<div class="row between small"><span>Propina</span><span class="num">'+mc(t.tip)+'</span></div>':'')+(t.envio?'<div class="row between small"><span>Envío</span><span class="num">'+m(t.envio)+'</span></div>':'')+'<div class="row between b"><span>Total · '+esc(t.method)+'</span><span class="num">'+mc(t.total)+'</span></div>'+(t.loy?'<hr><div class="small"><b>Tarjeta '+NOM+'</b><br>'+(t.loy.usado?'Usaste '+m(t.loy.usado)+' de saldo.<br>':'')+(t.loy.tarro?(t.loy.ganado?'Tu tarro se llenó un poco más: <b>'+(t.loy.saldo%(t.loy.meta||10)||t.loy.meta||10)+' de '+(t.loy.meta||10)+'</b> visitas.':t.loy.lleno?'Tu tarro está lleno: pide tu recompensa.':'Hoy ya habías sumado tu visita.'):t.loy.modelo==='cashback'?'Ganaste '+m2(t.loy.ganado)+' de saldo. Saldo ahora: <b>'+m2(t.loy.saldo)+'</b>':'Ganaste '+t.loy.ganado+' y llevas <b>'+t.loy.saldo+'</b>')+(t.loy.nuevo?'<br>Tu tarjeta ya está creada: guárdala en Google Wallet desde la pestaña Mis puntos.':'')+'</div>':'')+'</div><a class="btn pri" style="text-decoration:none;text-align:center" target="_blank" rel="noopener" href="https://wa.me/'+(t.cliente&&t.cliente.tel?'52'+esc(t.cliente.tel):'')+'?text='+encodeURIComponent(txt)+'">Enviar ticket por WhatsApp</a><button class="btn" disabled>Facturar (en integración)</button><div class="xs muted">Sin impresora: el cliente recibe este ticket en su WhatsApp, junto con el link para guardar su tarjeta y calificar.</div></div>';
  }
  return h+'</div></div>'}
 // Precio de una opción; `gratisSi:[grupo,[valores]]` la deja en $0 cuando otra elección del producto la incluye.
@@ -553,10 +554,10 @@ function cobro(){
  if(c.tel.length===10&&CFG.googleUrl&&c.lc&&!c.lc.loading&&!c.lc.error&&!c.lc.googleUsado)h+='<div class="row between small"><span>⭐ ¿Mostró su reseña de Google? <a href="'+CFG.googleUrl+'" target="_blank" rel="noopener">Ver liga</a></span><button class="chip" data-a="gdob" aria-pressed="'+(!!c.gdob)+'">Puntos dobles</button></div>';
  h+='</div>';
  if(disc)h+='<div class="row between small"><span>Saldo aplicado</span><b class="num">−'+m(disc)+'</b></div>';
- h+='<div class="row between"><span class="b">Total</span><b class="num" id="ctot" style="font-size:26px">'+m(tot)+'</b></div>'+(!isO?waCuenta(os,mLabel(k),c.tel.length===10?c.tel:mesaTel(k)):'')+'<button class="btn pri" data-a="cobrar"'+(c.busy?' disabled':'')+'>'+(c.busy?'Cobrando…':'Cobrar y enviar ticket')+'</button><button class="btn" disabled>Facturar (en integración)</button></div>';
+ h+='<div class="row between"><span class="b">Total</span><b class="num" id="ctot" style="font-size:26px">'+mc(tot)+'</b></div>'+(!isO?waCuenta(os,mLabel(k),c.tel.length===10?c.tel:mesaTel(k)):'')+'<button class="btn pri" data-a="cobrar"'+(c.busy?' disabled':'')+'>'+(c.busy?'Cobrando…':'Cobrar y enviar ticket')+'</button><button class="btn" disabled>Facturar (en integración)</button></div>';
  return h}
-const tipOf=(c,sub)=>c.tipx!==''&&c.tipx!=null&&!isNaN(parseFloat(c.tipx))?Math.max(0,Math.round(parseFloat(c.tipx))):Math.round(sub*c.tip/100);
-function cobroTot(){const c=S.caja,os=cobroOrders(c.sel);const env=os.reduce((a,o)=>a+(o.envio||0),0),sub=os.reduce((a,o)=>a+orderSub(o),0),tip=tipOf(c,sub);const lc=c.lc&&c.lc.found?c.lc:null;const saldo=lc?Math.floor(lc.cliente.puntos):0;const disc=(c.canje&&saldo>0&&lc.modelo==='cashback')?Math.min(saldo,sub):0;return sub-disc+tip+env}
+const tipOf=(c,sub)=>c.tipx!==''&&c.tipx!=null&&!isNaN(parseFloat(c.tipx))?Math.max(0,Math.round(parseFloat(c.tipx)*100)/100):Math.round(sub*c.tip/100);
+function cobroTot(){const c=S.caja,os=cobroOrders(c.sel);const env=os.reduce((a,o)=>a+(o.envio||0),0),sub=os.reduce((a,o)=>a+orderSub(o),0),tip=tipOf(c,sub);const lc=c.lc&&c.lc.found?c.lc:null;const saldo=lc?Math.floor(lc.cliente.puntos):0;const disc=(c.canje&&saldo>0&&lc.modelo==='cashback')?Math.min(saldo,sub):0;return Math.round((sub-disc+tip+env)*100)/100}
 const cambioTxt=tot=>{const r=parseFloat(S.caja.recv);if(!r)return'Cambio: escribe lo recibido';return r>=tot?'Cambio: '+m(r-tot):'Faltan '+m(tot-r)};
 function dayTickets(){const d=new Date();d.setHours(0,0,0,0);return S.tickets.filter(t=>t.ts>=d.getTime())}
 const movNet=()=>S.caja.movs.reduce((a,x)=>a+(x.tipo==='entrada'?x.monto:-x.monto),0);
@@ -570,13 +571,13 @@ function resumen(ts){const r={n:ts.length,sub:0,tip:0,tot:0,by:{}};MET.forEach(k
 function diaFila(d){const a=d.getTime();const r=resumen(tkRango(a,a+86400000));r.d=d;return r}
 const fila=(a,b,c,d,e,cls)=>'<div class="row between '+(cls||'small')+'" style="gap:6px"><span style="flex:1.5">'+a+'</span><span class="num" style="flex:.5;text-align:right">'+b+'</span><span class="num" style="flex:1;text-align:right">'+c+'</span><span class="num" style="flex:1;text-align:right">'+d+'</span><b class="num" style="flex:1;text-align:right">'+e+'</b></div>';
 /* tabla por forma de pago: tickets, venta sin propina, propina y total */
-function tblMetodo(r,tit){let h='<div class="card stack"><h3>'+tit+'</h3>'+fila('Método','Tkts','Ventas','Propinas','Total','xs muted');MET.forEach(k=>{const x=r.by[k]||{n:0,sub:0,tip:0,tot:0};h+=fila(metL(k),x.n,m(x.sub),m(x.tip),m(x.tot))});h+='<div class="sep"></div>'+fila('Todo',r.n,m(r.sub),m(r.tip),m(r.tot),'b')+'</div>';return h}
+function tblMetodo(r,tit){let h='<div class="card stack"><h3>'+tit+'</h3>'+fila('Método','Tkts','Ventas','Propinas','Total','xs muted');MET.forEach(k=>{const x=r.by[k]||{n:0,sub:0,tip:0,tot:0};h+=fila(metL(k),x.n,mc(x.sub),mc(x.tip),mc(x.tot))});h+='<div class="sep"></div>'+fila('Todo',r.n,mc(r.sub),mc(r.tip),mc(r.tot),'b')+'</div>';return h}
 /* propinas: cuánto quedó en efectivo (está en el cajón) y cuánto entró por terminal (se paga después) */
 function tipCard(filas,tit){const ef=filas.reduce((a,x)=>a+((x.by.Efectivo||{}).tip||0),0),tj=filas.reduce((a,x)=>a+((x.by.Tarjeta||{}).tip||0),0),ot=filas.reduce((a,x)=>a+x.tip,0)-ef-tj;
  let h='<div class="card stack"><h3>'+tit+'</h3><div class="row between xs muted" style="gap:6px"><span style="flex:1.4">Día</span><span style="flex:1;text-align:right">Efectivo</span><span style="flex:1;text-align:right">Terminal</span><span style="flex:1;text-align:right">Total</span></div>';
- filas.forEach(x=>{h+='<div class="row between small" style="gap:6px"><span style="flex:1.4">'+DIAS[x.d.getDay()]+' '+x.d.getDate()+'/'+(x.d.getMonth()+1)+'</span><span class="num" style="flex:1;text-align:right">'+m((x.by.Efectivo||{}).tip||0)+'</span><span class="num" style="flex:1;text-align:right">'+m((x.by.Tarjeta||{}).tip||0)+'</span><b class="num" style="flex:1;text-align:right">'+m(x.tip)+'</b></div>'});
- h+='<div class="sep"></div><div class="row between b" style="gap:6px"><span style="flex:1.4">Total</span><span class="num" style="flex:1;text-align:right">'+m(ef)+'</span><span class="num" style="flex:1;text-align:right">'+m(tj)+'</span><span class="num" style="flex:1;text-align:right">'+m(ef+tj+ot)+'</span></div>';
- h+='<div class="xs muted">Efectivo: ya está en la caja, repártelo al equipo. Terminal: entra al banco con la liquidación de la terminal y se paga después.'+(ot>0?' Propinas por transferencia o link: '+m(ot)+'.':'')+'</div></div>';return h}
+ filas.forEach(x=>{h+='<div class="row between small" style="gap:6px"><span style="flex:1.4">'+DIAS[x.d.getDay()]+' '+x.d.getDate()+'/'+(x.d.getMonth()+1)+'</span><span class="num" style="flex:1;text-align:right">'+mc((x.by.Efectivo||{}).tip||0)+'</span><span class="num" style="flex:1;text-align:right">'+mc((x.by.Tarjeta||{}).tip||0)+'</span><b class="num" style="flex:1;text-align:right">'+mc(x.tip)+'</b></div>'});
+ h+='<div class="sep"></div><div class="row between b" style="gap:6px"><span style="flex:1.4">Total</span><span class="num" style="flex:1;text-align:right">'+mc(ef)+'</span><span class="num" style="flex:1;text-align:right">'+mc(tj)+'</span><span class="num" style="flex:1;text-align:right">'+mc(ef+tj+ot)+'</span></div>';
+ h+='<div class="xs muted">Efectivo: ya está en la caja, repártelo al equipo. Terminal: entra al banco con la liquidación de la terminal y se paga después.'+(ot>0?' Propinas por transferencia o link: '+mc(ot)+'.':'')+'</div></div>';return h}
 function propDias(n){const out=[],h=diaIni(0);for(let i=n-1;i>=0;i--){const d=new Date(h);d.setDate(d.getDate()-i);out.push(d)}return out}
 function corteSemana(){
  const c=S.caja,off=c.woff||0,ini=semIni(off),fin=new Date(ini);fin.setDate(fin.getDate()+6);
@@ -584,8 +585,8 @@ function corteSemana(){
  const r=resumen(tkRango(ini.getTime(),ini.getTime()+7*86400000));
  let h='<div class="card stack"><div class="row between"><button class="btn ghost sm" data-a="cwk" data-d="1">‹ Anterior</button><b class="small">Lun '+ini.getDate()+'/'+(ini.getMonth()+1)+' al Dom '+fin.getDate()+'/'+(fin.getMonth()+1)+(off?'':' · esta semana')+'</b><button class="btn ghost sm" data-a="cwk" data-d="-1"'+(off?'':' disabled')+'>Siguiente ›</button></div>';
  h+=fila('Día','Tkts','Ventas','Propinas','Total','xs muted');
- dias.forEach(x=>{h+=fila(DIAS[x.d.getDay()]+' '+x.d.getDate()+'/'+(x.d.getMonth()+1),x.n,m(x.sub),m(x.tip),m(x.tot))});
- h+='<div class="sep"></div>'+fila('Semana',r.n,m(r.sub),m(r.tip),m(r.tot),'b')+'</div>';
+ dias.forEach(x=>{h+=fila(DIAS[x.d.getDay()]+' '+x.d.getDate()+'/'+(x.d.getMonth()+1),x.n,mc(x.sub),mc(x.tip),mc(x.tot))});
+ h+='<div class="sep"></div>'+fila('Semana',r.n,mc(r.sub),mc(r.tip),mc(r.tot),'b')+'</div>';
  return h+tblMetodo(r,'Por forma de pago (semana)')+tipCard(dias,'Propinas por día (semana)')}
 function corte(){
  const c=S.caja;
@@ -599,11 +600,11 @@ function tkLista(ts){
  let h='<div class="card stack"><h3>Tickets del día ('+ord.length+')</h3>';
  if(falt.length)h+='<div class="banner warn small">Faltan los números de ticket '+falt.map(x=>'#'+x).join(', ')+'. Revisa si se cobraron en otro dispositivo y aún no sincroniza, o si se perdieron.</div>';
  h+=fila('Ticket','Hora','Venta','Propina','Total','xs muted');
- ord.forEach(t=>{const d=new Date(t.ts);h+=fila('#'+t.id+' '+(t.mesa?'M'+esc(t.mesa):t.canal==='llevar'?'Llevar':t.canal==='entrega'?'Entrega':'')+((t.nombre||(t.cliente&&t.cliente.name))?'<div class="xs"><b>'+esc(t.nombre||t.cliente.name)+'</b></div>':'')+'<div class="xs muted">'+esc(metL(t.method))+(t.folio?' · folio '+esc(t.folio):'')+'</div>',d.getHours()+':'+String(d.getMinutes()).padStart(2,'0'),m(t.sub-t.disc),m(t.tip||0),m(t.total))});
+ ord.forEach(t=>{const d=new Date(t.ts);h+=fila('#'+t.id+' '+(t.mesa?'M'+esc(t.mesa):t.canal==='llevar'?'Llevar':t.canal==='entrega'?'Entrega':'')+((t.nombre||(t.cliente&&t.cliente.name))?'<div class="xs"><b>'+esc(t.nombre||t.cliente.name)+'</b></div>':'')+'<div class="xs muted">'+esc(metL(t.method))+(t.folio?' · folio '+esc(t.folio):'')+'</div>',d.getHours()+':'+String(d.getMinutes()).padStart(2,'0'),mc(t.sub-t.disc),mc(t.tip||0),mc(t.total))});
  return h+'</div>'}
 /* cuentas que siguen abiertas: si ya se cobraron en la terminal pero aquí no, se ven antes de cerrar el día */
 function abiertas(){const g={};S.orders.forEach(o=>{if(o.closed||o.cancel||o.hold||o.porConfirmar||o.aprobar)return;const k=o.mesa?'Mesa '+o.mesa:(o.canal==='entrega'?'Entrega':'Para llevar')+' #'+o.id;g[k]=(g[k]||0)+orderSub(o)});const ks=Object.keys(g);
- return '<div class="card stack"><h3>Cuentas abiertas ('+ks.length+')</h3>'+(ks.length?'<div class="banner warn small">Antes de cerrar el día revisa estas cuentas. Si ya se cobraron en la terminal, ciérralas en Cobrar para que el corte cuadre.</div>'+ks.map(k=>'<div class="row between"><span>'+esc(k)+'</span><b class="num">'+m(g[k])+'</b></div>').join(''):'<div class="small muted">No hay cuentas abiertas.</div>')+'</div>'}
+ return '<div class="card stack"><h3>Cuentas abiertas ('+ks.length+')</h3>'+(ks.length?'<div class="banner warn small">Antes de cerrar el día revisa estas cuentas. Si ya se cobraron en la terminal, ciérralas en Cobrar para que el corte cuadre.</div>'+ks.map(k=>'<div class="row between"><span>'+esc(k)+'</span><b class="num">'+mc(g[k])+'</b></div>').join(''):'<div class="small muted">No hay cuentas abiertas.</div>')+'</div>'}
 /* cuánto dejó de propina cada mesa y cada persona del día, para repartirlo o revisarlo */
 function propMesas(ts){
  const g={};ts.forEach(t=>{const k=t.mesa?'Mesa '+t.mesa:(t.canal==='entrega'?'Entrega':'Para llevar');(g[k]=g[k]||[]).push(t)});
@@ -611,11 +612,11 @@ function propMesas(ts){
  let tot=0,sin=0;
  let h='<div class="card stack"><h3>Propinas por mesa y persona</h3>';
  ks.forEach(k=>{const ls=g[k].slice().sort((a,b)=>a.ts-b.ts),sum=ls.reduce((x,t)=>x+(t.tip||0),0);tot+=sum;
-  h+='<div class="row between b" style="margin-top:6px"><span>'+esc(k)+'</span><span class="num">'+m(sum)+'</span></div>';
+  h+='<div class="row between b" style="margin-top:6px"><span>'+esc(k)+'</span><span class="num">'+mc(sum)+'</span></div>';
   ls.forEach(t=>{const nom=t.nombre||(t.cliente&&t.cliente.name)||'Cuenta #'+t.id;if(!(t.tip||0))sin++;
-   h+='<div class="row between small" style="gap:6px;padding-left:10px"><span style="flex:1.6">'+esc(nom)+'<div class="xs muted">'+esc(metL(t.method))+' · cuenta '+m(t.sub-t.disc)+'</div></span><b class="num">'+m(t.tip||0)+'</b></div>'})});
+   h+='<div class="row between small" style="gap:6px;padding-left:10px"><span style="flex:1.6">'+esc(nom)+'<div class="xs muted">'+esc(metL(t.method))+' · cuenta '+mc(t.sub-t.disc)+'</div></span><b class="num">'+mc(t.tip||0)+'</b></div>'})});
  if(!ks.length)h+='<div class="small muted">Sin tickets este día.</div>';
- h+='<div class="sep"></div><div class="row between b"><span>Total propinas</span><span class="num">'+m(tot)+'</span></div>'+(sin?'<div class="xs muted">'+sin+' cuenta'+(sin>1?'s':'')+' sin propina.</div>':'')+'</div>';return h}
+ h+='<div class="sep"></div><div class="row between b"><span>Total propinas</span><span class="num">'+mc(tot)+'</span></div>'+(sin?'<div class="xs muted">'+sin+' cuenta'+(sin>1?'s':'')+' sin propina.</div>':'')+'</div>';return h}
 function corteDia(){
  const c=S.caja,off=c.doff||0,d0=diaIni(off),ts=off?tkRango(d0.getTime(),d0.getTime()+86400000):dayTickets(),R=resumen(ts),by={};MET.forEach(k=>by[k]=(R.by[k]||{tot:0}).tot);
  const esp=Number(c.fondo||0)+by.Efectivo+movNet(),cont=parseFloat(c.contado);
@@ -623,10 +624,10 @@ function corteDia(){
  if(off)return h;
  h+=abiertas();
  h+='<div class="grid2">';
- h+='<div class="card stack"><h3>Cuadre de efectivo</h3><label class="f">Fondo inicial<input type="number" inputmode="decimal" data-in="fondo" value="'+esc(c.fondo)+'"></label>'+(c.movs.length?c.movs.map(x=>'<div class="row between small"><span>'+(x.tipo==='entrada'?'Entrada':'Retiro')+': '+esc(x.motivo)+'</span><b class="num">'+(x.tipo==='entrada'?'+':'−')+m(x.monto)+'</b></div>').join(''):'')+'<div class="row between"><span>Efectivo esperado</span><b class="num" id="esp">'+m(esp)+'</b></div><label class="f">Efectivo contado<input type="number" inputmode="decimal" data-in="contado" value="'+esc(c.contado)+'" placeholder="0"></label><div class="b" id="dif">'+difTxt(esp,cont)+'</div><div class="xs muted">En producción este cierre se guarda y se manda al dueño por WhatsApp.</div></div></div>';
+ h+='<div class="card stack"><h3>Cuadre de efectivo</h3><label class="f">Fondo inicial<input type="number" inputmode="decimal" data-in="fondo" value="'+esc(c.fondo)+'"></label>'+(c.movs.length?c.movs.map(x=>'<div class="row between small"><span>'+(x.tipo==='entrada'?'Entrada':'Retiro')+': '+esc(x.motivo)+'</span><b class="num">'+(x.tipo==='entrada'?'+':'−')+mc(x.monto)+'</b></div>').join(''):'')+'<div class="row between"><span>Efectivo esperado</span><b class="num" id="esp">'+mc(esp)+'</b></div><label class="f">Efectivo contado<input type="number" inputmode="decimal" data-in="contado" value="'+esc(c.contado)+'" placeholder="0"></label><div class="b" id="dif">'+difTxt(esp,cont)+'</div><div class="xs muted">En producción este cierre se guarda y se manda al dueño por WhatsApp.</div></div></div>';
  h+='<div class="card stack"><h3>Entradas y retiros de efectivo</h3><div class="chips"><button class="chip" data-a="mtipo" data-v="retiro" aria-pressed="'+(c.mt==='retiro')+'">Retiro</button><button class="chip" data-a="mtipo" data-v="entrada" aria-pressed="'+(c.mt==='entrada')+'">Entrada</button></div><div class="grid2" style="gap:8px"><label class="f">Monto<input type="number" inputmode="decimal" data-in="mm" value="'+esc(c.mm)+'" placeholder="0"></label><label class="f">Motivo<input type="text" data-in="mo" value="'+esc(c.mo)+'" placeholder="Hielo, cambio, propina…"></label></div><button class="btn" data-a="movadd">Registrar movimiento</button><div class="xs muted">Queda en el corte con quién y cuándo, y descuenta del efectivo esperado.</div></div>';
  return h}
-const difTxt=(esp,cont)=>isNaN(cont)?'Escribe lo contado para ver la diferencia':(cont===esp?'Caja cuadrada':(cont>esp?'Sobran '+m(cont-esp):'Faltan '+m(esp-cont)));
+const difTxt=(esp,cont)=>isNaN(cont)?'Escribe lo contado para ver la diferencia':(cont===esp?'Caja cuadrada':(cont>esp?'Sobran '+mc(cont-esp):'Faltan '+mc(esp-cont)));
 
 /* ---------- dueño ---------- */
 function stats(){
@@ -942,7 +943,7 @@ function savePedit(){
 const SAPI=CFG.api+'/estado';
 let EPOCH=0,REV=0,LAST={cols:{},kv:{}},UU={},syncBusy=false,dirty=false,online=true,fails=0;
 const COLS={
- orders:{arr:()=>S.orders,key:o=>String(o.id)},
+ orders:{arr:()=>S.orders,key:o=>o.k||String(o.id)},
  tickets:{arr:()=>S.tickets,key:t=>t.k||String(t.id)},
  mermas:{arr:()=>S.mermas,key:x=>x.ts+'_'+String(x.name).replace(/\W/g,'')},
  movs:{arr:()=>S.caja.movs,key:x=>String(x.ts)},
@@ -989,6 +990,7 @@ function applyResp(r){
  if(inc.cols.length||inc.kv.length){const cur=snapNow();inc.cols.forEach(x=>{LAST.cols[x[0]]=LAST.cols[x[0]]||{};LAST.cols[x[0]][x[1]]=cur.cols[x[0]][x[1]]});inc.kv.forEach(k=>{LAST.kv[k]=cur.kv[k]})}
  REV=r.rev||REV;
  S.orders.forEach(o=>{if(o.id<100000&&o.id>=S.seq)S.seq=o.id+1});S.tickets.forEach(t=>{if(t.id<100000&&t.id>=S.tseq)S.tseq=t.id+1});
+ {const sufx='-'+CID.slice(-6),seen={};S.orders.forEach(o=>{if(o.id>=100000)return;const p=seen[o.id];if(!p){seen[o.id]=o;return}const mine=x=>!!x.k&&x.k.endsWith(sufx);let lo=null;if(mine(o)&&(!p.k||String(o.k)>String(p.k)))lo=o;else if(mine(p)&&(!o.k||String(p.k)>String(o.k)))lo=p;if(lo){lo.id=S.seq++;seen[lo.id]=lo;changed=true}})}
  if(nuevoPedido&&!primera&&!r.reset&&STAFF&&S.role!=='cliente')beep();
  if(changed)softRender();
 }
@@ -1284,8 +1286,8 @@ function setupInput(el){
  else if(k.indexOf('pw_')===0){(S.pw||(S.pw={}))[k.slice(3)]=v.slice(0,64)}else if(k==='code'){S.modal.code=v}else if(k==='segcode'){if(S.seg.setup)S.seg.setup.code=v}else if(k==='segoffcode'){S.seg.offCode=v}
  else if(k==='addr')S.cli.addr=v;else if(k==='ocnota'){S.modal.nota=v}else if(k==='mnomin'){S.mw.nin=v.slice(0,20)}else if(k==='mtel'){S.mw.tel=v.replace(/\D/g,'').slice(0,10);if(S.mw.tel)S.mw.guest=false}else if(k==='mnote'){S.modal.note=v}
  else if(k==='rtext')S.modal.text=v;
- else if(k==='folio'){S.caja.folio=v.replace(/\D/g,'').slice(0,12)}else if(k==='tipx'){S.caja.tipx=v;S.caja.tipSet=v!=='';const e=$('#ctot');if(e)e.textContent=m(cobroTot());const e2=$('#cambio');if(e2)e2.textContent=cambioTxt(cobroTot())}
- else if(k==='recv'){S.caja.recv=v;const e=$('#cambio');if(e){const os=cobroOrders(S.caja.sel);const sub=os.reduce((a,o)=>a+orderSub(o),0);const L=S.caja.lc&&S.caja.lc.found?S.caja.lc:null;const sd=L?Math.floor(L.cliente.puntos):0;const disc=(S.caja.canje&&sd>0&&L.modelo==='cashback')?Math.min(sd,sub):0;e.textContent=cambioTxt(sub-disc+Math.round(sub*S.caja.tip/100)+os.reduce((a,o)=>a+(o.envio||0),0))}}
+ else if(k==='folio'){S.caja.folio=v.replace(/\D/g,'').slice(0,12)}else if(k==='tipx'){S.caja.tipx=v;S.caja.tipSet=v!=='';const e=$('#ctot');if(e)e.textContent=mc(cobroTot());const e2=$('#cambio');if(e2)e2.textContent=cambioTxt(cobroTot())}
+ else if(k==='recv'){S.caja.recv=v;const e=$('#cambio');if(e){const os=cobroOrders(S.caja.sel);const sub=os.reduce((a,o)=>a+orderSub(o),0);const L=S.caja.lc&&S.caja.lc.found?S.caja.lc:null;const sd=L?Math.floor(L.cliente.puntos):0;const disc=(S.caja.canje&&sd>0&&L.modelo==='cashback')?Math.min(sd,sub):0;e.textContent=cambioTxt(sub-disc+tipOf(S.caja,sub)+os.reduce((a,o)=>a+(o.envio||0),0))}}
  else if(k==='ctel'){const t=v.replace(/\D/g,'').slice(0,10);S.caja.canje=false;if(t!==S.caja.tel){S.caja.tel=t;S.caja.lc=null;if(t.length===10)loadCajaCliente(t)}}
  else if(k==='pe_uq')S.modal.f.use[+el.getAttribute('data-i')].q=v;else if(k==='qk'){MCFG.quick=MCFG.quick||{};MCFG.quick[el.getAttribute('data-c')]=v}else if(k==='f_con')S.fin.con=v;else if(k==='f_monto')S.fin.monto=v;else if(k==='lcb')S.lcb=v;else if(k==='in_name')S.invNew.name=v;else if(k==='in_stock')S.invNew.stock=v;else if(k==='in_min')S.invNew.min=v;else if(k==='in_cost')S.invNew.cost=v;else if(k==='pe_name')S.modal.f.name=v;else if(k==='pe_desc')S.modal.f.desc=v;else if(k==='pe_label')S.modal.f.label=v;else if(k==='pe_cost')S.modal.f.cost=v;else if(k==='pe_p')S.modal.f.price[+el.getAttribute('data-i')]=v;else if(k==='ptxt')S.modal.txt=v;else if(k==='icost'){const i=ins(el.getAttribute('data-i'));if(i)i.cost=Math.max(0,Number(v)||0)}
  else if(k==='mm')S.caja.mm=v;else if(k==='mo')S.caja.mo=v;else if(k==='pin')S.modal.pin=v;else if(k==='cnom')S.caja.nom=v;else if(k==='cnac')S.caja.nac=v
