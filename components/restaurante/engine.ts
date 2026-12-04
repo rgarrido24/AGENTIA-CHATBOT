@@ -604,10 +604,22 @@ function tkLista(ts){
 /* cuentas que siguen abiertas: si ya se cobraron en la terminal pero aquí no, se ven antes de cerrar el día */
 function abiertas(){const g={};S.orders.forEach(o=>{if(o.closed||o.cancel||o.hold||o.porConfirmar||o.aprobar)return;const k=o.mesa?'Mesa '+o.mesa:(o.canal==='entrega'?'Entrega':'Para llevar')+' #'+o.id;g[k]=(g[k]||0)+orderSub(o)});const ks=Object.keys(g);
  return '<div class="card stack"><h3>Cuentas abiertas ('+ks.length+')</h3>'+(ks.length?'<div class="banner warn small">Antes de cerrar el día revisa estas cuentas. Si ya se cobraron en la terminal, ciérralas en Cobrar para que el corte cuadre.</div>'+ks.map(k=>'<div class="row between"><span>'+esc(k)+'</span><b class="num">'+m(g[k])+'</b></div>').join(''):'<div class="small muted">No hay cuentas abiertas.</div>')+'</div>'}
+/* cuánto dejó de propina cada mesa y cada persona del día, para repartirlo o revisarlo */
+function propMesas(ts){
+ const g={};ts.forEach(t=>{const k=t.mesa?'Mesa '+t.mesa:(t.canal==='entrega'?'Entrega':'Para llevar');(g[k]=g[k]||[]).push(t)});
+ const ks=Object.keys(g).sort((a,b)=>g[b].reduce((x,t)=>x+(t.tip||0),0)-g[a].reduce((x,t)=>x+(t.tip||0),0));
+ let tot=0,sin=0;
+ let h='<div class="card stack"><h3>Propinas por mesa y persona</h3>';
+ ks.forEach(k=>{const ls=g[k].slice().sort((a,b)=>a.ts-b.ts),sum=ls.reduce((x,t)=>x+(t.tip||0),0);tot+=sum;
+  h+='<div class="row between b" style="margin-top:6px"><span>'+esc(k)+'</span><span class="num">'+m(sum)+'</span></div>';
+  ls.forEach(t=>{const nom=t.nombre||(t.cliente&&t.cliente.name)||'Cuenta #'+t.id;if(!(t.tip||0))sin++;
+   h+='<div class="row between small" style="gap:6px;padding-left:10px"><span style="flex:1.6">'+esc(nom)+'<div class="xs muted">'+esc(metL(t.method))+' · cuenta '+m(t.sub-t.disc)+'</div></span><b class="num">'+m(t.tip||0)+'</b></div>'})});
+ if(!ks.length)h+='<div class="small muted">Sin tickets este día.</div>';
+ h+='<div class="sep"></div><div class="row between b"><span>Total propinas</span><span class="num">'+m(tot)+'</span></div>'+(sin?'<div class="xs muted">'+sin+' cuenta'+(sin>1?'s':'')+' sin propina.</div>':'')+'</div>';return h}
 function corteDia(){
  const c=S.caja,off=c.doff||0,d0=diaIni(off),ts=off?tkRango(d0.getTime(),d0.getTime()+86400000):dayTickets(),R=resumen(ts),by={};MET.forEach(k=>by[k]=(R.by[k]||{tot:0}).tot);
  const esp=Number(c.fondo||0)+by.Efectivo+movNet(),cont=parseFloat(c.contado);
- let h='<div class="card stack"><div class="row between"><button class="btn ghost sm" data-a="cdk" data-d="1">‹ Día anterior</button><b class="small">'+DIAS[d0.getDay()]+' '+d0.getDate()+'/'+(d0.getMonth()+1)+(off?'':' · hoy')+'</b><button class="btn ghost sm" data-a="cdk" data-d="-1"'+(off?'':' disabled')+'>Siguiente ›</button></div></div>'+tblMetodo(R,'Corte del día')+tipCard([Object.assign(R,{d:d0})],'Propinas del día')+tkLista(ts);
+ let h='<div class="card stack"><div class="row between"><button class="btn ghost sm" data-a="cdk" data-d="1">‹ Día anterior</button><b class="small">'+DIAS[d0.getDay()]+' '+d0.getDate()+'/'+(d0.getMonth()+1)+(off?'':' · hoy')+'</b><button class="btn ghost sm" data-a="cdk" data-d="-1"'+(off?'':' disabled')+'>Siguiente ›</button></div></div>'+tblMetodo(R,'Corte del día')+tipCard([Object.assign(R,{d:d0})],'Propinas del día')+propMesas(ts)+tkLista(ts);
  if(off)return h;
  h+=abiertas();
  h+='<div class="grid2">';
