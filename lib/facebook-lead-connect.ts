@@ -552,7 +552,19 @@ async function ingestPagedPages(map: Map<string, FbPageChoice>, firstUrl: string
  */
 export async function listUserPages(userToken: string): Promise<FbPageChoice[]> {
   const map = new Map<string, FbPageChoice>();
+  const haveUsable = () => [...map.values()].some((p) => p.id && p.access_token);
 
+  const accountsUrl =
+    `https://graph.facebook.com/${FB_GRAPH_VERSION}/me/accounts` +
+    `?fields=id,name,access_token,tasks` +
+    `&limit=100` +
+    `&access_token=${encodeURIComponent(userToken)}`;
+  await ingestPagedPages(map, accountsUrl, 'me/accounts');
+
+  // Ahorro de llamadas a Meta: con token de usuario cada llamada cuenta contra el limite
+  // de la app (200 x usuarios/hora). Si me/accounts ya trajo paginas con token, no hace falta
+  // el resto de rutas de rescate; solo se corren (y se loguean me y me/permissions) si vino vacio.
+  if (!haveUsable()) {
   await graphGetLogged(
     `https://graph.facebook.com/${FB_GRAPH_VERSION}/me` +
       `?fields=id,name` +
@@ -564,13 +576,6 @@ export async function listUserPages(userToken: string): Promise<FbPageChoice[]> 
       `?access_token=${encodeURIComponent(userToken)}`,
     'me/permissions',
   );
-
-  const accountsUrl =
-    `https://graph.facebook.com/${FB_GRAPH_VERSION}/me/accounts` +
-    `?fields=id,name,access_token,tasks` +
-    `&limit=100` +
-    `&access_token=${encodeURIComponent(userToken)}`;
-  await ingestPagedPages(map, accountsUrl, 'me/accounts');
 
   const nestedAccountsUrl =
     `https://graph.facebook.com/${FB_GRAPH_VERSION}/me` +
@@ -602,6 +607,7 @@ export async function listUserPages(userToken: string): Promise<FbPageChoice[]> 
     if (page.access_token) continue;
     const fetched = await fetchPageAsChoice(id, userToken);
     if (fetched) map.set(id, fetched);
+  }
   }
 
   const usable = [...map.values()].filter((p) => p.id && p.access_token);
