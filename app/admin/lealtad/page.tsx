@@ -126,6 +126,21 @@ export default function AdminLealtad() {
   async function archivar(s: Sol, accion: 'archivar' | 'desarchivar') {
     await post('/api/admin/lealtad', { ref: s.ref, accion }, accion === 'archivar' ? 'Archivada' : 'Restaurada', s.ref);
   }
+  async function crearNegocio() {
+    const nombre = prompt('Nombre del negocio:'); if (!nombre) return;
+    const color = prompt('Color de la tarjeta (#RRGGBB):', '#0A0A0A') || '#0A0A0A';
+    const logoUrl = prompt('URL del logo (vacío = inicial provisional):', '') || '';
+    const meta = Number(prompt('Sellos para el premio:', '10')) || 10;
+    const bono = Number(prompt('Sellos de bienvenida (0 = ninguno):', '2')) || 0;
+    const wa = prompt('WhatsApp del negocio (10 dígitos, opcional):', '') || '';
+    const dias = Number(prompt('Días de prueba:', '7')) || 7;
+    const d = await post('/api/admin/lealtad/crear', { nombre, color, logoUrl, modelo: 'sellos', parametro: meta, bienvenida: bono, whatsapp: wa, dias }, `${nombre} creado`, 'crear');
+    if (d) {
+      const txt = `Panel: ${d.panelUrl}\nUsuario: ${d.usuario}\nContraseña: ${d.password}\nRegistro de clientes: ${d.altaUrl}\nQR: ${d.qrUrl}\nLink redes: ${d.linkRedes}`;
+      try { await navigator.clipboard.writeText(txt); } catch {}
+      alert(`Listo (copiado al portapapeles)\n\n${txt}${d.wallet && !d.wallet.ok ? '\n\n⚠️ Wallet: ' + d.wallet.detalle : ''}`);
+    }
+  }
   async function limpiar() {
     if (!confirm('¿Borrar todos los pendientes y errores de más de 7 días, y archivar el historial cerrado de más de 7 días?')) return;
     const d = await post('/api/admin/lealtad', { accion: 'limpiar', dias: 7 }, 'Limpieza lista', 'limpiar');
@@ -219,6 +234,7 @@ export default function AdminLealtad() {
         <h2 className="text-lg font-semibold">
           Pendientes de pago o con error {pendientes.length > 0 && <span className="ml-1 rounded-full bg-yellow-400 px-2 py-0.5 text-xs font-bold text-black">{pendientes.length}</span>}
         </h2>
+        <button onClick={() => void crearNegocio()} disabled={busy === 'crear'} className={btn}>➕ Crear negocio</button>
         <button onClick={() => void limpiar()} disabled={busy === 'limpiar'} className={btn}>🧹 Limpiar de más de 7 días</button>
       </div>
       <div className="mt-2 space-y-2">

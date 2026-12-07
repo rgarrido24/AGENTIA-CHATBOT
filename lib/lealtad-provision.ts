@@ -182,3 +182,80 @@ export async function activarSolicitud(ref: string): Promise<{ ok: boolean; key?
     return { ok: false, error: msg };
   }
 }
+
+/**
+ * Alta manual de un negocio (sin solicitud de pago): la usa el admin para clientes que llegan directo.
+ * Devuelve usuario y contraseña para entregarlos. Idempotencia: el slug siempre sale libre.
+ */
+export async function crearNegocioManual(input: {
+  nombre: string;
+  logoUrl?: string;
+  color?: string;
+  colorAcento?: string;
+  modelo?: 'sellos' | 'puntos' | 'cashback';
+  parametro?: number;
+  bienvenida?: number;
+  whatsapp?: string;
+  giro?: string;
+  dias?: number;
+}): Promise<{ ok: boolean; key?: string; usuario?: string; password?: string; panelUrl?: string; altaUrl?: string; qrUrl?: string; linkRedes?: string; vigenteHasta?: Date; wallet?: { ok: boolean; detalle?: string }; error?: string }> {
+  try {
+    const db = await getMongoDb();
+    const nombre = String(input.nombre ?? '').trim();
+    if (!nombre) return { ok: false, error: 'Falta el nombre' };
+    const color = /^#[0-9a-fA-F]{6}$/.test(String(input.color)) ? String(input.color).toUpperCase() : '#0A0A0A';
+    const key = await slugLibre(nombre);
+    const logoUrl = input.logoUrl || (await logoProvisional(nombre, color));
+    const modelo = input.modelo && ['sellos', 'puntos', 'cashback'].includes(input.modelo) ? input.modelo : 'sellos';
+    const parametro = Number(input.parametro) > 0 ? Number(input.parametro) : modelo === 'sellos' ? 10 : 1;
+    const bono = Math.max(0, Math.min(modelo === 'sellos' ? parametro - 1 : 100, Math.round(Number(input.bienvenida) || 0)));
+    const usuario = key.replace(/_/g, '').slice(0, 20);
+    const password = randomPassword(10);
+    const now = new Date();
+    const vigente = new Date(now.getTime() + Math.max(1, Math.min(400, Number(input.dias) || 7)) * 24 * 3600 * 1000);
+
+    const doc = {
+      key,
+      nombre,
+      logoUrl,
+      colorPrimario: color,
+      colorAcento: /^#[0-9a-fA-F]{6}$/.test(String(input.colorAcento)) ? String(input.colorAcento).toUpperCase() : '#FFFFFF',
+      plan: 'trial',
+      estadoSuscripcion: 'trial',
+      isDemo: false,
+      panelActivo: true,
+      origen: 'manual',
+      collection: `${key}_clientes`,
+      classSuffix: `${key}_lealtad`,
+      objectPrefix: key.replace(/_/g, '-'),
+      basePath: `/n/${key}`,
+      recompensa: { modelo, parametro },
+      rewardMeta: modelo === 'sellos' ? parametro : 10,
+      ...(bono > 0 ? { bienvenida: { activa: true, cantidad: bono } } : {}),
+      whatsapp: input.whatsapp ? telefonoWa(input.whatsapp) : undefined,
+      giro: input.giro || 'cafeteria',
+      vigenteHasta: vigente,
+      panel: { user: usuario, passHash: hashPassword(password) },
+      createdAt: now,
+    };
+    await db.collection('loyalty_tenants').insertOne(doc);
+    invalidateLoyaltyTenantCache(key);
+    const wallet = await asegurarClaseWallet(loyaltyDocToConfig(doc as unknown as Record<string, unknown>));
+    if (wallet.ok) await db.collection('loyalty_tenants').updateOne({ key }, { $set: { walletClase: true } });
+    const base = publicBase();
+    return {
+      ok: true,
+      key,
+      usuario,
+      password,
+      panelUrl: `${base}/n/${key}/login`,
+      altaUrl: `${base}/n/${key}/alta`,
+      qrUrl: `${base}/api/loyalty/${key}/alta-qr`,
+      linkRedes: `${base}/l/${key}`,
+      vigenteHasta: vigente,
+      wallet: { ok: wallet.ok, detalle: wallet.detalle },
+    };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+}
