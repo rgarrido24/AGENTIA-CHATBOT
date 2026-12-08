@@ -1,3 +1,4 @@
+import { vozActiva, escuchaActiva, contestarConVoz, linksDe, transcribirNotaDeVoz } from '@/lib/voz-contesta';
 import { NextRequest, NextResponse } from 'next/server';
 import { resolveBusinessConfigByPageId } from '@/src/lib/business-config';
 import { matchSocialRule, pickPublicReply } from '@/src/lib/social-rules';
@@ -7,6 +8,8 @@ import { appendPanelMessages, getPanelConversationById } from '@/lib/panel-conve
 import { makeLeadIdFromParams } from '@/src/lib/leads';
 import { agentiaMensajeRespaldo } from '@/lib/agentia-cerrador';
 import { correrAgentiaSeguimientoSiToca } from '@/lib/agentia-seguimiento';
+
+export const maxDuration = 60;
 
 function getEnv(name: string): string | undefined {
   const value = process.env[name];
@@ -234,6 +237,8 @@ async function handleEvent(request: NextRequest, body: any): Promise<any> {
     const attachments = Array.isArray(messaging0?.message?.attachments) ? messaging0.message.attachments : [];
     const imageAttachment = attachments.find((a: { type?: string }) => a?.type === 'image');
     const imageUrl = imageAttachment?.payload?.url ? String(imageAttachment.payload.url).trim() : undefined;
+    const audioAttachment = attachments.find((a: { type?: string }) => a?.type === 'audio');
+    const audioUrl = audioAttachment?.payload?.url ? String(audioAttachment.payload.url).trim() : undefined;
 
     const change0 = entry0?.changes?.[0];
     const changeValue = change0?.value;
@@ -248,7 +253,7 @@ async function handleEvent(request: NextRequest, body: any): Promise<any> {
     const isOwn = Boolean((commenterId && pageId && commenterId === pageId) || (senderId && pageId && senderId === pageId));
     const notNewComment = Boolean(changeValue?.item && changeValue.item !== 'comment') || Boolean(changeValue?.verb && changeValue.verb !== 'add');
     const isComment = Boolean(commentId && textComment) && !notNewComment;
-    const isDm = Boolean(senderId && (textDm || imageUrl)) && !isEcho;
+    const isDm = Boolean(senderId && (textDm || imageUrl || audioUrl)) && !isEcho;
     if (isEcho || isOwn) {
       // Evita que el bot conteste sus propios mensajes/comentarios (bucle)
       return summary;
@@ -319,11 +324,31 @@ async function handleEvent(request: NextRequest, body: any): Promise<any> {
       }
     }
 
+    // Agentia Contesta: prendida en la página propia de Agentia (VOZ_CONTESTA_AGENTIA=0 la apaga); en los demás, por business_configs.vozContesta
+    const vozCfg = cfg.vozContesta ?? (isAgentiaSocialPageId(pageId) && getEnv('VOZ_CONTESTA_AGENTIA') !== '0' ? { activa: true } : undefined);
+    const cfgVoz = { vozContesta: vozCfg };
+    // Agentia Contesta: si mandan nota de voz, se transcribe para que el bot la entienda
+    let textoDeVoz: string | undefined;
+    if (audioUrl && !textDm && escuchaActiva(cfgVoz)) {
+      try {
+        const res = await fetch(audioUrl);
+        if (res.ok) {
+          const buf = Buffer.from(await res.arrayBuffer());
+          const mime = (res.headers.get('content-type') || 'audio/mp4').split(';')[0];
+          textoDeVoz = (await transcribirNotaDeVoz(buf.toString('base64'), mime)) || undefined;
+          console.log('[VOZ] nota entrante transcrita', textoDeVoz ? textoDeVoz.length : 0);
+        }
+      } catch (e) {
+        console.log('[VOZ] transcripcion FALLO', e);
+      }
+    }
+    if (audioUrl && !textDm && !textoDeVoz && !imageUrl) textoDeVoz = '[El cliente mandó una nota de voz que no se pudo escuchar: pídele amablemente que la escriba]';
+
     const chatBody: Record<string, unknown> = {
       clientId: cfg.clientId,
       platform,
       entryType: 'dm',
-      message: (isComment ? textComment : textDm) ?? (mediaBase64 ? '[imagen/documento adjunto]' : ''),
+      message: (isComment ? textComment : textDm ?? textoDeVoz) ?? (mediaBase64 ? '[imagen/documento adjunto]' : ''),
       senderId: dmRecipientId ?? undefined,
       senderName: senderName ?? undefined,
       pageId,
@@ -342,7 +367,7 @@ async function handleEvent(request: NextRequest, body: any): Promise<any> {
       platform,
       channel: platform === 'instagram' ? ('instagram' as const) : ('facebook' as const),
     };
-    const panelUserText = isComment ? `💬 Comentario: ${incomingText}` : incomingText;
+    const panelUserText = isComment ? `💬 Comentario: ${incomingText}` : textoDeVoz && !textDm ? `🎤 Nota de voz: ${textoDeVoz}` : incomingText;
     if (toPanel && !isComment) {
       try {
         const existing = await getPanelConversationById(
@@ -363,7 +388,7 @@ async function handleEvent(request: NextRequest, body: any): Promise<any> {
       ? agentiaMensajeRespaldo()
       : '¡Hola! Gracias por escribirnos 🙌 En breve una asesora te responde con toda la información.';
     let replyText = '';
-    const rule = matchSocialRule(cfg.socialRules, incomingText, isComment ? 'comment' : 'dm');
+    const rule = matchSocialRule(cfg.socialRules, textoDeVoz && !textDm ? textoDeVoz : incomingText, isComment ? 'comment' : 'dm');
     if (rule) {
       console.log(`[SOCIAL] regla coincide id=${rule.id}`);
       await recordOutcome(dedupeKey, { rule: rule.id });
@@ -388,6 +413,23 @@ async function handleEvent(request: NextRequest, body: any): Promise<any> {
     if (!replyText) replyText = FALLBACK_REPLY;
 
     const COMMENT_REPLY_FIXED = '¡Hola! Te envié la información por mensaje privado 📩';
+
+    /** Agentia Contesta: manda la respuesta como nota de voz; el texto va además si trae links o si la voz falla. */
+    const conVoz = vozActiva(cfgVoz, platform);
+    const intentarVoz = async (recipientId: string): Promise<{ voz: boolean; textoAparte: boolean }> => {
+      if (!conVoz || !cfg?.accessToken) return { voz: false, textoAparte: true };
+      try {
+        await contestarConVoz({ accessToken: cfg.accessToken, recipientId, texto: replyText, config: vozCfg });
+        console.log(`[VOZ] nota de voz OK platform=${platform}`);
+        await recordOutcome(dedupeKey, { vozOk: true });
+        const soloVoz = vozCfg?.soloVoz === true;
+        return { voz: true, textoAparte: !soloVoz || linksDe(replyText).length > 0 };
+      } catch (e) {
+        console.log(`[VOZ] nota de voz FALLO platform=${platform}:`, e);
+        await recordOutcome(dedupeKey, { vozError: errText(e) });
+        return { voz: false, textoAparte: true };
+      }
+    };
 
     if (isComment && commentId) {
       let publicOk = false;
@@ -417,7 +459,8 @@ async function handleEvent(request: NextRequest, body: any): Promise<any> {
       }
     } else if (dmRecipientId) {
       try {
-        await sendMessengerReply({ accessToken: cfg.accessToken, recipientId: dmRecipientId, text: replyText });
+        const r = await intentarVoz(dmRecipientId);
+        if (r.textoAparte) await sendMessengerReply({ accessToken: cfg.accessToken, recipientId: dmRecipientId, text: replyText });
         console.log(`[SOCIAL] DM OK platform=${platform}`);
         await recordOutcome(dedupeKey, { dmOk: true });
       } catch (e) {
