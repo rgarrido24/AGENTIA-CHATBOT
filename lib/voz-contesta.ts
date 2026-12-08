@@ -103,25 +103,79 @@ export async function generarNotaDeVoz(texto: string, opts: { voz?: string; esti
   return pcmAWav(Buffer.from(data, 'base64'), rate);
 }
 
-/** Sube el audio a Cloudinary y devuelve la URL pública (.wav). */
-export async function subirNotaDeVoz(wav: Buffer, folder = 'agentia-contesta'): Promise<string> {
+function cloudinaryCreds() {
   const cloud = process.env.CLOUDINARY_CLOUD_NAME?.trim();
   const key = process.env.CLOUDINARY_API_KEY?.trim();
   const secret = process.env.CLOUDINARY_API_SECRET?.trim();
   if (!cloud || !key || !secret) throw new Error('Cloudinary no configurado');
+  return { cloud, key, secret };
+}
+
+async function subirACloudinary(wav: Buffer, folder: string, format?: string): Promise<string> {
+  const { cloud, key, secret } = cloudinaryCreds();
   const timestamp = Math.round(Date.now() / 1000);
-  const firma = createHash('sha1').update(`folder=${folder}&timestamp=${timestamp}${secret}`).digest('hex');
+  const params: Record<string, string | number> = { folder, timestamp, ...(format ? { format } : {}) };
+  const firma = createHash('sha1')
+    .update(Object.keys(params).sort().map((k) => `${k}=${params[k]}`).join('&') + secret)
+    .digest('hex');
   const form = new FormData();
   form.append('file', new Blob([new Uint8Array(wav)], { type: 'audio/wav' }), 'nota.wav');
   form.append('api_key', key);
-  form.append('timestamp', String(timestamp));
-  form.append('folder', folder);
+  for (const [k, v] of Object.entries(params)) form.append(k, String(v));
   form.append('signature', firma);
   const res = await fetch(`https://api.cloudinary.com/v1_1/${cloud}/video/upload`, { method: 'POST', body: form });
   if (!res.ok) throw new Error(`Cloudinary ${res.status}: ${(await res.text().catch(() => '')).slice(0, 200)}`);
   const json: any = await res.json();
   if (!json?.secure_url) throw new Error('Cloudinary no devolvió URL');
   return String(json.secure_url);
+}
+
+/** Sube el audio a Cloudinary, guardado ya comprimido (m4a, ~10 veces más ligero); si no se puede, en WAV. */
+export async function subirNotaDeVoz(wav: Buffer, folder = CARPETA): Promise<string> {
+  try {
+    return await subirACloudinary(wav, folder, 'm4a');
+  } catch (e) {
+    console.log('[VOZ] m4a no se pudo, se sube WAV', e);
+    return subirACloudinary(wav, folder);
+  }
+}
+
+const CARPETA = 'agentia-contesta';
+const DIAS_GUARDADO = 3;
+let ultimaLimpieza = 0;
+
+/** Borra de Cloudinary las notas de voz de más de 3 días (como mucho una vez cada 6 h). No lanza errores. */
+export async function limpiarNotasViejas(): Promise<void> {
+  const ahora = Date.now();
+  if (ahora - ultimaLimpieza < 6 * 3600_000) return;
+  ultimaLimpieza = ahora;
+  try {
+    const { cloud, key, secret } = cloudinaryCreds();
+    const auth = 'Basic ' + Buffer.from(`${key}:${secret}`).toString('base64');
+    const limite = ahora - DIAS_GUARDADO * 86400_000;
+    let cursor: string | undefined;
+    let borradas = 0;
+    for (let vuelta = 0; vuelta < 10; vuelta++) {
+      const q = new URLSearchParams({ prefix: `${CARPETA}/`, max_results: '100', ...(cursor ? { next_cursor: cursor } : {}) });
+      const res = await fetch(`https://api.cloudinary.com/v1_1/${cloud}/resources/video/upload?${q}`, { headers: { Authorization: auth } });
+      if (!res.ok) throw new Error(`listar ${res.status}`);
+      const json: any = await res.json();
+      const viejas: string[] = (json?.resources ?? [])
+        .filter((r: any) => Date.parse(r?.created_at) < limite)
+        .map((r: any) => String(r.public_id));
+      if (viejas.length) {
+        const d = new URLSearchParams();
+        viejas.forEach((id) => d.append('public_ids[]', id));
+        const del = await fetch(`https://api.cloudinary.com/v1_1/${cloud}/resources/video/upload?${d}`, { method: 'DELETE', headers: { Authorization: auth } });
+        if (del.ok) borradas += viejas.length;
+      }
+      cursor = json?.next_cursor;
+      if (!cursor) break;
+    }
+    if (borradas) console.log(`[VOZ] limpieza: ${borradas} notas viejas borradas`);
+  } catch (e) {
+    console.log('[VOZ] limpieza FALLO', e);
+  }
 }
 
 /** Manda el audio por la Send API (Instagram o Messenger). */
@@ -150,7 +204,17 @@ export async function contestarConVoz(params: {
   if (dicho.length < 2) throw new Error('nada que decir en voz');
   const wav = await generarNotaDeVoz(dicho, { voz: params.config?.voz, estilo: params.config?.estilo });
   const audioUrl = await subirNotaDeVoz(wav);
-  await enviarNotaDeVoz({ accessToken: params.accessToken, recipientId: params.recipientId, audioUrl });
+  try {
+    await enviarNotaDeVoz({ accessToken: params.accessToken, recipientId: params.recipientId, audioUrl });
+  } catch (e) {
+    if (!/.m4a$/i.test(audioUrl)) throw e;
+    console.log('[VOZ] m4a rechazado, se reintenta en WAV', e);
+    const wavUrl = audioUrl.replace(/.m4a$/i, '.wav');
+    await enviarNotaDeVoz({ accessToken: params.accessToken, recipientId: params.recipientId, audioUrl: wavUrl });
+    void limpiarNotasViejas();
+    return wavUrl;
+  }
+  void limpiarNotasViejas();
   return audioUrl;
 }
 
