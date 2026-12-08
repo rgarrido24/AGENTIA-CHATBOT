@@ -48,6 +48,10 @@ export function normalizeSabucanTelefono(raw: string): string {
   let digits = String(raw ?? '').replace(/\D/g, '');
   if (digits.startsWith('52') && digits.length >= 12) {
     digits = digits.slice(-10);
+  } else if (digits.startsWith('57') && digits.length === 12) {
+    digits = digits.slice(2); // Colombia: 57 + celular de 10 dígitos
+  } else if (digits.startsWith('51') && digits.length === 11) {
+    digits = digits.slice(2); // Perú: 51 + celular de 9 dígitos
   }
   return digits;
 }

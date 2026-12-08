@@ -57,6 +57,8 @@ export type TenantConfig = {
   premio?: string;
   /** Bono de bienvenida: sellos/puntos que recibe un cliente nuevo al registrarse. Cada negocio lo activa y elige la cantidad. */
   bienvenida?: { activa: boolean; cantidad: number };
+  /** Código de país para WhatsApp de sus clientes (52 México por defecto, 57 Colombia, 51 Perú, 54 Argentina, 1 USA). */
+  pais?: string;
 };
 
 /**
@@ -451,9 +453,15 @@ export function tenantObjectId(tenant: TenantConfig, clienteId: string): string 
   return `${getIssuerId()}.${tenant.objectPrefix}-${safe}`;
 }
 
-export function sabucanWaDigits(telefono: string): string {
+export function sabucanWaDigits(telefono: string, pais?: string): string {
+  const cc = String(pais ?? '').replace(/\D/g, '') || '52';
   let digits = String(telefono ?? '').replace(/\D/g, '');
-  if (digits.length === 10) digits = `52${digits}`;
-  if (digits.startsWith('52') && digits.length > 12) digits = digits.slice(-12);
-  return digits;
+  if (cc === '52') {
+    if (digits.length === 10) digits = `52${digits}`;
+    if (digits.startsWith('52') && digits.length > 12) digits = digits.slice(-12);
+    return digits;
+  }
+  // Otros países: el número se guarda sin código; si ya trae el código del país se respeta.
+  if (digits.startsWith(cc) && digits.length >= cc.length + 9) return digits;
+  return `${cc}${digits}`;
 }

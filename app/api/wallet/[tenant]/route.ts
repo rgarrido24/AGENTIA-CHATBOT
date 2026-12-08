@@ -68,7 +68,7 @@ export async function POST(req: Request, ctx: Ctx) {
       ...(cfg.waNumber
         ? [
             {
-              uri: `https://wa.me/${sabucanWaDigits(cfg.waNumber)}`,
+              uri: `https://wa.me/${sabucanWaDigits(cfg.waNumber, cfg.pais)}`,
               description: `WhatsApp ${cfg.nombre}`,
               id: 'whatsapp',
             },

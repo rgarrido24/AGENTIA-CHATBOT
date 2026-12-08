@@ -12,6 +12,7 @@ type Ten = {
   vigenteHasta?: string; whatsapp?: string; estadoSuscripcion?: string; createdAt?: string;
   clientes?: number; ultimaVenta?: string | null; periodo?: string; sucursales?: number;
   bienvenida?: { activa: boolean; cantidad: number };
+  pais?: string;
 };
 
 const DIA = 24 * 3600 * 1000;
@@ -134,7 +135,8 @@ export default function AdminLealtad() {
     const bono = Number(prompt('Sellos de bienvenida (0 = ninguno):', '2')) || 0;
     const wa = prompt('WhatsApp del negocio (10 dígitos, opcional):', '') || '';
     const dias = Number(prompt('Días de prueba:', '7')) || 7;
-    const d = await post('/api/admin/lealtad/crear', { nombre, color, logoUrl, modelo: 'sellos', parametro: meta, bienvenida: bono, whatsapp: wa, dias }, `${nombre} creado`, 'crear');
+    const paisCc = prompt('Código de país de sus clientes (52 México, 57 Colombia, 51 Perú, 54 Argentina):', '52') || '52';
+    const d = await post('/api/admin/lealtad/crear', { nombre, color, logoUrl, modelo: 'sellos', parametro: meta, bienvenida: bono, whatsapp: wa, dias, pais: paisCc }, `${nombre} creado`, 'crear');
     if (d) {
       const txt = `Panel: ${d.panelUrl}\nUsuario: ${d.usuario}\nContraseña: ${d.password}\nRegistro de clientes: ${d.altaUrl}\nQR: ${d.qrUrl}\nLink redes: ${d.linkRedes}`;
       try { await navigator.clipboard.writeText(txt); } catch {}
@@ -158,6 +160,11 @@ export default function AdminLealtad() {
     await post('/api/admin/lealtad/tenant', { key: t.key, accion, dias }, `${t.nombre}: listo`, `t-${t.key}`);
   }
 
+  async function pais(t: Ten) {
+    const r = prompt(`Código de país de los clientes de ${t.nombre} (52 México, 57 Colombia, 51 Perú, 54 Argentina, 1 USA):`, t.pais || '52');
+    if (!r) return;
+    await post('/api/admin/lealtad/tenant', { key: t.key, accion: 'pais', pais: r }, `${t.nombre}: país +${r.replace(/\D/g, '')}`, `t-${t.key}`);
+  }
   async function bienvenida(t: Ten) {
     const act = t.bienvenida?.activa ? t.bienvenida.cantidad : 0;
     const r = prompt(`Bono de bienvenida de ${t.nombre}: ¿cuántos sellos/puntos de inicio? (0 = apagado)`, String(act));
@@ -293,6 +300,7 @@ export default function AdminLealtad() {
               </div>
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {wa && <a href={wa} target="_blank" rel="noreferrer" className={`${btn} bg-green-600/80`}>💬 Escribirle</a>}
+                <button disabled={ocupado} onClick={() => pais(t)} className={btn}>🌎 País{t.pais && t.pais !== '52' ? ` (+${t.pais})` : ''}</button>
                 <button disabled={ocupado} onClick={() => bienvenida(t)} className={btn}>🎁 Bienvenida{t.bienvenida?.activa ? ` (+${t.bienvenida.cantidad})` : ''}</button>
                 <button disabled={ocupado} onClick={() => negocio(t, 'extender', 7)} className={btn}>+7 días</button>
                 <button disabled={ocupado} onClick={() => negocio(t, 'extender', 30)} className={btn}>+30 días</button>

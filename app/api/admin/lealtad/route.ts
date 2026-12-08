@@ -19,7 +19,7 @@ export async function GET(req: Request) {
   const tenants = await db
     .collection('loyalty_tenants')
     .find({ isDemo: { $ne: true }, plan: { $ne: 'demo' } })
-    .project({ key: 1, nombre: 1, plan: 1, panelActivo: 1, vigenteHasta: 1, whatsapp: 1, estadoSuscripcion: 1, createdAt: 1, collection: 1, origen: 1, desactivadoTotal: 1, bienvenida: 1, periodo: 1, sucursales: 1 })
+    .project({ key: 1, nombre: 1, plan: 1, panelActivo: 1, vigenteHasta: 1, whatsapp: 1, estadoSuscripcion: 1, createdAt: 1, collection: 1, origen: 1, desactivadoTotal: 1, bienvenida: 1, pais: 1, periodo: 1, sucursales: 1 })
     .sort({ createdAt: -1 })
     .toArray();
   // Uso real de cada negocio: clientes registrados y fecha de la última venta/visita.

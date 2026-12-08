@@ -198,6 +198,7 @@ export async function crearNegocioManual(input: {
   whatsapp?: string;
   giro?: string;
   dias?: number;
+  pais?: string;
 }): Promise<{ ok: boolean; key?: string; usuario?: string; password?: string; panelUrl?: string; altaUrl?: string; qrUrl?: string; linkRedes?: string; vigenteHasta?: Date; wallet?: { ok: boolean; detalle?: string }; error?: string }> {
   try {
     const db = await getMongoDb();
@@ -234,6 +235,7 @@ export async function crearNegocioManual(input: {
       ...(bono > 0 ? { bienvenida: { activa: true, cantidad: bono } } : {}),
       whatsapp: input.whatsapp ? telefonoWa(input.whatsapp) : undefined,
       giro: input.giro || 'cafeteria',
+      ...(String(input.pais ?? '').replace(/\D/g, '') ? { pais: String(input.pais).replace(/\D/g, '') } : {}),
       vigenteHasta: vigente,
       panel: { user: usuario, passHash: hashPassword(password) },
       createdAt: now,

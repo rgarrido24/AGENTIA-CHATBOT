@@ -14,9 +14,9 @@ export const dynamic = 'force-dynamic';
  *  - 'extender' → { dias } suma días a la vigencia (desde hoy si ya venció) y reactiva
  */
 export async function POST(req: Request) {
-  const { key, accion, dias, cantidad } = (await req.json().catch(() => ({}))) as { key?: string; accion?: string; dias?: number; cantidad?: number };
+  const { key, accion, dias, cantidad, pais } = (await req.json().catch(() => ({}))) as { key?: string; accion?: string; dias?: number; cantidad?: number; pais?: string };
   const k = String(key ?? '').trim();
-  if (!k || !['ocultar', 'mostrar', 'activar', 'suspender', 'extender', 'bienvenida'].includes(String(accion))) {
+  if (!k || !['ocultar', 'mostrar', 'activar', 'suspender', 'extender', 'bienvenida', 'pais'].includes(String(accion))) {
     return NextResponse.json({ error: 'key y accion (ocultar|mostrar|activar|suspender|extender) requeridos' }, { status: 400 });
   }
   const set: Record<string, unknown> = { updatedAt: new Date() };
@@ -31,6 +31,11 @@ export async function POST(req: Request) {
     const actual = doc?.vigenteHasta ? new Date(doc.vigenteHasta).getTime() : 0;
     const base = Math.max(Date.now(), actual);
     Object.assign(set, { vigenteHasta: new Date(base + n * 24 * 3600 * 1000), panelActivo: true, desactivadoTotal: false });
+  }
+  if (accion === 'pais') {
+    const cc = String(pais ?? '').replace(/\D/g, '');
+    if (!/^\d{1,3}$/.test(cc)) return NextResponse.json({ error: 'Código de país inválido (ej. 57)' }, { status: 400 });
+    Object.assign(set, { pais: cc });
   }
   if (accion === 'bienvenida') {
     const n = Math.max(0, Math.min(100, Math.round(Number(cantidad) || 0)));
