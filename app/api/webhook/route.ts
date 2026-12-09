@@ -1,3 +1,4 @@
+import { notifyOwner } from '@/lib/loyalty-security';
 import { vozActiva, escuchaActiva, contestarConVoz, linksDe, transcribirNotaDeVoz } from '@/lib/voz-contesta';
 import { NextRequest, NextResponse } from 'next/server';
 import { resolveBusinessConfigByPageId } from '@/src/lib/business-config';
@@ -476,6 +477,15 @@ async function handleEvent(request: NextRequest, body: any): Promise<any> {
         console.log(`[SOCIAL] DM FALLO platform=${platform}:`, e);
         await recordOutcome(dedupeKey, { dmError: errText(e) });
       }
+    }
+
+    // «Le aviso a Rodolfo»: que de verdad le llegue el aviso por WhatsApp
+    if (isAgentiaSocialPageId(pageId) && /le aviso a rodolfo/i.test(replyText)) {
+      void notifyOwner(
+        `🔔 Agentia (${platform}${isComment ? ', comentario' : ''}): ${senderName ?? 'alguien'} quiere hablar contigo.
+«${String(panelUserText).slice(0, 300)}»
+Contéstale en el panel: https://agentia.software/agentia-panel/conversaciones`,
+      );
     }
 
     if (toPanel) {

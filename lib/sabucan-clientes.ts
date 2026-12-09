@@ -67,6 +67,21 @@ function toIsoDate(value: string | Date | null | undefined): string | null {
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
+/**
+ * Cumpleaños opcional: '' → null; 'MM-DD' (solo día y mes) → se guarda con el año 2000; 'AAAA-MM-DD' → la fecha completa.
+ */
+export function parseCumpleOpcional(raw: string | undefined | null): string | null {
+  const s = String(raw ?? '').trim();
+  if (!s) return null;
+  const md = /^(d{2})-(d{2})$/.exec(s);
+  if (md) {
+    const d = new Date(`2000-${md[1]}-${md[2]}T12:00:00.000Z`);
+    if (Number.isNaN(d.getTime()) || d.getUTCMonth() + 1 !== Number(md[1])) throw new Error('Fecha de cumpleaños inválida');
+    return d.toISOString();
+  }
+  return parseFechaNacimiento(s);
+}
+
 export function parseFechaNacimiento(raw: string): string {
   const s = String(raw ?? '').trim();
   if (!s) throw new Error('Fecha de nacimiento requerida');
@@ -259,10 +274,7 @@ export async function registrarVenta(
   if (!nombreCompleto) {
     throw new Error('Nombre completo requerido para cliente nuevo');
   }
-  if (!input.fechaNacimiento) {
-    throw new Error('Fecha de nacimiento requerida para cliente nuevo');
-  }
-  const fechaNacimiento = parseFechaNacimiento(input.fechaNacimiento);
+  const fechaNacimiento = parseCumpleOpcional(input.fechaNacimiento);
 
   const bono = input.bono === false ? 0 : tenantBienvenida(tenantCfg);
   const regBono: SabucanCompra[] = bono > 0 ? [{ fecha: now, monto: 0, puntosGanados: bono, tipo: 'bienvenida' }] : [];
@@ -304,7 +316,8 @@ export async function registrarVentaSabucan(
 export type AltaClienteInput = {
   telefono: string;
   nombreCompleto: string;
-  fechaNacimiento: string;
+  /** Opcional: '' , 'MM-DD' o 'AAAA-MM-DD'. */
+  fechaNacimiento?: string;
   /** false = no dar el bono de bienvenida. Por defecto se da si el negocio lo activó. */
   bono?: boolean;
 };
@@ -335,7 +348,7 @@ export async function altaCliente(
     throw new Error('Nombre completo requerido');
   }
 
-  const fechaNacimiento = parseFechaNacimiento(input.fechaNacimiento);
+  const fechaNacimiento = parseCumpleOpcional(input.fechaNacimiento);
 
   const coll = await collection(tenantId);
   const existing = await coll.findOne({ telefono });

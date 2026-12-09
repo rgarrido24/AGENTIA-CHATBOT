@@ -26,6 +26,7 @@ import {
   type LoyaltyClienteUi,
 } from './_ui';
 import { LoyaltyQrScanner } from './QrScanner';
+import { CumpleCampo } from './CumpleCampo';
 
 type Phase = 'lookup' | 'use_points' | 'points_amount' | 'sale' | 'done';
 
@@ -101,7 +102,7 @@ export function LoyaltyCajaPage({ tenantId }: { tenantId: string }) {
 
   const altaValida =
     lookup.status !== 'new' ||
-    (nombreNuevo.trim().length > 0 && /^\d{4}-\d{2}-\d{2}$/.test(fechaNacimiento));
+    nombreNuevo.trim().length > 0;
 
   const ventaLista = isSellos
     ? altaValida &&
@@ -113,14 +114,15 @@ export function LoyaltyCajaPage({ tenantId }: { tenantId: string }) {
       (usePoints !== 'yes' || puntosUsarValidos) &&
       (montoVenta > 0 || (usePoints === 'yes' && puntosUsarNum > 0));
 
-  async function buscarCliente() {
+  async function buscarCliente(telOverride?: string) {
+    const telBusca = (telOverride ?? telefono).trim();
     setFormError(null);
     setLookup({ status: 'loading' });
     setUsePoints('unset');
     setPuntosAUsar('');
     setMontoTicket('');
     try {
-      const q = encodeURIComponent(telefono.trim());
+      const q = encodeURIComponent(telBusca);
       const res = await fetch(`${apiBase}/cliente?telefono=${q}`);
       const json = (await res.json()) as {
         found?: boolean;
@@ -143,7 +145,7 @@ export function LoyaltyCajaPage({ tenantId }: { tenantId: string }) {
       } else {
         setLookup({
           status: 'new',
-          telefono: json.telefono ?? telefono.replace(/\D/g, ''),
+          telefono: json.telefono ?? telBusca.replace(/\D/g, ''),
         });
         setUsePoints('no');
         setPhase('sale');
@@ -210,7 +212,7 @@ export function LoyaltyCajaPage({ tenantId }: { tenantId: string }) {
         } = { telefono: tel, monto: isSellos ? 0 : montoVenta };
         if (lookup.status === 'new') {
           body.nombreCompleto = nombreNuevo.trim();
-          body.fechaNacimiento = fechaNacimiento;
+          if (fechaNacimiento) body.fechaNacimiento = fechaNacimiento;
           body.bono = darBono;
         }
         const ventaRes = await fetch(`${apiBase}/venta`, {
@@ -304,7 +306,7 @@ export function LoyaltyCajaPage({ tenantId }: { tenantId: string }) {
           className="font-[family-name:var(--font-space)] text-xs font-medium uppercase tracking-[0.2em]"
           style={{ color: accent }}
         >
-          Flujo de caja
+          Caja
         </p>
         <h1 className="mt-2 font-[family-name:var(--font-space)] text-3xl font-bold tracking-tight">
           Registrar {isSellos ? 'visita' : 'venta'}
@@ -419,11 +421,13 @@ export function LoyaltyCajaPage({ tenantId }: { tenantId: string }) {
                 onScan={(tel) => {
                   setTelefono(tel);
                   setFormError(null);
+                  // al escanear, busca solo: un toque menos en caja
+                  void buscarCliente(tel);
                 }}
               />
             </div>
             <p className="mt-2 text-xs text-white/35">
-              Escanea el QR del pase o teclea el teléfono.
+              Escanea el código de su tarjeta o escribe su número.
             </p>
 
             {phase === 'lookup' ? (
@@ -483,7 +487,7 @@ export function LoyaltyCajaPage({ tenantId }: { tenantId: string }) {
                 </p>
               </div>
               <p className="mt-2 text-sm text-white/55">
-                No hay registro con {lookup.telefono}. Completa los datos para darlo de alta.
+                Es su primera vez: escribe su nombre y listo.
               </p>
               <div className="mt-4 space-y-4">
                 <div>
@@ -501,17 +505,10 @@ export function LoyaltyCajaPage({ tenantId }: { tenantId: string }) {
                   />
                 </div>
                 <div>
-                  <label className={loyaltyLabelClass()} htmlFor="fecha-nac">
-                    Fecha de nacimiento
+                  <label className={loyaltyLabelClass()}>
+                    Cumpleaños <span className="font-normal normal-case text-white/40">(opcional)</span>
                   </label>
-                  <input
-                    id="fecha-nac"
-                    type="date"
-                    value={fechaNacimiento}
-                    max={new Date().toISOString().slice(0, 10)}
-                    onChange={(e) => setFechaNacimiento(e.target.value)}
-                    className={loyaltyInputClass()}
-                  />
+                  <CumpleCampo value={fechaNacimiento} onChange={setFechaNacimiento} selectClass={loyaltyInputClass()} />
                 </div>
                 {bonoBienvenida > 0 ? (
                   <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-3 text-sm">
