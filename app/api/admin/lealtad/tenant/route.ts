@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getMongoDb } from '@/lib/mongodb';
-import { invalidateLoyaltyTenantCache } from '@/lib/loyalty-tenants';
+import { invalidateLoyaltyTenantCache, loyaltyDocToConfig } from '@/lib/loyalty-tenants';
+import { asegurarClaseWallet } from '@/lib/wallet-class-admin';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,8 +17,18 @@ export const dynamic = 'force-dynamic';
 export async function POST(req: Request) {
   const { key, accion, dias, cantidad, pais } = (await req.json().catch(() => ({}))) as { key?: string; accion?: string; dias?: number; cantidad?: number; pais?: string };
   const k = String(key ?? '').trim();
-  if (!k || !['ocultar', 'mostrar', 'activar', 'suspender', 'extender', 'bienvenida', 'pais'].includes(String(accion))) {
+  if (!k || !['ocultar', 'mostrar', 'activar', 'suspender', 'extender', 'bienvenida', 'pais', 'wallet'].includes(String(accion))) {
     return NextResponse.json({ error: 'key y accion (ocultar|mostrar|activar|suspender|extender) requeridos' }, { status: 400 });
+  }
+  if (accion === 'wallet') {
+    // Reintenta crear la clase de Google Wallet (p. ej. si falló porque el logo aún no estaba publicado).
+    const colw = (await getMongoDb()).collection('loyalty_tenants');
+    const doc = await colw.findOne({ key: k });
+    if (!doc) return NextResponse.json({ error: `No existe el negocio "${k}"` }, { status: 404 });
+    const w = await asegurarClaseWallet(loyaltyDocToConfig(doc as Record<string, unknown>));
+    if (!w.ok) return NextResponse.json({ error: `Wallet: ${w.detalle ?? 'falló'}` }, { status: 502 });
+    await colw.updateOne({ key: k }, { $set: { walletClase: true } });
+    return NextResponse.json({ ok: true, key: k, accion, creada: w.creada });
   }
   const set: Record<string, unknown> = { updatedAt: new Date() };
   if (accion === 'ocultar') Object.assign(set, { desactivadoTotal: true, panelActivo: false });
