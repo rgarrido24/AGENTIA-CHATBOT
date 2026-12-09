@@ -123,21 +123,18 @@ export async function activarSolicitud(ref: string): Promise<{ ok: boolean; key?
     const wallet = await asegurarClaseWallet(cfg);
 
     const panelUrl = `${publicBase()}/n/${key}/login`;
-    const qrUrl = `${publicBase()}/api/loyalty/${key}/alta-qr`;
-    const altaUrl = `${publicBase()}/n/${key}/alta`;
 
     const fin = vigente.toLocaleDateString('es-MX', { day: 'numeric', month: 'long', timeZone: 'America/Mexico_City' });
+    const cartelUrl = `${publicBase()}/api/loyalty/${key}/cartel`;
     const mensaje =
       `¡Listo, ${nombre}! Tu tarjeta de lealtad ya está activa 🎉\n` +
       (sol.trial ? `Tienes ${TRIAL_DIAS} días de prueba gratis (hasta el ${fin}).\n` : '') +
-      `\n` +
-      `🖥️ Panel de caja: ${panelUrl}\nUsuario: ${usuario}\nContraseña: ${password}\n\n` +
-      `📲 Para que tus clientes se registren y guarden su tarjeta en Google Wallet:\n` +
-      `• Link: ${altaUrl}\n• QR para imprimir: ${qrUrl}\n\n` +
-      `🔗 Tu link para Instagram/Facebook/TikTok (tarjeta, menú, ubicación): ${publicBase()}/l/${key}\nPersonalízalo en ${panelUrl.replace(/\/login.*$/, '')}/enlaces\n\n` +
+      `\nSolo 3 pasos para empezar hoy:\n\n` +
+      `1️⃣ Imprime tu cartel y pégalo junto a la caja, donde te pagan:\n${cartelUrl}\n\n` +
+      `2️⃣ Abre tu Caja en el celular (guárdala en tu pantalla de inicio):\n${panelUrl}\nUsuario: ${usuario}\nContraseña: ${password}\n\n` +
+      `3️⃣ Haz la prueba tú: escanea tu cartel, regístrate como cliente y ${modelo === 'sellos' ? 'date un sello' : 'regístrate una compra'} en la Caja.\n\n` +
       (sol.logoUrl ? '' : '📎 Mándanos tu logo por este chat y lo ponemos en tu tarjeta.\n\n') +
-      (sol.trial ? `Para seguir después de la prueba: ${publicBase()}/n/${key}/renovar\n\n` : '') +
-      `Cualquier duda, responde este mensaje.`;
+      `Mañana te mando el siguiente paso. Cualquier duda, responde este mensaje.`;
 
     let enviado = false;
     try {

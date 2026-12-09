@@ -6,6 +6,17 @@ import { notifyOwner } from '@/lib/loyalty-security';
 import { calcularTotal, type Periodo } from '@/lib/lealtad-pricing';
 import { diasRestantes, extenderVigencia, GRACIA_DIAS_PAGO, vigenciaVencida } from '@/lib/lealtad-suscripcion';
 import { publicBase, SOLICITUDES } from '@/lib/lealtad-provision';
+import { statsNegocio } from '@/lib/lealtad-acompana';
+
+/** «Tus 23 clientes ya tienen tu tarjeta en su celular» (vacío si no hay), para que vea lo que pausa. */
+async function susClientes(t: Record<string, any>): Promise<string> {
+  try {
+    const n = (await statsNegocio(t)).total;
+    return n > 0 ? `Tus ${n} cliente${n === 1 ? ' ya tiene' : 's ya tienen'} tu tarjeta en su celular` : '';
+  } catch {
+    return '';
+  }
+}
 
 function wa(raw: unknown): string {
   const d = String(raw ?? '').replace(/\D/g, '');
@@ -103,11 +114,13 @@ export async function procesarVencimientos(): Promise<Record<string, number>> {
         invalidateLoyaltyTenantCache(String(t.key));
       }
       if (!flags.suspendido) {
+        const suyos = trial ? await susClientes(t) : '';
         await avisarCliente(
           t,
           trial
             ? `Hola, terminó tu prueba de 7 días de Agentia Lealtad y tu tarjeta quedó en pausa ⏸️\n` +
-                `Tus clientes y sus puntos siguen guardados. Para reactivarla hoy mismo (${precioTexto(t)}):\n${renovar}`
+                (suyos ? `${suyos} y no se borra nada. ` : 'Tus clientes y sus puntos siguen guardados. ') +
+                `Para reactivarla hoy mismo (${precioTexto(t)}):\n${renovar}`
             : `Hola, tu suscripción de Agentia Lealtad venció y tu tarjeta quedó en pausa ⏸️\n` +
                 `Tus clientes y sus puntos siguen guardados. Para reactivarla (${precioTexto(t)}):\n${renovar}`,
         );
@@ -125,10 +138,12 @@ export async function procesarVencimientos(): Promise<Record<string, number>> {
         res.avisosGracia++;
       }
     } else if (dias >= 1 && dias <= (trial ? 2 : 3) && !flags.previo) {
+      const suyos = trial ? await susClientes(t) : '';
       await avisarCliente(
         t,
         trial
           ? `Hola, a tu prueba de Agentia Lealtad le quedan ${dias} día${dias === 1 ? '' : 's'} (termina el ${fmtFecha(t.vigenteHasta)}).\n` +
+              (suyos ? `${suyos} 🙌\n` : '') +
               `Para que tu tarjeta no se pause, contrátala aquí (${precioTexto(t)}):\n${renovar}`
           : `Hola, tu suscripción de Agentia Lealtad vence el ${fmtFecha(t.vigenteHasta)}.\nRenueva aquí (${precioTexto(t)}):\n${renovar}`,
       );

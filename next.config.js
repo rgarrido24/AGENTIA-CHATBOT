@@ -74,6 +74,7 @@ const nextConfig = {
     removeConsole: process.env.NODE_ENV === 'production' ? { exclude: ['error', 'warn'] } : false,
   },
     experimental: {
+    instrumentationHook: true,
     serverComponentsExternalPackages: ['mongodb', 'qrcode', 'pdf-parse', 'ai', '@ai-sdk/google', 'web-push', 'xlsx'],
   },
   transpilePackages: ['lucide-react'],

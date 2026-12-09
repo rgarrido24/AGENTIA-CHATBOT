@@ -11,7 +11,9 @@ export function BannerTenant({ tenantId }: { tenantId: string }) {
   const accent = tenant?.colorAcento ?? '#F2C14E';
   const nombre = tenant?.nombre ?? '';
 
-  const [titulo, setTitulo] = useState('Acumula puntos en cada compra');
+  const esSellos = tenant?.recompensa?.modelo === 'sellos';
+  const tituloDef = esSellos ? 'Junta sellos y gana premios' : 'Acumula puntos en cada compra';
+  const [titulo, setTitulo] = useState('');
   const [beneficio, setBeneficio] = useState('Tu tarjeta digital en el celular. Sin apps, sin plásticos.');
   const [promo, setPromo] = useState('');
   const [url, setUrl] = useState('');
@@ -76,7 +78,7 @@ export function BannerTenant({ tenantId }: { tenantId: string }) {
               <p className="text-2xl font-black leading-none text-white">{nombre}</p>
             </div>
             <h2 className="text-3xl font-black leading-tight text-white" style={{ textWrap: 'balance' } as React.CSSProperties}>
-              {titulo}
+              {titulo.trim() || tituloDef}
             </h2>
             <p className="mt-3 max-w-sm text-sm leading-relaxed text-white/70">{beneficio}</p>
             {promo.trim() ? (
@@ -107,18 +109,26 @@ export function BannerTenant({ tenantId }: { tenantId: string }) {
         <div className="flex flex-wrap justify-between gap-2 border-t border-white/10 bg-white/[0.04] px-8 py-3 text-xs text-white/60">
           <span>1. Escanea el QR</span>
           <span>2. Escribe tu nombre y celular</span>
-          <span>3. Guarda tu tarjeta en Google Wallet</span>
+          <span>3. Muestra tu tarjeta al pagar y junta</span>
         </div>
       </div>
 
       <div className="flex flex-wrap gap-2 print:hidden">
-        <button
-          type="button"
-          onClick={() => window.print()}
+        <a
+          href={`/api/loyalty/${tenantId}/cartel`}
+          target="_blank"
+          rel="noreferrer"
           className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold"
           style={{ background: accent, color: '#111' }}
         >
-          <Printer className="h-4 w-4" /> Imprimir / guardar PDF
+          <Printer className="h-4 w-4" /> Cartel tamaño carta (recomendado)
+        </a>
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-4 py-2.5 text-sm font-medium text-white/80 hover:border-white/30"
+        >
+          <Printer className="h-4 w-4" /> Imprimir este banner
         </button>
         <a
           href={`/api/loyalty/${tenantId}/alta-qr`}
@@ -140,7 +150,7 @@ export function BannerTenant({ tenantId }: { tenantId: string }) {
         <div className="grid gap-4">
           <div>
             <label className={label}>Título</label>
-            <input className={input} value={titulo} maxLength={60} onChange={(e) => setTitulo(e.target.value)} />
+            <input className={input} value={titulo} placeholder={tituloDef} maxLength={60} onChange={(e) => setTitulo(e.target.value)} />
           </div>
           <div>
             <label className={label}>Beneficio</label>
