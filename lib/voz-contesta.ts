@@ -78,8 +78,18 @@ function pcmAWav(pcm: Buffer, sampleRate = 24000, canales = 1, bits = 16): Buffe
   return Buffer.concat([h, pcm]);
 }
 
-/** Texto → WAV con Gemini TTS. */
+/** Texto → WAV con Gemini TTS (un reintento si Google falla o no devuelve audio). */
 export async function generarNotaDeVoz(texto: string, opts: { voz?: string; estilo?: string } = {}): Promise<Buffer> {
+  try {
+    return await generarNotaDeVozUnaVez(texto, opts);
+  } catch (e) {
+    console.log('[VOZ] TTS falló, se reintenta', e);
+    await new Promise((r) => setTimeout(r, 2500));
+    return generarNotaDeVozUnaVez(texto, opts);
+  }
+}
+
+async function generarNotaDeVozUnaVez(texto: string, opts: { voz?: string; estilo?: string } = {}): Promise<Buffer> {
   const estilo = opts.estilo?.trim() || 'Habla en español de México, cálido, natural y con buena energía, como quien atiende un negocio por mensaje de voz';
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${TTS_MODEL()}:generateContent?key=${encodeURIComponent(geminiKey())}`;
   const res = await fetch(url, {

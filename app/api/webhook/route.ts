@@ -327,6 +327,15 @@ async function handleEvent(request: NextRequest, body: any): Promise<any> {
     // Agentia Contesta: prendida en la página propia de Agentia (VOZ_CONTESTA_AGENTIA=0 la apaga); en los demás, por business_configs.vozContesta
     const vozCfg = cfg.vozContesta ?? (isAgentiaSocialPageId(pageId) && getEnv('VOZ_CONTESTA_AGENTIA') !== '0' ? { activa: true } : undefined);
     const cfgVoz = { vozContesta: vozCfg };
+    await recordOutcome(dedupeKey, {
+      platform,
+      tipo: isComment ? 'comentario' : 'dm',
+      pageId,
+      vozActiva: vozActiva(cfgVoz, platform),
+      audioEntrante: Boolean(audioUrl),
+      imagen: Boolean(imageUrl),
+      texto: String((isComment ? textComment : textDm) ?? '').slice(0, 80),
+    });
     // Agentia Contesta: si mandan nota de voz, se transcribe para que el bot la entienda
     let textoDeVoz: string | undefined;
     if (audioUrl && !textDm && escuchaActiva(cfgVoz)) {
