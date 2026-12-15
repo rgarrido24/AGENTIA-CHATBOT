@@ -104,7 +104,7 @@ function delta(doc: Doc, since: number, v: Vista) {
   }
   const kv: Record<string, { u: number; v: unknown }> = {};
   for (const [k, e] of Object.entries(doc.kv || {})) if (e.r > since && (v.perfil || pubKv(k))) kv[k] = { u: e.u, v: e.v };
-  return { rev: doc.rev, epoch: doc.epoch, prod: doc.prod, cols, kv, top: topHoy(doc) };
+  return { rev: doc.rev, epoch: doc.epoch, prod: doc.prod, cols, kv, top: topHoy(doc), app: (process.env.RENDER_GIT_COMMIT || process.env.VERCEL_GIT_COMMIT_SHA || '').slice(0, 12) };
 }
 
 const vistaDe = (req: NextRequest): Vista => {
@@ -305,7 +305,10 @@ async function POST(req: NextRequest) {
         for (const row of rows) {
           if (++n > MAX_ENTRIES) break;
           if (!safeKey(String(row?.k)) || typeof row.u !== 'number') continue;
-          const k = String(row.k);
+          let k = String(row.k);
+          // Compatibilidad: un dispositivo con la versión vieja manda la comanda con la clave por número (338) aunque
+          // ya existe con clave única (338-abc123). Se trata como la MISMA comanda para no duplicarla.
+          if ((name === 'orders' || name === 'tickets') && typeof row.d?.k === 'string' && row.d.k !== k && safeKey(row.d.k) && doc.cols?.[name]?.[row.d.k]) k = row.d.k;
           const cur = doc.cols?.[name]?.[k];
           if (cur && cur.u >= row.u) continue;
           let d = row.d;

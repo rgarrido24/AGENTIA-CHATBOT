@@ -1022,6 +1022,7 @@ function softRender(){const a=root.ownerDocument.activeElement;if(a&&root.contai
 function applyResp(r){
  if(!r||r.error)return;
  let changed=false;const primera=!SYNCED;
+ if(r.app){if(!window.__app)window.__app=r.app;else if(window.__app!==r.app&&(S.role==='cocina'||S.role==='barra')&&!S.modal&&!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))&&!(S.caja&&S.caja.sel)){location.reload();return}}
  PROD=!!r.prod;SYNCED=true;if(r.top)TOP=r.top;
  if(r.reset){const first=EPOCH===0;EPOCH=r.epoch;REV=0;UU={};if(!first||PROD){reseedKeep();changed=true}LAST=snapNow()}
  const inc={cols:[],kv:[]};const antes={},antesL={};S.orders.forEach(o=>{antes[o.id]=o.hold?1:2;antesL[o.id]=Object.fromEntries((o.lines||[]).map(l=>[l.uid,l.status]))});let nuevoPedido=false;const primera0=!SYNCED;
