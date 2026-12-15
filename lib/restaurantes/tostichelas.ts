@@ -131,6 +131,7 @@ export const TOSTICHELAS: RestauranteConfig = {
     logoHero: { src: '/tostichelas/logo-hero.webp', w: 900, h: 617, alt: 'Tostichelas · tostadas, mariscos y cervezas' },
   },
   textos: {
+    lealtadReglas: ['Visita 4 del mes: una cerveza de 1/2 de cortesía', 'Visita 6 del mes: tu primera Mega gratis', 'Cuenta una visita por día y el conteo empieza de nuevo el día 1', 'Martes y miércoles de 2 a 5 pm: 3x2 en cerveza de 1/2 sola (se aplica solo al cobrar)'],
     buscar: 'Busca tostadas, chelas, tacos…',
     consulta: 'Pídele a tu mesero',
     premioEjemplo: 'tu chela gratis',
