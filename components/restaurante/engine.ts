@@ -315,19 +315,21 @@ function cPuntos(){
  let h='';
  if(d&&d.found){
   const cl=d.cliente;
-  if(d.tarro){const meta=d.meta||10,pt=Math.round(cl.puntos),pos=pt>0&&pt%meta===0?meta:pt%meta,lleno=pt>=meta;
+  if(d.mes){const M=d.mes;
+   h+='<div class="loy" style="text-align:center"><div class="row between"><b style="font-family:var(--display);font-size:22px">'+NOMU+'</b><span class="xs">Tarjeta de lealtad</span></div><div class="big num">'+M.visitas+'</div><div class="small">'+(M.visitas===1?'visita':'visitas')+' este mes</div>'+M.premios.map(x=>'<div class="small" style="margin-top:6px">'+(x.entregado?'✅':x.ganado?'🎁':'⚪')+' Visita '+x.n+': '+esc(x.premio)+(x.entregado?' (entregado)':x.ganado?' · pídelo en caja':' · te faltan '+(x.n-M.visitas))+'</div>').join('')+'<div class="xs" style="margin-top:6px">'+esc(cl.nombre)+' · el conteo empieza de nuevo cada mes</div></div>'}
+  else if(d.tarro){const meta=d.meta||10,pt=Math.round(cl.puntos),pos=pt>0&&pt%meta===0?meta:pt%meta,lleno=pt>=meta;
    h+='<div class="loy" style="text-align:center"><div class="row between"><b style="font-family:var(--display);font-size:22px">'+NOMU+'</b><span class="xs">Tarjeta de lealtad</span></div>'+tarroSvg(lleno?meta:pos,meta,'c')+'<div class="big num">'+(lleno?meta:pos)+' / '+meta+'</div><div class="small">'+(lleno?'¡Tu tarro está lleno! Pide '+(d.premio||'tu recompensa')+' en caja':'visitas · te faltan '+(meta-pos)+' para ganar '+(d.premio||'tu recompensa'))+'</div><div class="xs">'+esc(cl.nombre)+'</div></div>'}
   else
   h+='<div class="loy"><div class="row between"><b style="font-family:var(--display);font-size:22px">'+NOMU+'</b><span class="xs">Tarjeta de lealtad</span></div><div><div class="big num">'+fmtSaldo(d,cl.puntos)+'</div><div class="small">'+(modelo==='cashback'?'de saldo para tu próxima cuenta':unidad(d))+' · '+d.parametro+'% de cashback en cada visita</div></div><div class="xs">'+esc(cl.nombre)+' · '+cl.visitas+' visitas</div></div>';
  }else{
-  h+='<div class="loy"><div class="row between"><b style="font-family:var(--display);font-size:22px">'+NOMU+'</b><span class="xs">Tarjeta de lealtad</span></div><div><div class="big num">$0</div><div class="small">'+(d&&d.tarro?'Regístrate y llena tu tarro con cada visita':'Regístrate y gana '+(d&&d.parametro?d.parametro:5)+'% de saldo en cada cuenta')+'</div></div></div>';
+  h+='<div class="loy"><div class="row between"><b style="font-family:var(--display);font-size:22px">'+NOMU+'</b><span class="xs">Tarjeta de lealtad</span></div><div><div class="big num">$0</div><div class="small">'+(d&&d.mensual?'Regístrate y suma visitas cada mes para ganar premios':d&&d.tarro?'Regístrate y llena tu tarro con cada visita':'Regístrate y gana '+(d&&d.parametro?d.parametro:5)+'% de saldo en cada cuenta')+'</div></div></div>';
  }
  h+='<div class="card stack"><label class="f">Tu WhatsApp<input type="tel" data-in="tel" value="'+esc(tel)+'" placeholder="10 dígitos"></label>';
  if(tel.length===10){
   if(L.loading||!d)h+='<div class="small muted">Buscando tu tarjeta…</div>';
   else if(d.error)h+='<div class="banner warn">No pudimos consultar tu tarjeta ahora. Intenta de nuevo.</div>';
   else if(d.found){
-   h+='<div class="small muted">'+(d.tarro?'Cada día que nos visitas se llena un poco más tu tarro. Tu tarjeta vive en tu celular.':'Tu saldo se aplica en caja al pagar. Tu tarjeta vive en tu celular.')+'</div><button class="btn pri" data-a="wallet"'+(L.wbusy?' disabled':'')+'>'+(L.wbusy?'Preparando…':'Agregar a Google Wallet')+'</button>'+(L.wmsg?'<div class="xs muted">'+esc(L.wmsg)+'</div>':'');
+   h+='<div class="small muted">'+(d.mensual?'Cada día que nos visitas suma una visita del mes. Tu tarjeta vive en tu celular.':d.tarro?'Cada día que nos visitas se llena un poco más tu tarro. Tu tarjeta vive en tu celular.':'Tu saldo se aplica en caja al pagar. Tu tarjeta vive en tu celular.')+'</div><button class="btn pri" data-a="wallet"'+(L.wbusy?' disabled':'')+'>'+(L.wbusy?'Preparando…':'Agregar a Google Wallet')+'</button>'+(L.wmsg?'<div class="xs muted">'+esc(L.wmsg)+'</div>':'');
   }else{
    h+='<div class="small muted">Aún no tienes tarjeta. Créala en 10 segundos.</div><div class="grid2" style="gap:8px"><label class="f">Nombre<input type="text" data-in="lnom" value="'+esc(L.nom)+'"></label><label class="f">Fecha de nacimiento<input type="date" data-in="lnac" value="'+esc(L.nac)+'"></label></div><button class="btn pri" data-a="lalta"'+(L.wbusy?' disabled':'')+'>Crear mi tarjeta</button>';
   }
@@ -358,7 +360,7 @@ async function altaMe(){
 
 /* ---------- modales ---------- */
 function openProd(pid,target){const p=PM(pid);S.modal={type:'prod',pid,target,vi:0,pick:{},qty:1,note:'',quick:[]}}
-function ticketTxt(t){return NOM+' · Ticket '+t.id+'\n'+t.lines.map(l=>l.qty+' x '+l.name+' '+l.v+' '+m(lineTot(l))).join('\n')+'\nTotal '+m(t.total)+(t.loy&&t.loy.tarro?'\nTu tarro: '+(t.loy.saldo%(t.loy.meta||10)||t.loy.meta||10)+' de '+(t.loy.meta||10)+' visitas':'')+(t.loy&&t.loy.modelo==='cashback'?'\nSaldo en tu tarjeta: '+m2(t.loy.saldo):'')+(t.loy&&t.loy.google?'\n⭐ Puntos dobles por tu reseña en Google aplicados':googleTxt())}
+function ticketTxt(t){return NOM+' · Ticket '+t.id+'\n'+t.lines.map(l=>l.qty+' x '+l.name+' '+l.v+' '+m(lineTot(l))).join('\n')+(t.promos&&t.promos.length?'\n'+t.promos.map(x=>x.t+' -'+m(x.m)).join('\n'):'')+'\nTotal '+m(t.total)+(t.loy&&t.loy.mes?'\nVisitas este mes: '+t.loy.mes.v:'')+(t.loy&&t.loy.tarro&&!t.loy.mes?'\nTu tarro: '+(t.loy.saldo%(t.loy.meta||10)||t.loy.meta||10)+' de '+(t.loy.meta||10)+' visitas':'')+(t.loy&&t.loy.modelo==='cashback'?'\nSaldo en tu tarjeta: '+m2(t.loy.saldo):'')+(t.loy&&t.loy.google?'\n⭐ Puntos dobles por tu reseña en Google aplicados':googleTxt())}
 function modalHtml(){
  const md=S.modal;if(!md)return'';
  let h='<div class="scrim" data-a="mclose" data-scrim="1"><div class="sheet" role="dialog" aria-modal="true">';
@@ -427,7 +429,7 @@ function modalHtml(){
  if(md.type==='ticket'){
   const t=S.tickets.find(x=>x.id===md.id);
   const txt=ticketTxt(t);
-  h+='<div class="row between"><h2>Ticket digital</h2><span class="row" style="gap:6px"><button class="btn ghost sm" data-a="printt" data-t="'+t.id+'">Imprimir (opcional)</button><button class="btn ghost sm" data-a="mclose">Cerrar</button></span></div><div class="stack" style="margin-top:10px"><div class="card stack" style="gap:6px"><b>'+NOMU+' · #'+t.id+'</b><span class="xs muted">'+new Date(t.ts).toLocaleString('es-MX')+' · '+(t.mesa?mLabel(t.mesa)+(t.nombre?' · '+esc(t.nombre):''):t.canal==='llevar'?'Para llevar':'Entrega')+'</span>'+t.lines.map(l=>'<div class="row between small"><span>'+l.qty+' × '+lineHtml(l)+'</span><span class="num">'+m(lineTot(l))+'</span></div>').join('')+(t.disc?'<div class="row between small"><span>Descuento por puntos</span><span class="num">−'+m(t.disc)+'</span></div>':'')+(t.tip?'<div class="row between small"><span>Propina</span><span class="num">'+mc(t.tip)+'</span></div>':'')+(t.envio?'<div class="row between small"><span>Envío</span><span class="num">'+m(t.envio)+'</span></div>':'')+'<div class="row between b"><span>Total · '+esc(t.method)+'</span><span class="num">'+mc(t.total)+'</span></div>'+(t.loy?'<hr><div class="small"><b>Tarjeta '+NOM+'</b><br>'+(t.loy.usado?'Usaste '+m(t.loy.usado)+' de saldo.<br>':'')+(t.loy.tarro?(t.loy.ganado?'Tu tarro se llenó un poco más: <b>'+(t.loy.saldo%(t.loy.meta||10)||t.loy.meta||10)+' de '+(t.loy.meta||10)+'</b> visitas.':t.loy.lleno?'Tu tarro está lleno: pide tu recompensa.':'Hoy ya habías sumado tu visita.'):t.loy.modelo==='cashback'?'Ganaste '+m2(t.loy.ganado)+' de saldo. Saldo ahora: <b>'+m2(t.loy.saldo)+'</b>':'Ganaste '+t.loy.ganado+' y llevas <b>'+t.loy.saldo+'</b>')+(t.loy.nuevo?'<br>Tu tarjeta ya está creada: guárdala en Google Wallet desde la pestaña Mis puntos.':'')+'</div>':'')+'</div><a class="btn pri" style="text-decoration:none;text-align:center" target="_blank" rel="noopener" href="https://wa.me/'+(t.cliente&&t.cliente.tel?'52'+esc(t.cliente.tel):'')+'?text='+encodeURIComponent(txt)+'">Enviar ticket por WhatsApp</a><button class="btn" disabled>Facturar (en integración)</button><div class="xs muted">Sin impresora: el cliente recibe este ticket en su WhatsApp, junto con el link para guardar su tarjeta y calificar.</div></div>';
+  h+='<div class="row between"><h2>Ticket digital</h2><span class="row" style="gap:6px"><button class="btn ghost sm" data-a="printt" data-t="'+t.id+'">Imprimir (opcional)</button><button class="btn ghost sm" data-a="mclose">Cerrar</button></span></div><div class="stack" style="margin-top:10px"><div class="card stack" style="gap:6px"><b>'+NOMU+' · #'+t.id+'</b><span class="xs muted">'+new Date(t.ts).toLocaleString('es-MX')+' · '+(t.mesa?mLabel(t.mesa)+(t.nombre?' · '+esc(t.nombre):''):t.canal==='llevar'?'Para llevar':'Entrega')+'</span>'+t.lines.map(l=>'<div class="row between small"><span>'+l.qty+' × '+lineHtml(l)+'</span><span class="num">'+m(lineTot(l))+'</span></div>').join('')+(t.promos||[]).map(x=>'<div class="row between small"><span>🎁 '+esc(x.t)+'</span><span class="num">−'+m(x.m)+'</span></div>').join('')+((t.disc-(t.promos||[]).reduce((a,x)=>a+x.m,0))>0?'<div class="row between small"><span>Descuento por puntos</span><span class="num">−'+m(t.disc-(t.promos||[]).reduce((a,x)=>a+x.m,0))+'</span></div>':'')+(t.tip?'<div class="row between small"><span>Propina</span><span class="num">'+mc(t.tip)+'</span></div>':'')+(t.envio?'<div class="row between small"><span>Envío</span><span class="num">'+m(t.envio)+'</span></div>':'')+'<div class="row between b"><span>Total · '+esc(t.method)+'</span><span class="num">'+mc(t.total)+'</span></div>'+(t.loy?'<hr><div class="small"><b>Tarjeta '+NOM+'</b><br>'+(t.loy.usado?'Usaste '+m(t.loy.usado)+' de saldo.<br>':'')+(t.loy.mes?'Llevas <b>'+t.loy.mes.v+'</b> '+(t.loy.mes.v===1?'visita':'visitas')+' este mes.':t.loy.tarro?(t.loy.ganado?'Tu tarro se llenó un poco más: <b>'+(t.loy.saldo%(t.loy.meta||10)||t.loy.meta||10)+' de '+(t.loy.meta||10)+'</b> visitas.':t.loy.lleno?'Tu tarro está lleno: pide tu recompensa.':'Hoy ya habías sumado tu visita.'):t.loy.modelo==='cashback'?'Ganaste '+m2(t.loy.ganado)+' de saldo. Saldo ahora: <b>'+m2(t.loy.saldo)+'</b>':'Ganaste '+t.loy.ganado+' y llevas <b>'+t.loy.saldo+'</b>')+(t.loy.nuevo?'<br>Tu tarjeta ya está creada: guárdala en Google Wallet desde la pestaña Mis puntos.':'')+'</div>':'')+'</div><a class="btn pri" style="text-decoration:none;text-align:center" target="_blank" rel="noopener" href="https://wa.me/'+(t.cliente&&t.cliente.tel?'52'+esc(t.cliente.tel):'')+'?text='+encodeURIComponent(txt)+'">Enviar ticket por WhatsApp</a><button class="btn" disabled>Facturar (en integración)</button><div class="xs muted">Sin impresora: el cliente recibe este ticket en su WhatsApp, junto con el link para guardar su tarjeta y calificar.</div></div>';
  }
  return h+'</div></div>'}
 // Precio de una opción; `gratisSi:[grupo,[valores]]` la deja en $0 cuando otra elección del producto la incluye.
@@ -514,7 +516,7 @@ const holds=()=>S.orders.filter(o=>o.hold&&!o.cancel&&!o.aprobar);
 function vCaja(){
  const c=S.caja;let h='<div class="stack" style="margin-top:12px"><div class="chips"><button class="chip" data-a="ctab" data-v="cobro" aria-pressed="'+(c.tab==='cobro')+'">Cobrar</button><button class="chip" data-a="ctab" data-v="corte" aria-pressed="'+(c.tab==='corte')+'">Corte de caja</button><button class="chip" data-a="ctab" data-v="lealtad" aria-pressed="'+(c.tab==='lealtad')+'">Lealtad</button></div>';
  if(c.tab==='corte')return h+corte()+'</div>';
- if(c.tab==='lealtad')return h+loyLauncher()+'</div>';
+ if(c.tab==='lealtad')return h+cajaLealtad()+'</div>';
  h+='<div class="grid2"><div class="stack"><span class="pill-title" style="margin:0">Cuentas abiertas</span>';
  const abiertas=MESAS.filter(x=>mesaOrders(x.k).length);
  if(!abiertas.length)h+='<div class="card small muted">No hay cuentas abiertas.</div>';
@@ -531,10 +533,10 @@ function cobro(){
  const c=S.caja;if(!c.sel||(c.sel.indexOf('m:')!==0&&c.sel.indexOf('o:')!==0&&c.sel.indexOf('n:')!==0))return'<div class="card small muted">Elige una cuenta para cobrar.</div>';
  const sn=c.sel.indexOf('n:')===0?selN(c.sel):null,k=sn?sn.k:c.sel.slice(2),os=cobroOrders(c.sel),isO=c.sel.indexOf('o:')===0,env=os.reduce((a,o)=>a+(o.envio||0),0);if(!os.length){c.sel=null;return'<div class="card small muted">Elige una cuenta para cobrar.</div>'}
  const sub=os.reduce((a,o)=>a+orderSub(o),0),tip=tipOf(c,sub);
- const lc=c.lc&&c.lc.found?c.lc:null;const saldo=lc?Math.floor(lc.cliente.puntos):0;const disc=(c.canje&&saldo>0&&lc.modelo==='cashback')?Math.min(saldo,sub):0;const tot=sub-disc+tip+env;
+ const lc=c.lc&&c.lc.found?c.lc:null;const saldo=lc?Math.floor(lc.cliente.puntos):0;const disc=(c.canje&&saldo>0&&lc.modelo==='cashback')?Math.min(saldo,sub):0;const pr=promosOf(c,os);const tot=Math.round((sub-disc-pr.tot+tip+env)*100)/100;
  let h='<div class="card stack"><h3>Cobrar '+(isO?'pedido #'+k+(os[0].canal==='llevar'?' · Para llevar':' · Domicilio'):mLabel(k)+(sn?' · '+(sn.n?esc(sn.n):'Sin nombre'):''))+'</h3>'+(isO&&os[0].addr?'<div class="small">Dirección: '+esc(os[0].addr)+'</div>':'');
  os.forEach(o=>o.lines.forEach(l=>{h+='<div class="row between small"><span>'+l.qty+' × '+lineHtml(l)+'</span><span class="num">'+m(lineTot(l))+'</span></div>'}));
- h+='<div class="sep"></div><div class="row between"><span>Subtotal</span><b class="num">'+m(sub)+'</b></div>'+(env?'<div class="row between"><span>Envío</span><b class="num">'+m(env)+'</b></div>':'');
+ h+='<div class="sep"></div><div class="row between"><span>Subtotal</span><b class="num">'+m(sub)+'</b></div>'+pr.it.map(x=>'<div class="row between small"><span>🎁 '+esc(x.t)+'</span><b class="num">−'+m(x.m)+'</b></div>').join('')+(pr.it.some(x=>x.k==='3x2')||c.sin3x2?'<button class="chip" data-a="sin3x2" aria-pressed="'+!!c.sin3x2+'">'+(c.sin3x2?'Volver a aplicar 3x2':'Quitar 3x2')+'</button>':'')+((c.premAp||[]).some(n=>!pr.it.some(x=>x.n===n))?'<div class="banner warn small">El premio necesita una cerveza sola de ese tipo en la cuenta (1/2 o Mega). Agrégala o quita el premio.</div>':'')+(env?'<div class="row between"><span>Envío</span><b class="num">'+m(env)+'</b></div>':'');
  h+='<div><div class="b small">Propina</div><div class="chips">'+[0,10,15,20].map(x=>'<button class="chip" data-a="tip" data-v="'+x+'" aria-pressed="'+(c.tip===x)+'">'+(x?x+'%':'Sin propina')+'</button>').join('')+'</div><label class="f">Propina en monto exacto (si el cliente ya la puso en la terminal)<input type="number" inputmode="decimal" data-in="tipx" value="'+esc(c.tipx)+'" placeholder="0"></label></div>';
  h+='<div><div class="b small">Método</div><div class="chips">'+['Efectivo','Tarjeta','Transferencia'].map(x=>'<button class="chip" data-a="method" data-v="'+x+'" aria-pressed="'+(c.method===x)+'">'+x+'</button>').join('')+'</div></div>';
  if(c.method==='Efectivo')h+='<label class="f">Recibido<input type="number" inputmode="decimal" data-in="recv" value="'+esc(c.recv)+'" placeholder="0"></label><div class="b" id="cambio">'+cambioTxt(tot)+'</div>';
@@ -546,6 +548,7 @@ function cobro(){
  if(c.tel.length===10){
   if(!L||L.loading)h+='<div class="small muted">Buscando tarjeta…</div>';
   else if(L.error)h+='<div class="banner warn">No se pudo consultar lealtad ('+esc(L.error)+'). Puedes cobrar sin puntos.</div>';
+  else if(L.found&&L.mes){h+=mesHtml(L,c,true)}
   else if(L.found&&L.tarro){const mt=L.meta||10,pt=Math.round(L.cliente.puntos),dia=x=>x?new Date(x).toLocaleDateString('en-CA',{timeZone:'America/Merida'}):'',hoy=dia(L.cliente.ultimaVisita)===dia(new Date().toISOString());h+='<div class="row between small"><span><b>'+esc(L.cliente.nombre)+'</b> · tarro '+(pt>=mt?mt:pt%mt)+' de '+mt+'</span>'+(pt>=mt?'<button class="chip" data-a="premio">Entregar recompensa</button>':'')+'</div>'+(pt>=mt?'<div class="banner warn">🍺 ¡Tarro lleno! Entrégale '+esc(L.premio||'su recompensa')+' y empieza otro.</div>':hoy?'<div class="xs muted">Hoy ya sumó su visita.</div>':'<div class="xs muted">Al cobrar se llena un poco su tarro (1 visita por día).</div>')}
   else if(L.found){h+='<div class="row between small"><span><b>'+esc(L.cliente.nombre)+'</b> · saldo '+fmtSaldo(L,L.cliente.puntos)+' '+(L.modelo==='cashback'?'':unidad(L))+'</span>'+(L.modelo==='cashback'&&saldo>0?'<button class="chip" data-a="canje" aria-pressed="'+c.canje+'">Usar '+m(Math.min(saldo,sub))+' de saldo</button>':'')+'</div>'}
   else h+='<div class="banner warn">Cliente nuevo. Pide su nombre y fecha de nacimiento para crear su tarjeta.</div><div class="grid2" style="gap:8px"><label class="f">Nombre<input type="text" data-in="cnom" value="'+esc(c.nom)+'"></label><label class="f">Fecha de nacimiento<input type="date" data-in="cnac" value="'+esc(c.nac)+'"></label></div>';
@@ -557,7 +560,42 @@ function cobro(){
  h+='<div class="row between"><span class="b">Total</span><b class="num" id="ctot" style="font-size:26px">'+mc(tot)+'</b></div>'+(!isO?waCuenta(os,mLabel(k),c.tel.length===10?c.tel:mesaTel(k)):'')+'<button class="btn pri" data-a="cobrar"'+(c.busy?' disabled':'')+'>'+(c.busy?'Cobrando…':'Cobrar y enviar ticket')+'</button><button class="btn" disabled>Facturar (en integración)</button></div>';
  return h}
 const tipOf=(c,sub)=>c.tipx!==''&&c.tipx!=null&&!isNaN(parseFloat(c.tipx))?Math.max(0,Math.round(parseFloat(c.tipx)*100)/100):Math.round(sub*c.tip/100);
-function cobroTot(){const c=S.caja,os=cobroOrders(c.sel);const env=os.reduce((a,o)=>a+(o.envio||0),0),sub=os.reduce((a,o)=>a+orderSub(o),0),tip=tipOf(c,sub);const lc=c.lc&&c.lc.found?c.lc:null;const saldo=lc?Math.floor(lc.cliente.puntos):0;const disc=(c.canje&&saldo>0&&lc.modelo==='cashback')?Math.min(saldo,sub):0;return Math.round((sub-disc+tip+env)*100)/100}
+/* promociones: 3x2 en cerveza de 1/2 sola (mar y mié, 2–5 pm) y premios por visitas del mes */
+const MX=ts=>{const o={};new Intl.DateTimeFormat('en-US',{timeZone:'America/Merida',weekday:'short',hour:'numeric',hourCycle:'h23'}).formatToParts(new Date(ts)).forEach(x=>o[x.type]=x.value);return{d:o.weekday,h:+o.hour}};
+const en3x2=ts=>{const x=MX(ts);return(x.d==='Tue'||x.d==='Wed')&&x.h>=14&&x.h<17};
+const esCerv=l=>{const p=PM(l.pid);return!!p&&p.cat==='Cervezas'&&l.pid!=='vpe'};
+const sola=l=>{const pr=(l.mods||[]).find(x=>x.g==='Preparado');return!pr||pr.l==='Sola'};
+const vBase=l=>{const p=PM(l.pid),v=p&&p.v.find(x=>x.l===l.v);return v?v.p:l.unit};
+function unidades(os,fn){const u=[];os.forEach(o=>o.lines.forEach(l=>{if(esCerv(l)&&sola(l)&&fn(o,l))for(let i=0;i<l.qty;i++)u.push(vBase(l))}));return u.sort((a,b)=>a-b)}
+function promosOf(c,os){
+ const it=[];if(!os||!os.length)return{it,tot:0,n3:0};
+ const n3=Math.floor(unidades(os,(o,l)=>l.v==='1/2'&&en3x2(o.created)).length/3);
+ if(n3>0&&!c.sin3x2)it.push({k:'3x2',t:'3x2 en cerveza de 1/2'+(n3>1?' ×'+n3:''),m:unidades(os,(o,l)=>l.v==='1/2'&&en3x2(o.created)).slice(0,n3).reduce((a,x)=>a+x,0)});
+ const L=c.lc&&c.lc.found?c.lc:null;
+ (c.premAp||[]).forEach(n=>{const d=L&&L.mes&&L.mes.premios.find(x=>x.n===n);if(!d)return;
+  const pool=unidades(os,(o,l)=>l.v===(d.tipo==='mega'?'Mega':'1/2'));
+  const rest=pool.slice(d.tipo==='media'&&!c.sin3x2?n3:0);
+  if(rest.length)it.push({k:'p'+n,n,t:'Premio visita '+n+': '+d.premio,m:rest[0]})});
+ return{it,tot:it.reduce((a,x)=>a+x.m,0),n3}}
+const mxDia=iso=>iso?new Date(iso).toLocaleDateString('en-CA',{timeZone:'America/Merida'}):'';
+function mesHtml(L,c,cobrando){
+ const M=L.mes,pj=cobrando?M.visitas+(M.hoy?0:1):M.visitas;
+ let h='<div class="row between small"><span><b>'+esc(L.cliente.nombre)+'</b> · visitas del mes: <b>'+M.visitas+'</b></span></div>'+(M.hoy?'<div class="xs muted">Hoy ya sumó su visita.</div>':'<div class="xs muted">'+(cobrando?'Con este cobro será su visita #'+pj+' del mes.':'Hoy todavía no suma su visita.')+'</div>');
+ M.premios.forEach(d=>{const av=pj>=d.n&&!d.entregado;
+  h+='<div class="row between small" style="gap:8px"><span>'+(d.entregado?'✅':av?'🎁':'⚪')+' Visita '+d.n+': '+esc(d.premio)+'</span>'+(d.entregado?'<span class="xs muted">entregado</span>':av?(cobrando?'<button class="chip" data-a="premap" data-n="'+d.n+'" aria-pressed="'+((c.premAp||[]).indexOf(d.n)>=0)+'">Aplicar</button>':(M.visitas>=d.n?'<button class="chip" data-a="ltpremio" data-n="'+d.n+'">Entregar</button>':'<span class="xs muted">con su próxima visita</span>')):'<span class="xs muted">faltan '+(d.n-pj)+'</span>')+'</div>'});
+ return h}
+function cajaLealtad(){
+ const c=S.caja;c.lt=c.lt||{tel:'',lc:null,nom:'',nac:''};const lt=c.lt,L=lt.lc;
+ let h='<div class="card stack"><h3>Visitas y premios del mes</h3><div class="small muted">Cada día que viene suma una visita. En la 4ª se gana una media de cortesía y en la 6ª su primera Mega. El mes empieza de nuevo el día 1.</div><label class="f">WhatsApp del cliente<input type="tel" data-in="ltel" value="'+esc(lt.tel)+'" placeholder="10 dígitos"></label>';
+ if(lt.tel.length===10){
+  if(!L||L.loading)h+='<div class="small muted">Buscando tarjeta…</div>';
+  else if(L.error)h+='<div class="banner warn">No se pudo consultar ('+esc(L.error)+').</div>';
+  else if(L.found&&L.mes){h+=mesHtml(L,c,false)+(L.mes.hoy?'':'<button class="btn pri" data-a="ltvisita">Cargar visita de hoy</button>')}
+  else h+='<div class="banner warn">Cliente nuevo. Pide su nombre y fecha de nacimiento para crear su tarjeta.</div><div class="grid2" style="gap:8px"><label class="f">Nombre<input type="text" data-in="ltnom" value="'+esc(lt.nom)+'"></label><label class="f">Fecha de nacimiento<input type="date" data-in="ltnac" value="'+esc(lt.nac)+'"></label></div><button class="btn pri" data-a="ltvisita">Crear tarjeta y cargar visita</button>';
+ }
+ h+='</div><details class="card"><summary class="small b">Más opciones de lealtad (buscar, clientes)</summary>'+loyLauncher()+'</details>';
+ return h}
+function cobroTot(){const c=S.caja,os=cobroOrders(c.sel);const env=os.reduce((a,o)=>a+(o.envio||0),0),sub=os.reduce((a,o)=>a+orderSub(o),0),tip=tipOf(c,sub);const lc=c.lc&&c.lc.found?c.lc:null;const saldo=lc?Math.floor(lc.cliente.puntos):0;const disc=(c.canje&&saldo>0&&lc.modelo==='cashback')?Math.min(saldo,sub):0;return Math.round((sub-disc-promosOf(c,os).tot+tip+env)*100)/100}
 const cambioTxt=tot=>{const r=parseFloat(S.caja.recv);if(!r)return'Cambio: escribe lo recibido';return r>=tot?'Cambio: '+m(r-tot):'Faltan '+m(tot-r)};
 function dayTickets(){const d=new Date();d.setHours(0,0,0,0);return S.tickets.filter(t=>t.ts>=d.getTime())}
 const movNet=()=>S.caja.movs.reduce((a,x)=>a+(x.tipo==='entrada'?x.monto:-x.monto),0);
@@ -859,6 +897,7 @@ function loadCajaCliente(tel){
  const c=S.caja;c.lc={loading:true};
  lget('telefono='+tel).then(j=>{if(c.tel===tel){c.lc=j;render()}}).catch(e=>{if(c.tel===tel){c.lc={error:e.message};render()}});
 }
+function ltLoad(tel){const lt=S.caja.lt;lt.lc={loading:true};render();lget('telefono='+tel).then(j=>{if(lt.tel===tel){lt.lc=j;render()}}).catch(e=>{if(lt.tel===tel){lt.lc={error:e.message};render()}})}
 function loadLista(){lget('lista=1').then(j=>{S.real=j;render()}).catch(()=>{S.real={error:true};render()})}
 
 
@@ -868,21 +907,22 @@ async function doCobro(){
  if(c.method==='Tarjeta'&&(!c.tipSet||String(c.folio||'').length<3)){toast(!c.tipSet?'Confirma la propina de la terminal (o elige Sin propina)':'Escribe el folio o los últimos 4 dígitos del recibo');return}
  const sub=os.reduce((a,o)=>a+orderSub(o),0),tip=tipOf(c,sub),tel=c.tel;
  const L=c.lc&&c.lc.found?c.lc:null;const saldo=L?Math.floor(L.cliente.puntos):0;
- const disc=(c.canje&&saldo>0&&L.modelo==='cashback')?Math.min(saldo,sub):0;
+ const disc=(c.canje&&saldo>0&&L.modelo==='cashback')?Math.min(saldo,sub):0;const pr=promosOf(c,os);
  let loy=null,nombre='';
  if(tel.length===10&&c.lc&&!c.lc.error&&!c.lc.loading){
   if(!c.lc.found&&(!c.nom.trim()||!c.nac)){toast('Cliente nuevo: escribe su nombre y fecha de nacimiento');return}
   c.busy=true;render();
   try{
    if(disc>0)await lpost({accion:'canje',telefono:tel,puntos:disc});
-   if(sub-disc>0){const r=await lpost({accion:'venta',telefono:tel,monto:sub-disc,nombre:c.nom,fechaNacimiento:c.nac,googleDobles:!!c.gdob});loy={ganado:r.puntosGanados,saldo:r.cliente.puntos,nuevo:r.esNuevo,modelo:r.modelo,usado:disc,google:!!c.gdob,tarro:!!r.tarro,meta:r.meta,lleno:!!r.lleno};nombre=r.cliente.nombre}
+   if(sub-disc>0){const r=await lpost({accion:'venta',telefono:tel,monto:sub-disc,nombre:c.nom,fechaNacimiento:c.nac,googleDobles:!!c.gdob});loy={mes:r.mes?{v:r.mes.visitas}:null,ganado:r.puntosGanados,saldo:r.cliente.puntos,nuevo:r.esNuevo,modelo:r.modelo,usado:disc,google:!!c.gdob,tarro:!!r.tarro&&!r.mes,meta:r.meta,lleno:!!r.lleno};nombre=r.cliente.nombre}
+   for(const x of pr.it)if(x.n)await lpost({accion:'premio_mes',telefono:tel,n:x.n}).catch(er=>toast('Premio: '+er.message))
   }catch(e){toast('Lealtad: '+e.message+'. Se cobró sin puntos.')}
   c.busy=false;
  }
  const cl={name:nombre||(L?L.cliente.nombre:''),tel};
- const o2={method:c.method,tip,disc,cliente:cl,mesa:k,canal:'mesa'};if(c.method==='Tarjeta')o2.folio=String(c.folio).slice(0,12);if(sn)o2.nombre=sn.n;if(c.sel.indexOf('o:')===0){o2.mesa=null;o2.canal=os[0].canal;o2.envio=os[0].envio||0}
+ const o2={method:c.method,tip,disc:disc+pr.tot,promos:pr.it.map(x=>({t:x.t,m:x.m})),cliente:cl,mesa:k,canal:'mesa'};if(c.method==='Tarjeta')o2.folio=String(c.folio).slice(0,12);if(sn)o2.nombre=sn.n;if(c.sel.indexOf('o:')===0){o2.mesa=null;o2.canal=os[0].canal;o2.envio=os[0].envio||0}
  const t=closeTicket(os,o2);t.loy=loy;
- c.sel=null;c.tel='';c.canje=false;c.tip=0;c.tipx='';c.folio='';c.tipSet=false;c.recv='';c.split=1;c.lc=null;c.nom='';c.nac='';c.gdob=false;
+ c.sel=null;c.tel='';c.canje=false;c.premAp=[];c.sin3x2=false;c.tip=0;c.tipx='';c.folio='';c.tipSet=false;c.recv='';c.split=1;c.lc=null;c.nom='';c.nac='';c.gdob=false;
  S.modal={type:'ticket',id:t.id};S.real=null;render();
 }
 
@@ -1287,8 +1327,9 @@ function setupInput(el){
  else if(k==='addr')S.cli.addr=v;else if(k==='ocnota'){S.modal.nota=v}else if(k==='mnomin'){S.mw.nin=v.slice(0,20)}else if(k==='mtel'){S.mw.tel=v.replace(/\D/g,'').slice(0,10);if(S.mw.tel)S.mw.guest=false}else if(k==='mnote'){S.modal.note=v}
  else if(k==='rtext')S.modal.text=v;
  else if(k==='folio'){S.caja.folio=v.replace(/\D/g,'').slice(0,12)}else if(k==='tipx'){S.caja.tipx=v;S.caja.tipSet=v!=='';const e=$('#ctot');if(e)e.textContent=mc(cobroTot());const e2=$('#cambio');if(e2)e2.textContent=cambioTxt(cobroTot())}
- else if(k==='recv'){S.caja.recv=v;const e=$('#cambio');if(e){const os=cobroOrders(S.caja.sel);const sub=os.reduce((a,o)=>a+orderSub(o),0);const L=S.caja.lc&&S.caja.lc.found?S.caja.lc:null;const sd=L?Math.floor(L.cliente.puntos):0;const disc=(S.caja.canje&&sd>0&&L.modelo==='cashback')?Math.min(sd,sub):0;e.textContent=cambioTxt(sub-disc+tipOf(S.caja,sub)+os.reduce((a,o)=>a+(o.envio||0),0))}}
- else if(k==='ctel'){const t=v.replace(/\D/g,'').slice(0,10);S.caja.canje=false;if(t!==S.caja.tel){S.caja.tel=t;S.caja.lc=null;if(t.length===10)loadCajaCliente(t)}}
+ else if(k==='recv'){S.caja.recv=v;const e=$('#cambio');if(e){const os=cobroOrders(S.caja.sel);const sub=os.reduce((a,o)=>a+orderSub(o),0);const L=S.caja.lc&&S.caja.lc.found?S.caja.lc:null;const sd=L?Math.floor(L.cliente.puntos):0;const disc=(S.caja.canje&&sd>0&&L.modelo==='cashback')?Math.min(sd,sub):0;e.textContent=cambioTxt(sub-disc-promosOf(S.caja,os).tot+tipOf(S.caja,sub)+os.reduce((a,o)=>a+(o.envio||0),0))}}
+ else if(k==='ltel'){const lt=S.caja.lt=S.caja.lt||{tel:'',lc:null,nom:'',nac:''};const t=v.replace(/\D/g,'').slice(0,10);if(t!==lt.tel){lt.tel=t;lt.lc=null;if(t.length===10)ltLoad(t);else render()}}else if(k==='ltnom')S.caja.lt.nom=v;else if(k==='ltnac')S.caja.lt.nac=v
+ else if(k==='ctel'){const t=v.replace(/\D/g,'').slice(0,10);S.caja.canje=false;S.caja.premAp=[];if(t!==S.caja.tel){S.caja.tel=t;S.caja.lc=null;if(t.length===10)loadCajaCliente(t)}}
  else if(k==='pe_uq')S.modal.f.use[+el.getAttribute('data-i')].q=v;else if(k==='qk'){MCFG.quick=MCFG.quick||{};MCFG.quick[el.getAttribute('data-c')]=v}else if(k==='f_con')S.fin.con=v;else if(k==='f_monto')S.fin.monto=v;else if(k==='lcb')S.lcb=v;else if(k==='in_name')S.invNew.name=v;else if(k==='in_stock')S.invNew.stock=v;else if(k==='in_min')S.invNew.min=v;else if(k==='in_cost')S.invNew.cost=v;else if(k==='pe_name')S.modal.f.name=v;else if(k==='pe_desc')S.modal.f.desc=v;else if(k==='pe_label')S.modal.f.label=v;else if(k==='pe_cost')S.modal.f.cost=v;else if(k==='pe_p')S.modal.f.price[+el.getAttribute('data-i')]=v;else if(k==='ptxt')S.modal.txt=v;else if(k==='icost'){const i=ins(el.getAttribute('data-i'));if(i)i.cost=Math.max(0,Number(v)||0)}
  else if(k==='mm')S.caja.mm=v;else if(k==='mo')S.caja.mo=v;else if(k==='pin')S.modal.pin=v;else if(k==='cnom')S.caja.nom=v;else if(k==='cnac')S.caja.nac=v
  else if(k==='lnom')S.loy.nom=v;else if(k==='lnac')S.loy.nac=v
@@ -1340,6 +1381,10 @@ root.addEventListener('click',e=>{
   case'ctaCuenta':S.cuenta[c.mesa]=true;toast('Avisamos al mesero que pediste la cuenta');break;
   /* modal */
   case'bell':NREAD=Date.now();lsSet(LK+'ntr',String(NREAD));S.modal={type:'bell'};break;
+  case'premap':{const n=+g('n'),a=S.caja.premAp=S.caja.premAp||[],i=a.indexOf(n);if(i>=0)a.splice(i,1);else a.push(n);break}
+  case'sin3x2':S.caja.sin3x2=!S.caja.sin3x2;break;
+  case'ltvisita':{const lt=S.caja.lt;if(!lt||lt.tel.length!==10)return;if(!(lt.lc&&lt.lc.found)&&(!lt.nom.trim()||!lt.nac)){toast('Cliente nuevo: escribe su nombre y fecha de nacimiento');return}lpost({accion:'visita',telefono:lt.tel,nombre:lt.nom,fechaNacimiento:lt.nac}).then(r=>{toast(r.yaHoy?'Hoy ya tenía su visita':'Visita cargada: lleva '+(r.mes?r.mes.visitas:'')+' este mes');ltLoad(lt.tel)}).catch(er=>toast(er.message));return}
+  case'ltpremio':{const lt=S.caja.lt;lpost({accion:'premio_mes',telefono:lt.tel,n:+g('n')}).then(()=>{toast('Premio entregado');ltLoad(lt.tel)}).catch(er=>toast(er.message));return}
   case'premio':{const c=S.caja,L=c.lc;if(!(L&&L.found&&L.tarro))return;lpost({accion:'canje',telefono:c.tel,puntos:L.meta||10}).then(()=>{toast('Recompensa entregada. Su tarro empieza de nuevo');loadCajaCliente(c.tel)}).catch(er=>toast(er.message));return}
   case'mclose':S.modal=null;break;
   case'mv':{S.modal.vi=+g('i');break}
@@ -1449,7 +1494,7 @@ root.addEventListener('click',e=>{
   case'cdk':S.caja.doff=Math.max(0,(S.caja.doff||0)+Number(g('d')));break;
   case'cwk':S.caja.woff=Math.max(0,(S.caja.woff||0)+Number(g('d')));break;
   case'gdob':S.caja.gdob=!S.caja.gdob;break;
-  case'csel':{S.caja.gdob=false;S.caja.sel=g('k');S.caja.recv='';S.caja.canje=false;S.caja.split=1;const oc=(CONTRA||S.caja.sel.indexOf('n:')===0?cobroOrders(S.caja.sel):mesaOrders(S.caja.sel)).find(o=>o.cliente&&String(o.cliente.tel||'').length===10);if(oc){S.caja.tel=oc.cliente.tel;S.caja.lc=null;loadCajaCliente(oc.cliente.tel)}break}
+  case'csel':{S.caja.premAp=[];S.caja.sin3x2=false;S.caja.gdob=false;S.caja.sel=g('k');S.caja.recv='';S.caja.canje=false;S.caja.split=1;const oc=(CONTRA||S.caja.sel.indexOf('n:')===0?cobroOrders(S.caja.sel):mesaOrders(S.caja.sel)).find(o=>o.cliente&&String(o.cliente.tel||'').length===10);if(oc){S.caja.tel=oc.cliente.tel;S.caja.lc=null;loadCajaCliente(oc.cliente.tel)}break}
   case'tip':S.caja.tip=+g('v');S.caja.tipx='';S.caja.tipSet=true;break;
   case'method':S.caja.method=g('v');break;
   case'split':S.caja.split=+g('v');break;

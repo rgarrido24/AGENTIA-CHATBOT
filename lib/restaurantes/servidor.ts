@@ -47,6 +47,8 @@ export type ServidorConfig = {
   /** true = nunca arranca en modo demo (sin datos de ejemplo). */
   produccionPorDefecto: boolean;
   tenant: TenantSeed;
+  /** Premios por visitas dentro del mes calendario (una visita por día). Si existe, el tarro acumulado ya no limita las visitas. */
+  visitasMes?: { n: number; premio: string; tipo: 'media' | 'mega' }[];
   /** Ajustes públicos extra que cualquier cliente puede leer (además de los base). */
   ajustesPublicos?: string[];
   /** true = todo pedido de mesa hecho por el cliente espera al mesero; nunca llega directo a cocina. */
@@ -81,6 +83,10 @@ export const SERVIDOR: Record<string, ServidorConfig> = {
       rewardMeta: 10,
       giro: 'restaurante',
     },
+    visitasMes: [
+      { n: 4, premio: 'Una cerveza de 1/2 de cortesía', tipo: 'media' },
+      { n: 6, premio: 'Tu primera Mega gratis', tipo: 'mega' },
+    ],
     ajustesPublicos: ['estiloMenu', 'xTQueso', 'xTAguacate', 'xTCebolla', 'xPQueso', 'xHQueso', 'xHCarne'],
   },
   arwings: {
