@@ -94,7 +94,7 @@ export async function actualizarPaseWallet(
       balance: { string: balanceStr },
     },
   };
-  if (esSellos && tenant?.tarroHero && rec) {
+  if (esSellos && tenant?.tarroHero && rec && !tenant.visitasMes) {
     const meta = rec.parametro;
     const pos = balance > 0 && balance % meta === 0 ? meta : balance % meta;
     patch.heroImage = {

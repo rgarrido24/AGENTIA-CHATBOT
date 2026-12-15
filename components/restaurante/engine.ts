@@ -343,7 +343,7 @@ function loadMe(){
 async function addWallet(){
  const L=S.loy,tel=S.me.tel;L.wbusy=true;L.wmsg='';render();
  try{
-  const r=await fetch('/api/wallet/'+CFG.slug,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({telefono:tel,clienteId:tel,clienteNombre:(L.data&&L.data.found&&L.data.cliente?L.data.cliente.nombre:S.me.name)||'',puntosActuales:(L.data&&L.data.found&&L.data.cliente?Number(L.data.cliente.puntos||0):0)})});
+  const r=await fetch('/api/wallet/'+CFG.slug,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({telefono:tel,clienteId:tel,clienteNombre:(L.data&&L.data.found&&L.data.cliente?L.data.cliente.nombre:S.me.name)||'',puntosActuales:(L.data&&L.data.found&&L.data.cliente?Number(L.data.mes?L.data.mes.visitas:(L.data.cliente.puntos||0)):0)})});
   const j=await r.json().catch(()=>({}));
   if(!r.ok||!j.saveUrl)throw new Error(j.error||'Google Wallet aún no está activo');
   window.open(j.saveUrl,'_blank','noopener');L.wmsg='Se abrió Google Wallet para guardar tu tarjeta.';

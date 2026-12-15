@@ -53,6 +53,8 @@ export type TenantConfig = {
   rewardMeta?: number;
   /** URL base de las imágenes del tarro (visitas con animación): `<base><n>-<meta>.png`. */
   tarroHero?: string;
+  /** Premios por visitas del mes (el pase muestra visitas del mes en vez del tarro acumulado). */
+  visitasMes?: { n: number; premio: string }[];
   /** Recompensa al llenar el tarro. */
   premio?: string;
   /** Bono de bienvenida: sellos/puntos que recibe un cliente nuevo al registrarse. Cada negocio lo activa y elige la cantidad. */

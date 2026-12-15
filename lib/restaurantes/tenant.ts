@@ -38,6 +38,7 @@ export async function ensureTenant(cfg: ServidorConfig): Promise<TenantConfig | 
       recompensa: t.recompensa,
       rewardMeta: t.rewardMeta,
       ...(t.tarroHero ? { tarroHero: `${publicBase()}${t.tarroHero}`, premio: t.premio, visitasV1: 2 } : {}),
+      ...(cfg.visitasMes ? { visitasMes: cfg.visitasMes.map((x) => ({ n: x.n, premio: x.premio })) } : {}),
       giro: t.giro,
       createdAt: new Date(),
     };
@@ -67,6 +68,13 @@ export async function ensureTenant(cfg: ServidorConfig): Promise<TenantConfig | 
   if (doc && typeof doc.logoUrl === 'string' && /\/logo\.jpg$/.test(doc.logoUrl) && !/\/logo\.jpg$/.test(cfg.tenant.logo)) {
     await col.updateOne({ key }, { $set: { logoUrl: `${publicBase()}${cfg.tenant.logo}` } });
     invalidateLoyaltyTenantCache(key);
+  }
+
+  // Visitas del mes: mantiene en el tenant los premios que ve el pase de Google Wallet.
+  if (doc && cfg.visitasMes && JSON.stringify(doc.visitasMes ?? null) !== JSON.stringify(cfg.visitasMes.map((x) => ({ n: x.n, premio: x.premio })))) {
+    await col.updateOne({ key }, { $set: { visitasMes: cfg.visitasMes.map((x) => ({ n: x.n, premio: x.premio })) } });
+    invalidateLoyaltyTenantCache(key);
+    doc = await col.findOne({ key });
   }
 
   // Tarjeta por visitas con tarro (una sola vez): pasa de cashback a 10 visitas y activa las imágenes del tarro.

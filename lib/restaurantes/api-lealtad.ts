@@ -206,7 +206,8 @@ async function POST(req: NextRequest) {
         if (dobles) await (await colGoogle()).deleteOne({ _id: telefono }).catch(() => {});
         throw e;
       }
-      await syncWallet(cfg, r.cliente.id, r.cliente.puntos);
+      const mesV = await mesDe(r.cliente);
+      await syncWallet(cfg, r.cliente.id, mesV ? mesV.visitas : r.cliente.puntos);
       return NextResponse.json({ ...info(cfg), ok: true, ...r, mes: await mesDe(r.cliente) });
     }
 

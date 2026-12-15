@@ -33,6 +33,17 @@ export function buildLoyaltyObjectTextModules(
   const rec = tenantRecompensa(cfg);
   const meta = tenantRewardMeta(cfg);
   const esSellos = rec.modelo === 'sellos';
+  if (cfg.visitasMes?.length) {
+    const v = Math.max(0, Math.round(Number(puntos) || 0));
+    const sig = cfg.visitasMes.find((x) => v < x.n);
+    return [
+      { id: 'progreso', header: 'Tu progreso este mes', body: `${v} ${v === 1 ? 'visita' : 'visitas'} este mes. ` + (sig ? `Te faltan ${sig.n - v} para: ${sig.premio}.` : '¡Ya ganaste todos los premios de este mes!') },
+      { header: 'Cómo acumular', body: 'Cada día que nos visitas suma una visita del mes. ' + cfg.visitasMes.map((x) => `Visita ${x.n}: ${x.premio}.`).join(' ') + ' El conteo empieza de nuevo cada mes.' },
+      { header: 'Cómo usarlo', body: 'Muestra este código en la caja y da tu WhatsApp al pagar para que se sume tu visita.' },
+      ...(cfg.direccion ? [{ header: 'Dónde estamos', body: cfg.direccion }] : []),
+      ...(cfg.horario ? [{ header: 'Horario', body: cfg.horario }] : []),
+    ];
+  }
   return [
     // Cashback: el saldo ya es dinero a favor; el "te faltan X" solo aplica a sellos/puntos.
     ...(rec.modelo === 'cashback'
