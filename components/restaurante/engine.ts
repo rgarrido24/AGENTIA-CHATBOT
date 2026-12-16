@@ -103,6 +103,7 @@ function applyExtras(){
   q.mods=r})}
 
 /* ---------- extras por restaurante (todo se activa desde la config) ---------- */
+const MENSUAL=!!(CFG.textos&&CFG.textos.lealtadReglas);
 const INI=CFG.inicio||null,CONTRA=CFG.pago==='contraentrega',CON=CFG.contacto||null,ARM=CFG.armador||null;
 const NIV=CFG.niveles||['Suave','Suavecito','Medio','Picoso','Extra fuego'];
 const SI=MARCA.splash.img||{src:MARCA.mark,alt:MARCA.markAlt,w:MARCA.markW,h:MARCA.markH};
@@ -322,7 +323,7 @@ function cPuntos(){
   else
   h+='<div class="loy"><div class="row between"><b style="font-family:var(--display);font-size:22px">'+NOMU+'</b><span class="xs">Tarjeta de lealtad</span></div><div><div class="big num">'+fmtSaldo(d,cl.puntos)+'</div><div class="small">'+(modelo==='cashback'?'de saldo para tu próxima cuenta':unidad(d))+' · '+d.parametro+'% de cashback en cada visita</div></div><div class="xs">'+esc(cl.nombre)+' · '+cl.visitas+' visitas</div></div>';
  }else{
-  h+='<div class="loy"><div class="row between"><b style="font-family:var(--display);font-size:22px">'+NOMU+'</b><span class="xs">Tarjeta de lealtad</span></div><div><div class="big num">$0</div><div class="small">'+(d&&d.mensual?'Regístrate y suma visitas cada mes para ganar premios':d&&d.tarro?'Regístrate y llena tu tarro con cada visita':'Regístrate y gana '+(d&&d.parametro?d.parametro:5)+'% de saldo en cada cuenta')+'</div></div></div>';
+  h+='<div class="loy"><div class="row between"><b style="font-family:var(--display);font-size:22px">'+NOMU+'</b><span class="xs">Tarjeta de lealtad</span></div><div><div class="big num">'+(MENSUAL?'0':'$0')+'</div><div class="small">'+(MENSUAL||(d&&d.mensual)?(MENSUAL?'visitas este mes · regístrate y gana premios: visita 4 media de cortesía, visita 6 tu primera Mega gratis':'Regístrate y suma visitas cada mes para ganar premios'):d&&d.tarro?'Regístrate y llena tu tarro con cada visita':'Regístrate y gana '+(d&&d.parametro?d.parametro:5)+'% de saldo en cada cuenta')+'</div></div></div>';
  }
  h+='<div class="card stack"><label class="f">Tu WhatsApp<input type="tel" data-in="tel" value="'+esc(tel)+'" placeholder="10 dígitos"></label>';
  if(tel.length===10){
@@ -764,12 +765,13 @@ function nvHero(p){return'<div class="nv-hero" style="--c:'+CATCOL[p.cat]+'" dat
 /* lealtad real: saldo del cliente + lo que gana con este pedido + meta configurada por el dueño */
 function nvLoy(sub){
  const d=S.loy.data,found=!!(d&&d.found),saldo=found?Number(d.cliente.puntos||0):0;
- const pct=d&&d.parametro?Number(d.parametro):5,earn=(!d||d.modelo==='cashback')?Math.floor(sub*pct/100):0;
+ const pct=d&&d.parametro?Number(d.parametro):5,earn=(!MENSUAL&&(!d||d.modelo==='cashback'))?Math.floor(sub*pct/100):0;
  const meta=Number(S.settings.metaPuntos)||0,premio=String(S.settings.premioTxt||'tu recompensa');
  return{found,saldo,earn,meta,premio,frac:meta?Math.min(1,(saldo+earn)/meta):0,falta:meta?Math.max(0,meta-saldo-earn):0}}
 function nvLoyHtml(sub,compact){
  const L=nvLoy(sub);if(!sub)return'';
  let t,bar='';
+ if(MENSUAL){const d=S.loy.data,M=d&&d.found?d.mes:null,sig=M&&M.premios.find(x=>M.visitas<x.n);t=M?(M.visitas+(M.visitas===1?' visita':' visitas')+' este mes. '+(sig?'Te faltan <b>'+(sig.n-M.visitas)+'</b> para: '+esc(sig.premio):'¡Ya ganaste todos los premios de este mes!')):'Da tu WhatsApp al pagar y suma tu visita del mes. <b>Visita 4</b>: media de cortesía · <b>Visita 6</b>: Mega gratis. <a href="#" data-a="tab" data-v="puntos">Crear tarjeta</a>';return'<div class="nv-loy'+(compact?' compact':'')+'"><div class="nv-loy-t">'+t+'</div></div>'}
  if(S.loy.data&&S.loy.data.tarro){const d=S.loy.data,mt=d.meta||10,pt=d.found?Math.round(d.cliente.puntos):0;t=d.found?(pt>=mt?'¡Tu tarro está lleno! Pide '+(d.premio||'tu recompensa')+' en caja':'Llevas <b>'+(pt%mt)+' de '+mt+'</b> visitas en tu tarro'):'Crea tu tarjeta y llena tu tarro con cada visita. <a href="#" data-a="tab" data-v="puntos">Crear tarjeta</a>';return'<div class="nv-loy'+(compact?' compact':'')+'"><div class="nv-loy-t">'+t+'</div></div>'}
  if(!L.found)t=S.me.tel.length===10?'Con este pedido ganas <b>'+m(L.earn)+'</b> de saldo. <a href="#" data-a="tab" data-v="puntos">Crea tu tarjeta</a>':'Escribe tu WhatsApp y ganas <b>'+m(L.earn)+'</b> de saldo con este pedido.';
  else if(L.meta){t=L.falta>0?'Te faltan <b>'+m(L.falta)+'</b> para '+esc(L.premio):'¡Ya alcanzas '+esc(L.premio)+'! Pídelo en caja';bar='<div class="nv-bar"><i style="width:'+Math.round(L.frac*100)+'%"></i></div>'}
@@ -811,7 +813,7 @@ function nvWho(){
  if(tel.length===10){const L=S.loy.data;const sal=L&&L.found&&L.saldo!=null?' · saldo <b>'+m(L.saldo)+'</b>':'';if(!L&&!S.loy.loading)setTimeout(loadMe,50);return'<div class="nv-who ok">Hola'+(S.me.name?', <b>'+esc(S.me.name.split(' ')[0])+'</b>':'')+sal+' <a href="#" data-a="nvchg">Cambiar</a></div>'}
 
  return'';
- return'<div class="nv-who ask"><b>¿Ya viniste antes?</b><span>Pon tu WhatsApp para ver lo que has pedido y tu saldo. Es opcional.</span><div class="row" style="gap:8px"><input type="tel" inputmode="numeric" data-in="tel" value="" placeholder="10 dígitos"><button class="btn sm pri" data-a="nvid">Entrar</button></div><a href="#" data-a="nvguest">Seguir como invitado</a></div>'}
+ return'<div class="nv-who ask"><b>¿Ya viniste antes?</b><span>Pon tu WhatsApp para ver lo que has pedido y '+(MENSUAL?'tus visitas':'tu saldo')+'. Es opcional.</span><div class="row" style="gap:8px"><input type="tel" inputmode="numeric" data-in="tel" value="" placeholder="10 dígitos"><button class="btn sm pri" data-a="nvid">Entrar</button></div><a href="#" data-a="nvguest">Seguir como invitado</a></div>'}
 function nvSalsas(){
  const ss=salsasOn();if(!ss.length||!ARM)return'';
  return'<section class="nv-sec nv-salsas"><div class="nv-h"><h2>'+esc(ARM.titulo)+'</h2><span class="nv-live"><i></i>'+ss.length+' salsas</span></div><div class="strip nv-strip">'+ss.slice().sort((a,b)=>b.picor-a.picor).map(x=>'<button class="nv-sal" style="--pc:'+x.picor+'" data-a="salpick" data-s="'+x.id+'">'+flames(x.picor)+'<b>'+esc(x.nombre)+'</b><span class="xs">'+esc(NIV[x.picor-1]||'')+'</span></button>').join('')+'</div></section>'}
@@ -1151,7 +1153,7 @@ function dPedidosCfg(){
  +t('aprobar','El mesero aprueba cada pedido de mesa','El pedido no llega a cocina hasta que el mesero lo aprueba. Ideal para perder el miedo a los pedidos falsos.')
  +t('pedLlevar','Para llevar','Siempre pagando por adelantado; no llega a cocina hasta confirmar el pago.')
  +t('pedEntrega','Entrega cercana','Pagando por adelantado, con costo de entrega.')
- +'<div class="sep"></div><div class="b small">Meta de recompensa (barra de lealtad del carrito)</div><div class="xs muted">Cuánto saldo junta el cliente para su premio. Déjalo en 0 si todavía no defines el premio: la barra no se muestra.</div><div class="grid2" style="gap:8px"><label class="f">Meta en $ de saldo<input type="number" inputmode="numeric" data-in="cfg_metaPuntos" value="'+esc(s.metaPuntos||'')+'" placeholder="Ej. 100"></label><label class="f">Premio<input type="text" data-in="cfg_premioTxt" value="'+esc(s.premioTxt||'')+'" placeholder="Ej. '+esc(CFG.textos.premioEjemplo)+'"></label></div>'
+ +(MENSUAL?'':'<div class="sep"></div><div class="b small">Meta de recompensa (barra de lealtad del carrito)</div><div class="xs muted">Cuánto saldo junta el cliente para su premio. Déjalo en 0 si todavía no defines el premio: la barra no se muestra.</div><div class="grid2" style="gap:8px"><label class="f">Meta en $ de saldo<input type="number" inputmode="numeric" data-in="cfg_metaPuntos" value="'+esc(s.metaPuntos||'')+'" placeholder="Ej. 100"></label><label class="f">Premio<input type="text" data-in="cfg_premioTxt" value="'+esc(s.premioTxt||'')+'" placeholder="Ej. '+esc(CFG.textos.premioEjemplo)+'"></label></div>')
  +'<div class="sep"></div><div class="b small">Ubicación del local</div><div class="xs muted">'+(s.lat!=null?'Guardada. Los clientes deben estar a menos de '+s.radio+' m (el radio se cambia en Seguridad).':'Sin configurar: se valida solo con el QR de la mesa. Párate en el local y toca el botón.')+'</div><button class="btn sm" data-a="setloc">Usar mi ubicación actual como el local</button></div>'}
 function setLoc(){
  if(!navigator.geolocation){toast('Este equipo no permite ubicación');return}
@@ -1195,7 +1197,7 @@ function openPrint(title,bodyFn){
 }
 function printBanner(){
  const pct=(S.real&&S.real.parametro)||5;
- openPrint('Banner de tarjeta de lealtad',async()=>{const q=await QRCode.toDataURL(altaUrl(),{width:700,margin:1});return'<div class="b"><div class="top"><h1>'+NOMU+'</h1></div><h1 style="margin-top:18px;font-size:38px">Gana saldo en cada visita</h1><p style="font-size:20px">Escanea, regístrate y guarda tu tarjeta en Google Wallet.<br>Sin apps y sin plásticos. Ganas '+pct+'% de saldo en cada cuenta.</p><img class="q" src="'+q+'" alt="QR de registro"><p style="font-size:14px">'+esc(altaUrl())+'</p></div>'});
+ openPrint('Banner de tarjeta de lealtad',async()=>{const q=await QRCode.toDataURL(altaUrl(),{width:700,margin:1});return'<div class="b"><div class="top"><h1>'+NOMU+'</h1></div><h1 style="margin-top:18px;font-size:38px">'+(MENSUAL?'Suma visitas y gana premios':'Gana saldo en cada visita')+'</h1><p style="font-size:20px">Escanea, regístrate y guarda tu tarjeta en Google Wallet.<br>'+(MENSUAL?'Visita 4 del mes: media de cortesía. Visita 6: tu primera Mega gratis.':'Sin apps y sin plásticos. Ganas '+pct+'% de saldo en cada cuenta.')+'</p><img class="q" src="'+q+'" alt="QR de registro"><p style="font-size:14px">'+esc(altaUrl())+'</p></div>'});
 }
 function printMenuQr(){
  openPrint('QR del menú',async()=>{const q=await QRCode.toDataURL(menuUrl(),{width:700,margin:1});return'<div class="b"><div class="top"><h1>'+NOMU+'</h1></div><h1 style="margin-top:18px;font-size:38px">Mira el menú y recomienda tus favoritos</h1><img class="q" src="'+q+'" alt="QR del menú"><p style="font-size:14px">'+esc(menuUrl())+'</p></div>'});
