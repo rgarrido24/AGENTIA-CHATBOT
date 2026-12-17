@@ -431,7 +431,7 @@ function modalHtml(){
    +'<div class="chips">'+['Efectivo','Tarjeta','Transferencia'].map(x=>'<button class="chip" data-a="mnmet" data-v="'+x+'" aria-pressed="'+(f.met===x)+'">'+metL(x)+'</button>').join('')+'</div>'
    +'<label class="f">Cuenta (sin propina) $<input type="number" inputmode="decimal" data-in="mn_cta" value="'+esc(f.cta)+'"></label>'
    +'<label class="f">Propina $<input type="number" inputmode="decimal" data-in="mn_tip" value="'+esc(f.tip)+'"></label>'
-   +(f.met==='Tarjeta'?'<label class="f">Folio o últimos 4 dígitos<input type="text" data-in="mn_folio" value="'+esc(f.folio)+'" autocomplete="off"></label>':'')
+   +(f.met==='Tarjeta'?'<label class="f">Folio o últimos 4 dígitos (opcional si ya no lo tienen)<input type="text" data-in="mn_folio" value="'+esc(f.folio)+'" autocomplete="off"></label>':'')
    +'<label class="f">Hora aprox. (ej. 15:16)<input type="text" inputmode="numeric" data-in="mn_hora" value="'+esc(f.hora)+'" autocomplete="off"></label>'
    +'<div class="card"><div class="row between"><span>Total que entra a la caja</span><b class="num" id="mntot">'+mc(Math.round(((parseFloat(f.cta)||0)+(parseFloat(f.tip)||0))*100)/100)+'</b></div></div>'
    +'<button class="btn pri" data-a="mngo">Guardar cobro</button></div>';
@@ -1510,12 +1510,11 @@ root.addEventListener('click',e=>{
   case'mnmet':S.modal.f.met=g('v');break;
   case'mngo':{const f=S.modal.f,cta=Math.round(parseFloat(f.cta)*100)/100,tip=Math.round((parseFloat(f.tip)||0)*100)/100;
    if(!(cta>0)){toast('Escribe la cuenta');return}if(!(tip>=0)){toast('La propina no es válida');return}
-   if(f.met==='Tarjeta'&&String(f.folio||'').length<3){toast('Escribe el folio o los últimos 4 dígitos del recibo');return}
    const hm=/^(\d{1,2}):(\d{2})$/.exec(String(f.hora||'').trim());if(!hm||+hm[1]>23||+hm[2]>59){toast('Escribe la hora como 15:16');return}
    const dd=diaIni(S.caja.doff||0);dd.setHours(+hm[1],+hm[2],0,0);
    const who=String(f.who||'').trim(),mx=MESAS.find(x=>x.label.toLowerCase()===who.toLowerCase()||x.k===who);
    const id=S.tseq++,t={id,k:id+'-'+CID.slice(-6),ts:dd.getTime(),lines:[{uid:'man'+id,pid:'manual',manual:true,name:'Cobro capturado a mano',v:'',mods:[],unit:cta,qty:1,cost:0,status:'entregado'}],sub:cta,disc:0,tip,method:f.met,cliente:{},canal:mx?'mesa':'llevar',mesa:mx?mx.k:null,nombre:who||'Cobro capturado a mano',manual:true,orderIds:[]};
-   if(f.met==='Tarjeta')t.folio=String(f.folio).trim();
+   if(f.met==='Tarjeta')t.folio=String(f.folio||'').trim()||'sin folio';
    t.total=Math.round((cta+tip)*100)/100;S.tickets.push(t);S.modal=null;toast('Cobro guardado: '+mc(t.total));break}
   case'respnow':fetch(SAPI+'?admin=respaldar',{cache:'no-store',headers:hdr()}).then(r=>{toast(r.ok?'Respaldo hecho':'No se pudo respaldar');if(S.integ)S.integ.loaded=false;render()});return;
   case'respdl':{const dia=g('d');fetch(SAPI+'?admin=respaldo&dia='+encodeURIComponent(dia),{cache:'no-store',headers:hdr()}).then(r=>r.ok?r.blob():Promise.reject()).then(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='respaldo-'+CFG.slug+'-'+dia+'.json';document.body.appendChild(a);a.click();a.remove()}).catch(()=>toast('No se pudo descargar'));return}
