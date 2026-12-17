@@ -424,6 +424,18 @@ function modalHtml(){
   const rl=S.role,ls=NOTIF.filter(x=>!x.r||x.r.indexOf(rl)>=0||rl==='dueno').slice(0,25);
   h+='<div class="row between"><h2>Avisos</h2><button class="btn ghost sm" data-a="mclose">Cerrar</button></div><div class="stack" style="margin-top:10px">'+(ls.length?ls.map(x=>'<div class="card" style="padding:10px"><div class="row between"><b>'+x.i+' '+esc(x.t)+'</b><span class="xs muted">'+(function(){const m=Math.round((Date.now()-x.ts)/60000);return m<1?'ahora':m<60?'hace '+m+' min':'hace '+Math.round(m/60)+' h'})()+'</span></div><div class="small">'+esc(x.b)+'</div></div>').join(''):'<div class="small muted">Aún no hay avisos. Aquí verás los pedidos nuevos y lo que va saliendo.</div>')+'</div>';
  }
+ if(md.type==='manual'){
+  const f=md.f;
+  h+='<div class="row between"><h2>Capturar cobro a mano</h2><button class="btn ghost sm" data-a="mclose">Cancelar</button></div><div class="stack" style="margin-top:10px"><div class="small muted">Úsalo solo para un cobro que ya se hizo (efectivo, terminal o transferencia) y no quedó en el sistema. Si la cuenta se pagó mitad efectivo y mitad tarjeta, captura una por cada método.</div>'
+   +'<label class="f">Mesa o cuenta (ej. Mesa 7, Para llevar)<input type="text" data-in="mn_who" value="'+esc(f.who)+'" autocomplete="off"></label>'
+   +'<div class="chips">'+['Efectivo','Tarjeta','Transferencia'].map(x=>'<button class="chip" data-a="mnmet" data-v="'+x+'" aria-pressed="'+(f.met===x)+'">'+metL(x)+'</button>').join('')+'</div>'
+   +'<label class="f">Cuenta (sin propina) $<input type="number" inputmode="decimal" data-in="mn_cta" value="'+esc(f.cta)+'"></label>'
+   +'<label class="f">Propina $<input type="number" inputmode="decimal" data-in="mn_tip" value="'+esc(f.tip)+'"></label>'
+   +(f.met==='Tarjeta'?'<label class="f">Folio o últimos 4 dígitos<input type="text" data-in="mn_folio" value="'+esc(f.folio)+'" autocomplete="off"></label>':'')
+   +'<label class="f">Hora aprox. (ej. 15:16)<input type="text" inputmode="numeric" data-in="mn_hora" value="'+esc(f.hora)+'" autocomplete="off"></label>'
+   +'<div class="card"><div class="row between"><span>Total que entra a la caja</span><b class="num" id="mntot">'+mc(Math.round(((parseFloat(f.cta)||0)+(parseFloat(f.tip)||0))*100)/100)+'</b></div></div>'
+   +'<button class="btn pri" data-a="mngo">Guardar cobro</button></div>';
+ }
  if(md.type==='pin2'){
   h+='<div class="row between"><h2>Verificación en 2 pasos</h2><button class="btn ghost sm" data-a="mclose">Cancelar</button></div><div class="stack" style="margin-top:10px"><div class="small muted">Abre tu app de autenticación (Google Authenticator, Authy…) y escribe el código de 6 dígitos. Si perdiste el teléfono, usa uno de tus códigos de respaldo.</div><label class="f">Código<input type="text" inputmode="text" maxlength="12" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" data-in="code" value="'+esc(md.code||'')+'" placeholder="123456"></label><button class="btn pri" data-a="pin2ok">Verificar y entrar</button></div>';
  }
@@ -659,7 +671,7 @@ function propMesas(ts){
 function corteDia(){
  const c=S.caja,off=c.doff||0,d0=diaIni(off),ts=off?tkRango(d0.getTime(),d0.getTime()+86400000):dayTickets(),R=resumen(ts),by={};MET.forEach(k=>by[k]=(R.by[k]||{tot:0}).tot);
  const esp=Number(c.fondo||0)+by.Efectivo+movNet(),cont=parseFloat(c.contado);
- let h=(UNS>0?'<div class="card" style="border:2px solid #ff5a3c"><b>⚠ '+UNS+' cobro(s) sin guardar en el servidor</b><div class="small muted">Están guardados en este celular y se envían solos en cuanto haya conexión o vuelvas a entrar con tu contraseña. No cierres ni borres esta pantalla.</div></div>':'')+'<div class="card stack"><div class="row between"><button class="btn ghost sm" data-a="cdk" data-d="1">‹ Día anterior</button><b class="small">'+DIAS[d0.getDay()]+' '+d0.getDate()+'/'+(d0.getMonth()+1)+(off?'':' · hoy')+'</b><button class="btn ghost sm" data-a="cdk" data-d="-1"'+(off?'':' disabled')+'>Siguiente ›</button></div></div>'+tblMetodo(R,'Corte del día')+tipCard([Object.assign(R,{d:d0})],'Propinas del día')+propMesas(ts)+tkLista(ts);
+ let h=(UNS>0?'<div class="card" style="border:2px solid #ff5a3c"><b>⚠ '+UNS+' cobro(s) sin guardar en el servidor</b><div class="small muted">Están guardados en este celular y se envían solos en cuanto haya conexión o vuelvas a entrar con tu contraseña. No cierres ni borres esta pantalla.</div></div>':'')+'<div class="card stack"><div class="row between"><button class="btn ghost sm" data-a="cdk" data-d="1">‹ Día anterior</button><b class="small">'+DIAS[d0.getDay()]+' '+d0.getDate()+'/'+(d0.getMonth()+1)+(off?'':' · hoy')+'</b><button class="btn ghost sm" data-a="cdk" data-d="-1"'+(off?'':' disabled')+'>Siguiente ›</button></div></div>'+tblMetodo(R,'Corte del día')+tipCard([Object.assign(R,{d:d0})],'Propinas del día')+propMesas(ts)+tkLista(ts)+'<button class="btn ghost" data-a="mnopen">+ Capturar un cobro que no apareció</button>';
  if(off)return h;
  h+=abiertas();
  h+='<div class="grid2">';
@@ -671,7 +683,7 @@ const difTxt=(esp,cont)=>isNaN(cont)?'Escribe lo contado para ver la diferencia'
 /* ---------- dueño ---------- */
 function stats(){
  const ts=dayTickets();let rev=0,cost=0,tips=0;const prod={},hours={},canal={mesa:0,llevar:0,entrega:0};
- ts.forEach(t=>{const sub=t.sub-t.disc;rev+=sub;tips+=t.tip;canal[t.canal]=(canal[t.canal]||0)+sub;t.lines.forEach(l=>{const cs=l.cost!=null?l.cost:lineCost(l);cost+=cs;const x=prod[l.pid]||(prod[l.pid]={pid:l.pid,qty:0,rev:0,cost:0});x.qty+=l.qty;x.rev+=lineTot(l);x.cost+=cs});const hr=new Date(t.ts).getHours();hours[hr]=(hours[hr]||0)+sub});
+ ts.forEach(t=>{const sub=t.sub-t.disc;rev+=sub;tips+=t.tip;canal[t.canal]=(canal[t.canal]||0)+sub;t.lines.forEach(l=>{if(l.manual)return;const cs=l.cost!=null?l.cost:lineCost(l);cost+=cs;const x=prod[l.pid]||(prod[l.pid]={pid:l.pid,qty:0,rev:0,cost:0});x.qty+=l.qty;x.rev+=lineTot(l);x.cost+=cs});const hr=new Date(t.ts).getHours();hours[hr]=(hours[hr]||0)+sub});
  return{ts,rev,cost,tips,prod:Object.keys(prod).map(k=>prod[k]),hours,canal}}
 function vDueno(){
  const o=S.own;const tabs=[['resumen','Resumen'],['inventario','Inventario'],['menu','Menú y márgenes'],['finanzas','Finanzas'],['lealtad','Lealtad y QR'],['clientes','Clientes'],['ajustes','Ajustes'],['seguridad','Seguridad']].filter(t=>t[0]!=='salsas');
@@ -1333,6 +1345,7 @@ function payMesaOnline(){
 function advance(oid,st){const o=S.orders.find(x=>x.id===oid);const ls=o.lines.filter(l=>l.station===st&&l.status!=='entregado');ls.forEach(l=>{if(l.status==='nuevo'||l.status==='preparando')l.status='listo'})}
 function setupInput(el){
  const k=el.getAttribute('data-in'),v=el.value;
+ if(k.indexOf('mn_')===0&&S.modal&&S.modal.type==='manual'){S.modal.f[k.slice(3)]=v;if(k==='mn_cta'||k==='mn_tip'){const e=$('#mntot');if(e)e.textContent=mc(Math.round(((parseFloat(S.modal.f.cta)||0)+(parseFloat(S.modal.f.tip)||0))*100)/100)}return}
  if(k==='nvq'){NV.q=v;const el2=$('#nvList');if(el2)el2.innerHTML=nvList();return}
  else if(k==='sal_desc'){salSet(el.getAttribute('data-s'),'desc',v.slice(0,80))}else if(k==='sal_extra'){salSet(el.getAttribute('data-s'),'extra',Math.max(0,Math.min(100,Number(v)||0)))}
  else if(k.startsWith('xp_')){const e=EXT.find(x=>x.k===k.slice(3));if(e)S.settings[e.k]=Math.max(0,Math.min(500,Number(v)||0))}else if(k==='cfg_metaPuntos'){S.settings.metaPuntos=Math.max(0,Math.min(100000,Number(v)||0))}else if(k==='cfg_premioTxt'){S.settings.premioTxt=v.slice(0,60)}
@@ -1472,6 +1485,17 @@ root.addEventListener('click',e=>{
   case'qrmesas':printMesas();return;
   case'qrmenu':printMenuQr();return;
   case'pedel':{const id=S.modal.pid;MCFG.custom=MCFG.custom.filter(x=>x.id!==id);MCFG=JSON.parse(JSON.stringify(MCFG));applyMenu();S.modal=null;toast('Producto eliminado');break}
+  case'mnopen':{const d=new Date();S.modal={type:'manual',f:{who:'',met:'Efectivo',cta:'',tip:'',folio:'',hora:d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')}};break}
+  case'mnmet':S.modal.f.met=g('v');break;
+  case'mngo':{const f=S.modal.f,cta=Math.round(parseFloat(f.cta)*100)/100,tip=Math.round((parseFloat(f.tip)||0)*100)/100;
+   if(!(cta>0)){toast('Escribe la cuenta');return}if(!(tip>=0)){toast('La propina no es válida');return}
+   if(f.met==='Tarjeta'&&String(f.folio||'').length<3){toast('Escribe el folio o los últimos 4 dígitos del recibo');return}
+   const hm=/^(\d{1,2}):(\d{2})$/.exec(String(f.hora||'').trim());if(!hm||+hm[1]>23||+hm[2]>59){toast('Escribe la hora como 15:16');return}
+   const dd=diaIni(S.caja.doff||0);dd.setHours(+hm[1],+hm[2],0,0);
+   const who=String(f.who||'').trim(),mx=MESAS.find(x=>x.label.toLowerCase()===who.toLowerCase()||x.k===who);
+   const id=S.tseq++,t={id,k:id+'-'+CID.slice(-6),ts:dd.getTime(),lines:[{uid:'man'+id,pid:'manual',manual:true,name:'Cobro capturado a mano',v:'',mods:[],unit:cta,qty:1,cost:0,status:'entregado'}],sub:cta,disc:0,tip,method:f.met,cliente:{},canal:mx?'mesa':'llevar',mesa:mx?mx.k:null,nombre:who||'Cobro capturado a mano',manual:true,orderIds:[]};
+   if(f.met==='Tarjeta')t.folio=String(f.folio).trim();
+   t.total=Math.round((cta+tip)*100)/100;S.tickets.push(t);S.modal=null;toast('Cobro guardado: '+mc(t.total));break}
   case'prodask':S.modal={type:'prodask',txt:''};break;
   case'prodgo':{if((S.modal.txt||'').trim().toUpperCase()!=='EMPEZAR'){toast('Escribe EMPEZAR para confirmar');return}S.modal=null;resetServer('produccion');return}
   case'mtipo':S.caja.mt=g('v');break;
