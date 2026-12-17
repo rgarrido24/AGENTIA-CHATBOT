@@ -117,7 +117,10 @@ const dosSab=p=>!!(S.settings.dosSabores)&&!!p.salsas&&!!S.modal&&!!p.v[S.modal.
 const porAprobar=()=>S.orders.filter(o=>o.hold&&o.aprobar&&!o.cancel&&o.canal!=='mesa');
 const porCobrar=()=>S.orders.filter(o=>o.canal!=='mesa'&&!o.hold&&!o.cancel&&!o.closed);
 const selN=sel=>{const r=String(sel).slice(2),i=r.indexOf('|');return{k:i<0?r:r.slice(0,i),n:i<0?'':r.slice(i+1)}};
-function cobroOrders(sel){if(!sel)return[];if(sel.indexOf('m:')===0)return mesaOrders(sel.slice(2));if(sel.indexOf('n:')===0){const x=selN(sel);return mesaOrders(x.k).filter(o=>(o.nombre||'')===x.n)}const o=S.orders.find(x=>String(x.id)===sel.slice(2));return o&&!o.hold&&!o.cancel&&!o.closed?[o]:[]}
+const pkKey=(o,l,i)=>o.id+':'+(l.uid||i);
+function pickView(os){const ps=S.caja.psel||{},out=[];os.forEach(o=>{const ls=[];o.lines.forEach((l,i)=>{const q=Math.min(ps[pkKey(o,l,i)]||0,l.qty);if(q>0)ls.push(Object.assign({},l,{qty:q}))});if(ls.length)out.push(Object.assign({},o,{lines:ls}))});return out}
+function pickFull(os){const ps=S.caja.psel||{};return os.every(o=>o.lines.every((l,i)=>(ps[pkKey(o,l,i)]||0)>=l.qty))}
+function cobroOrders(sel,real){if(!sel)return[];if(sel.indexOf('m:')===0){const r=mesaOrders(sel.slice(2));return(!real&&S.caja.pick)?pickView(r):r}if(sel.indexOf('n:')===0){const x=selN(sel);return mesaOrders(x.k).filter(o=>(o.nombre||'')===x.n)}const o=S.orders.find(x=>String(x.id)===sel.slice(2));return o&&!o.hold&&!o.cancel&&!o.closed?[o]:[]}
 
 
 function lineFrom(p,vi,mods,qty,note){const v=p.v[vi];let unit=v.p;mods.forEach(x=>unit+=x.p);return{uid:uid(),pid:p.id,name:p.name,v:v.l,s:v.s,f:v.f,mods,unit,qty,note:note||'',station:p.station,status:'nuevo'}}
@@ -544,11 +547,17 @@ function vCaja(){
  return h}
 function cobro(){
  const c=S.caja;if(!c.sel||(c.sel.indexOf('m:')!==0&&c.sel.indexOf('o:')!==0&&c.sel.indexOf('n:')!==0))return'<div class="card small muted">Elige una cuenta para cobrar.</div>';
- const sn=c.sel.indexOf('n:')===0?selN(c.sel):null,k=sn?sn.k:c.sel.slice(2),os=cobroOrders(c.sel),isO=c.sel.indexOf('o:')===0,env=os.reduce((a,o)=>a+(o.envio||0),0);if(!os.length){c.sel=null;return'<div class="card small muted">Elige una cuenta para cobrar.</div>'}
+ const sn=c.sel.indexOf('n:')===0?selN(c.sel):null,k=sn?sn.k:c.sel.slice(2),os=cobroOrders(c.sel),osR=cobroOrders(c.sel,true),isO=c.sel.indexOf('o:')===0,env=os.reduce((a,o)=>a+(o.envio||0),0);if(!osR.length){c.sel=null;return'<div class="card small muted">Elige una cuenta para cobrar.</div>'}
  const sub=os.reduce((a,o)=>a+orderSub(o),0),tip=tipOf(c,sub);
  const lc=c.lc&&c.lc.found?c.lc:null;const saldo=lc?Math.floor(lc.cliente.puntos):0;const disc=(c.canje&&saldo>0&&lc.modelo==='cashback')?Math.min(saldo,sub):0;const pr=promosOf(c,os);const tot=Math.round((sub-disc-pr.tot+tip+env)*100)/100;
  let h='<div class="card stack"><h3>Cobrar '+(isO?'pedido #'+k+(os[0].canal==='llevar'?' · Para llevar':' · Domicilio'):mLabel(k)+(sn?' · '+(sn.n?esc(sn.n):'Sin nombre'):''))+'</h3>'+(isO&&os[0].addr?'<div class="small">Dirección: '+esc(os[0].addr)+'</div>':'');
- os.forEach(o=>o.lines.forEach(l=>{h+='<div class="row between small"><span>'+l.qty+' × '+lineHtml(l)+'</span><span class="num">'+m(lineTot(l))+'</span></div>'}));
+ if(!isO&&!sn&&osR.some(o=>o.lines.length)&&(osR.reduce((a,o)=>a+o.lines.length,0)>1||c.pick))h+='<button class="chip" data-a="pick" aria-pressed="'+!!c.pick+'">'+(c.pick?'Cobrar toda la cuenta':'✓ Separar platillos (cada quien paga lo suyo)')+'</button>';
+ if(c.pick&&!isO&&!sn){
+  h+='<div class="small muted">Marca lo que va a pagar esta persona. Lo demás se queda en la cuenta de la mesa.</div><label class="f">¿A nombre de? (opcional)<input type="text" data-in="pnom" value="'+esc(c.pnom||'')+'" maxlength="30"></label>';
+  osR.forEach(o=>o.lines.forEach((l,i)=>{const kk=pkKey(o,l,i),q=(c.psel||{})[kk]||0;h+='<div class="row between small" style="gap:6px"><span style="flex:1"><button class="chip" data-a="pk" data-k="'+esc(kk)+'" data-max="'+l.qty+'" aria-pressed="'+(q>0)+'">'+(q>0?'✓':'')+' '+(q>0&&l.qty>1?q+' de '+l.qty:l.qty)+' × '+lineHtml(l)+'</button></span>'+(l.qty>1&&q>0?'<span class="row" style="gap:4px"><button class="chip" data-a="pkq" data-k="'+esc(kk)+'" data-d="-1" data-max="'+l.qty+'">−</button><button class="chip" data-a="pkq" data-k="'+esc(kk)+'" data-d="1" data-max="'+l.qty+'">+</button></span>':'')+'<span class="num">'+m(l.unit*(q>0?q:l.qty))+'</span></div>'}));
+  const rest=osR.reduce((a,o)=>a+o.lines.reduce((b,l,i)=>b+l.unit*(l.qty-Math.min((c.psel||{})[pkKey(o,l,i)]||0,l.qty)),0),0);
+  h+='<div class="row between small muted"><span>Queda en la mesa</span><b class="num">'+m(rest)+'</b></div>'+(os.length?'':'<div class="xs" style="color:var(--danger,#ff8a7a)">Marca al menos un platillo.</div>');
+ }else os.forEach(o=>o.lines.forEach(l=>{h+='<div class="row between small"><span>'+l.qty+' × '+lineHtml(l)+'</span><span class="num">'+m(lineTot(l))+'</span></div>'}));
  h+='<div class="sep"></div><div class="row between"><span>Subtotal</span><b class="num">'+m(sub)+'</b></div>'+pr.it.map(x=>'<div class="row between small"><span>🎁 '+esc(x.t)+'</span><b class="num">−'+m(x.m)+'</b></div>').join('')+(pr.it.some(x=>x.k==='3x2')||c.sin3x2?'<button class="chip" data-a="sin3x2" aria-pressed="'+!!c.sin3x2+'">'+(c.sin3x2?'Volver a aplicar 3x2':'Quitar 3x2')+'</button>':'')+((c.premAp||[]).some(n=>!pr.it.some(x=>x.n===n))?'<div class="banner warn small">El premio necesita una cerveza sola de ese tipo en la cuenta (1/2 o Mega). Agrégala o quita el premio.</div>':'')+(env?'<div class="row between"><span>Envío</span><b class="num">'+m(env)+'</b></div>':'');
  h+='<div><div class="b small">Propina</div><div class="chips">'+[0,10,15,20].map(x=>'<button class="chip" data-a="tip" data-v="'+x+'" aria-pressed="'+(c.tip===x)+'">'+(x?x+'%':'Sin propina')+'</button>').join('')+'</div><label class="f">Propina en monto exacto (si el cliente ya la puso en la terminal)<input type="number" inputmode="decimal" data-in="tipx" value="'+esc(c.tipx)+'" placeholder="0"></label></div>';
  h+='<div><div class="b small">Método</div><div class="chips">'+['Efectivo','Tarjeta','Mixto','Transferencia'].map(x=>'<button class="chip" data-a="method" data-v="'+x+'" aria-pressed="'+(c.method===x)+'">'+x+'</button>').join('')+'</div></div>';
@@ -920,7 +929,9 @@ function loadLista(){lget('lista=1').then(j=>{S.real=j;render()}).catch(()=>{S.r
 
 async function doCobro(){
  const c=S.caja;if(c.busy||!c.sel)return;
- const sn=c.sel.indexOf('n:')===0?selN(c.sel):null,k=sn?sn.k:c.sel.slice(2),os=cobroOrders(c.sel);if(!os.length)return;
+ const sn=c.sel.indexOf('n:')===0?selN(c.sel):null,k=sn?sn.k:c.sel.slice(2),osR=cobroOrders(c.sel,true),pickOn=!!c.pick&&c.sel.indexOf('m:')===0,partial=pickOn&&!pickFull(osR),os=partial?cobroOrders(c.sel):osR;
+ if(pickOn&&!pickFull(osR)&&!os.length){toast('Marca los platillos que va a pagar esta persona');return}
+ if(!os.length)return;
  if(c.method==='Tarjeta'&&(!c.tipSet||String(c.folio||'').length<3)){toast(!c.tipSet?'Confirma la propina de la terminal (o elige Sin propina)':'Escribe el folio o los últimos 4 dígitos del recibo');return}
  const sub=os.reduce((a,o)=>a+orderSub(o),0),tip=tipOf(c,sub),tel=c.tel;
  const L=c.lc&&c.lc.found?c.lc:null;const saldo=L?Math.floor(L.cliente.puntos):0;
@@ -944,8 +955,12 @@ async function doCobro(){
  const cl={name:nombre||(L?L.cliente.nombre:''),tel};
  const o2={method:c.method,tip,disc:disc+pr.tot,promos:pr.it.map(x=>({t:x.t,m:x.m})),cliente:cl,mesa:k,canal:'mesa'};if(c.method==='Tarjeta'||c.method==='Mixto')o2.folio=String(c.folio).slice(0,12);if(sn)o2.nombre=sn.n;if(c.sel.indexOf('o:')===0){o2.mesa=null;o2.canal=os[0].canal;o2.envio=os[0].envio||0}
  const t=closeTicket(os,o2);t.loy=loy;
+ if(partial){osR.forEach(o=>{const ps=c.psel||{},nl=[];o.lines.forEach((l,i)=>{const q=Math.min(ps[pkKey(o,l,i)]||0,l.qty);if(q>=l.qty)return;nl.push(q>0?Object.assign({},l,{qty:l.qty-q}):l)});o.lines=nl;if(!nl.length)o.closed=true});if(!mesaOrders(k).length){delete S.cuenta[k];c.pick=false}}
+ if(c.pnom&&!t.nombre){t.nombre=String(c.pnom).trim().slice(0,30)}
+ c.psel={};c.pnom='';
  if(t.method==='Mixto'){const ef=Math.min(mxE,t.total),tj=Math.round((t.total-ef)*100)/100,tp=t.tip||0;let pT,pE;if((c.tipM||'Tarjeta')==='Tarjeta'){pT=Math.min(tp,tj);pE=Math.round((tp-pT)*100)/100}else{pE=Math.min(tp,ef);pT=Math.round((tp-pE)*100)/100}t.pagos=[{m:'Efectivo',t:ef,p:pE},{m:'Tarjeta',t:tj,p:pT}]}
  c.sel=null;c.tel='';c.canje=false;c.premAp=[];c.sin3x2=false;c.tip=0;c.tipx='';c.folio='';c.tipSet=false;c.recv='';c.mx='';c.tipM='Tarjeta';c.split=1;c.lc=null;c.nom='';c.nac='';c.gdob=false;
+ if(partial&&mesaOrders(k).length){c.sel='m:'+k;c.pick=true}
  S.modal={type:'ticket',id:t.id};S.real=null;render();
 }
 
@@ -1383,7 +1398,7 @@ function setupInput(el){
  else if(k.indexOf('pw_')===0){(S.pw||(S.pw={}))[k.slice(3)]=v.slice(0,64)}else if(k==='code'){S.modal.code=v}else if(k==='segcode'){if(S.seg.setup)S.seg.setup.code=v}else if(k==='segoffcode'){S.seg.offCode=v}
  else if(k==='addr')S.cli.addr=v;else if(k==='ocnota'){S.modal.nota=v}else if(k==='mnomin'){S.mw.nin=v.slice(0,20)}else if(k==='mtel'){S.mw.tel=v.replace(/\D/g,'').slice(0,10);if(S.mw.tel)S.mw.guest=false}else if(k==='mnote'){S.modal.note=v}
  else if(k==='rtext')S.modal.text=v;
- else if(k==='folio'){S.caja.folio=v.replace(/\D/g,'').slice(0,12)}else if(k==='mx'){S.caja.mx=v;const e=$('#mxtj');if(e)e.textContent=mxTxt(cobroTot())}else if(k==='tipx'){S.caja.tipx=v;S.caja.tipSet=v!=='';const e=$('#ctot');if(e)e.textContent=mc(cobroTot());const e3=$('#mxtj');if(e3)e3.textContent=mxTxt(cobroTot());const e2=$('#cambio');if(e2)e2.textContent=cambioTxt(cobroTot())}
+ else if(k==='folio'){S.caja.folio=v.replace(/\D/g,'').slice(0,12)}else if(k==='pnom'){S.caja.pnom=v}else if(k==='mx'){S.caja.mx=v;const e=$('#mxtj');if(e)e.textContent=mxTxt(cobroTot())}else if(k==='tipx'){S.caja.tipx=v;S.caja.tipSet=v!=='';const e=$('#ctot');if(e)e.textContent=mc(cobroTot());const e3=$('#mxtj');if(e3)e3.textContent=mxTxt(cobroTot());const e2=$('#cambio');if(e2)e2.textContent=cambioTxt(cobroTot())}
  else if(k==='recv'){S.caja.recv=v;const e=$('#cambio');if(e){const os=cobroOrders(S.caja.sel);const sub=os.reduce((a,o)=>a+orderSub(o),0);const L=S.caja.lc&&S.caja.lc.found?S.caja.lc:null;const sd=L?Math.floor(L.cliente.puntos):0;const disc=(S.caja.canje&&sd>0&&L.modelo==='cashback')?Math.min(sd,sub):0;e.textContent=cambioTxt(sub-disc-promosOf(S.caja,os).tot+tipOf(S.caja,sub)+os.reduce((a,o)=>a+(o.envio||0),0))}}
  else if(k==='ltel'){const lt=S.caja.lt=S.caja.lt||{tel:'',lc:null,nom:'',nac:''};const t=v.replace(/\D/g,'').slice(0,10);if(t!==lt.tel){lt.tel=t;lt.lc=null;if(t.length===10)ltLoad(t);else render()}}else if(k==='ltnom')S.caja.lt.nom=v;else if(k==='ltnac')S.caja.lt.nac=v
  else if(k==='ctel'){const t=v.replace(/\D/g,'').slice(0,10);S.caja.canje=false;S.caja.premAp=[];if(t!==S.caja.tel){S.caja.tel=t;S.caja.lc=null;if(t.length===10)loadCajaCliente(t)}}
@@ -1563,10 +1578,13 @@ root.addEventListener('click',e=>{
   case'cdk':S.caja.doff=Math.max(0,(S.caja.doff||0)+Number(g('d')));break;
   case'cwk':S.caja.woff=Math.max(0,(S.caja.woff||0)+Number(g('d')));break;
   case'gdob':S.caja.gdob=!S.caja.gdob;break;
-  case'csel':{S.caja.premAp=[];S.caja.sin3x2=false;S.caja.gdob=false;S.caja.sel=g('k');S.caja.recv='';S.caja.canje=false;S.caja.split=1;const oc=(CONTRA||S.caja.sel.indexOf('n:')===0?cobroOrders(S.caja.sel):mesaOrders(S.caja.sel)).find(o=>o.cliente&&String(o.cliente.tel||'').length===10);if(oc){S.caja.tel=oc.cliente.tel;S.caja.lc=null;loadCajaCliente(oc.cliente.tel)}break}
+  case'csel':{S.caja.pick=false;S.caja.psel={};S.caja.premAp=[];S.caja.sin3x2=false;S.caja.gdob=false;S.caja.sel=g('k');S.caja.recv='';S.caja.canje=false;S.caja.split=1;const oc=(CONTRA||S.caja.sel.indexOf('n:')===0?cobroOrders(S.caja.sel):mesaOrders(S.caja.sel)).find(o=>o.cliente&&String(o.cliente.tel||'').length===10);if(oc){S.caja.tel=oc.cliente.tel;S.caja.lc=null;loadCajaCliente(oc.cliente.tel)}break}
   case'tip':S.caja.tip=+g('v');S.caja.tipx='';S.caja.tipSet=true;break;
   case'method':S.caja.method=g('v');break;
   case'tipm':S.caja.tipM=g('v');break;
+  case'pick':S.caja.pick=!S.caja.pick;S.caja.psel={};break;
+  case'pk':{const ps=S.caja.psel=S.caja.psel||{},kk=g('k');if(ps[kk])delete ps[kk];else ps[kk]=+g('max');break}
+  case'pkq':{const ps=S.caja.psel=S.caja.psel||{},kk=g('k'),mx=+g('max'),q=Math.max(1,Math.min(mx,(ps[kk]||1)+(+g('d'))));ps[kk]=q;break}
   case'split':S.caja.split=+g('v');break;
   case'canje':S.caja.canje=!S.caja.canje;break;
   case'hpaid':{settleHold(S.orders.find(x=>x.id===+g('o')));toast('Pago confirmado, pedido enviado a cocina');break}
