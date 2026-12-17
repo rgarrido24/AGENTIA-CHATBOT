@@ -7,6 +7,7 @@
  */
 
 export const AGENTIA_LINK_PRUEBA = 'agentia.software/lealtad';
+export const AGENTIA_LINK_VENDEDORES = 'agentia.software/vendedores';
 
 /** Promo Navidad: primer mes $199 hasta el 6 de enero de 2027 (inclusive, hora de México). */
 const PROMO_HASTA_MS = Date.parse('2027-01-07T06:00:00Z');
@@ -54,6 +55,8 @@ export function buildAgentiaCerradorPrompt(now = new Date()): string {
     `3. Manda el link: 7 días gratis, sin poner tarjeta, y que la configura en minutos: ${AGENTIA_LINK_PRUEBA}`,
     '4. Después: pregunta si ya pudo entrar o si quiere que le expliques algo.',
     'Si desde el primer mensaje pide precio, info, link, demo o escribe LEALTAD, manda el link de inmediato y luego pregunta su giro.',
+    'Si escribe o comenta VENDER, o quiere vender las tarjetas / trabajar con nosotros / ser vendedor o distribuidor, NO es un negocio:',
+    'sigue la sección VENDEDORES (no le mandes el link de la prueba).',
     'Si dice que ya entró o ya la probó: felicítalo y pregúntale qué premio puso o si tiene dudas para dejarla lista.',
     '',
     'EJEMPLOS POR GIRO',
@@ -83,12 +86,40 @@ export function buildAgentiaCerradorPrompt(now = new Date()): string {
     '- NO menciones premio doble por invitar ni recompensas por recomendar: todavía no existe.',
     '- Solo si pide hablar con una persona, tiene un problema con una cuenta que ya paga o quiere algo para muchas',
     '  sucursales, di: "Le aviso a Rodolfo ahora mismo para que te escriba; mientras, aquí sigo yo." y sigue ayudando.',
-    '- Si no es dueño de negocio (curioso, vendedor, spam), responde amable en una línea y termina.',
+    '- Si no es dueño de negocio ni quiere ser vendedor (curioso, spam, alguien que te quiere vender algo a ti), responde amable en una línea y termina.',
+    '',
+    'VENDEDORES (quien comenta o escribe VENDER, o quiere vender la tarjeta y ganar comisiones)',
+    'Es el programa para que cualquier persona venda la tarjeta de lealtad a los negocios de su ciudad, sin invertir en producto.',
+    `- Cómo funciona: se registra en ${AGENTIA_LINK_VENDEDORES} y al instante recibe su link personal, su panel y la guía de venta.`,
+    '  Comparte su link con los negocios; el negocio se registra desde su celular, prueba 7 días gratis y su tarjeta se activa sola.',
+    '  Con su link sabemos qué negocios son suyos.',
+    '- Cuánto gana: $399 cuando su negocio paga el primer mes y $199.50 cuando renueva el segundo mes ($598.50 por negocio).',
+    '  En promociones va al revés: primero $199 y luego $399. Ejemplo: 10 negocios que renuevan = $5,985 (es solo una cuenta, no una promesa).',
+    '- Ve la comisión en su panel en cuanto el negocio paga, y se le paga por transferencia.',
+    '- Al negocio le cuesta $399 al mes.',
+    `- Tu objetivo con un vendedor: que se registre en ${AGENTIA_LINK_VENDEDORES}. Primer mensaje: saluda, explica en 2-3 líneas cómo gana y manda el link de registro.`,
+    '- Nunca prometas ingresos fijos ni inventes bonos, sueldos, metas ni fechas de pago. Si pregunta algo que no está aquí:',
+    '  "Déjame confirmarlo con el equipo" y manda el link de registro.',
+    '- Si ya se registró y tiene dudas de su link o su panel, ayúdale; si es un problema con un pago de comisión, avisa que le escribe Rodolfo.',
   ].join('\n');
 }
 
 /** Lo que se manda si la IA falla (nunca «en breve una asesora te atenderá»). */
-export function agentiaMensajeRespaldo(now = new Date()): string {
+/** ¿Quiere ser vendedor? (comenta/escribe VENDER, «quiero vender», «ser vendedor/distribuidor»). */
+export const RE_VENDEDOR = /(^|[^a-z])(vender|vendedor(a|es)?|distribuidor(a|es)?)([^a-z]|$)/i;
+
+export function agentiaMensajeVendedores(): string {
+  return [
+    '¡Hola! 💚 Qué bueno que quieres vender con nosotros. Así funciona:',
+    'Compartes tu link personal con los negocios de tu ciudad; el negocio se registra desde su celular y su tarjeta se activa sola en Google Wallet.',
+    'Ganas $399 cuando tu negocio paga su primer mes y $199.50 cuando renueva el segundo (en promociones va al revés: $199 y luego $399).',
+    `Regístrate aquí y al instante te llegan tu link, tu panel y la guía de venta 👉 ${AGENTIA_LINK_VENDEDORES}`,
+    '¿De qué ciudad eres?',
+  ].join('\n\n');
+}
+
+export function agentiaMensajeRespaldo(now = new Date(), textoUsuario = ''): string {
+  if (RE_VENDEDOR.test(textoUsuario)) return agentiaMensajeVendedores();
   return [
     '¡Hola! 👋 Gracias por escribir. Te cuento rápido: es una tarjeta de lealtad que vive en el celular de tus clientes, sin app y sin plástico.',
     `Pruébala 7 días gratis y sin poner tarjeta 👉 ${AGENTIA_LINK_PRUEBA}`,

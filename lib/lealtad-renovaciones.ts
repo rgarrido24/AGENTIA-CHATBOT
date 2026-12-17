@@ -6,6 +6,7 @@ import { notifyOwner } from '@/lib/loyalty-security';
 import { calcularTotal, type Periodo } from '@/lib/lealtad-pricing';
 import { diasRestantes, extenderVigencia, GRACIA_DIAS_PAGO, vigenciaVencida } from '@/lib/lealtad-suscripcion';
 import { publicBase, SOLICITUDES } from '@/lib/lealtad-provision';
+import { registrarComision } from '@/lib/lealtad-vendedores';
 
 function wa(raw: unknown): string {
   const d = String(raw ?? '').replace(/\D/g, '');
@@ -60,6 +61,7 @@ export async function aplicarRenovacion(ref: string): Promise<{ ok: boolean; err
     );
     invalidateLoyaltyTenantCache(String(sol.tenantKey));
     await col.updateOne({ ref }, { $set: { estado: 'activada', activadaAt: new Date() } });
+    await registrarComision(sol, String(sol.tenantKey));
 
     await avisarCliente(
       t,

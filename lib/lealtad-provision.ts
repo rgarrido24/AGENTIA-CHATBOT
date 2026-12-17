@@ -11,6 +11,7 @@ import { asegurarClaseWallet } from '@/lib/wallet-class-admin';
 import { hashPassword, randomPassword } from '@/lib/loyalty-session';
 import { notifyOwner } from '@/lib/loyalty-security';
 import { TRIAL_DIAS } from '@/lib/lealtad-suscripcion';
+import { registrarComision } from '@/lib/lealtad-vendedores';
 
 export const SOLICITUDES = 'lealtad_solicitudes';
 const RESERVADOS = new Set([
@@ -100,6 +101,7 @@ export async function activarSolicitud(ref: string): Promise<{ ok: boolean; key?
       panelActivo: true,
       origen: 'self-serve',
       solicitudRef: ref,
+      vendedor: sol.vendedor || undefined,
       collection: `${key}_clientes`,
       classSuffix: `${key}_lealtad`,
       objectPrefix: key.replace(/_/g, '-'),
@@ -167,11 +169,14 @@ export async function activarSolicitud(ref: string): Promise<{ ok: boolean; key?
       },
     );
 
+    if (!sol.trial) await registrarComision(sol, key);
+
     await notifyOwner(
       `${sol.trial ? '🧪 Nueva PRUEBA de 7 días' : '✅ Nuevo cliente Agentia Lealtad'}: ${nombre}\nGiro: ${sol.giro} · ${sol.sucursales} suc · ${sol.periodo} · $${sol.total}\n` +
         `Panel: ${panelUrl}\nWallet: ${wallet.ok ? 'clase lista' : '⚠️ ' + wallet.detalle}\n` +
         `Credenciales al cliente: ${enviado ? 'enviadas por WhatsApp' : '⚠️ NO se pudieron enviar (bridge caído) — se muestran en la página de gracias'}` +
-        (sol.logoUrl ? '' : '\nSin logo: pedirlo por WhatsApp.'),
+        (sol.logoUrl ? '' : '\nSin logo: pedirlo por WhatsApp.') +
+        (sol.vendedor ? `\nVendedor: ${sol.vendedor}` : ''),
     );
     return { ok: true, key };
   } catch (e) {

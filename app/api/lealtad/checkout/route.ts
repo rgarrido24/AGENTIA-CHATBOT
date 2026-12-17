@@ -7,6 +7,7 @@ import { crearPreferencia, mpToken } from '@/lib/mercadopago';
 import { publicBase, SOLICITUDES } from '@/lib/lealtad-provision';
 import { notifyOwner } from '@/lib/loyalty-security';
 import { conceptoSpei } from '@/lib/lealtad-pago';
+import { vendedorDeRequest } from '@/lib/lealtad-vendedores';
 
 export const dynamic = 'force-dynamic';
 
@@ -56,6 +57,7 @@ async function manejar(req: Request) {
 
   const logoUrl = /^https:\/\/res\.cloudinary\.com\//.test(String(b.logoUrl ?? '')) ? String(b.logoUrl) : '';
   const ref = randomBytes(12).toString('hex');
+  const vendedor = await vendedorDeRequest(req, b);
 
   const doc = {
     ref,
@@ -77,6 +79,7 @@ async function manejar(req: Request) {
     promo: promoTipo === 'anual',
     promoMes: promoTipo === 'mes',
     total: precio.total,
+    vendedor,
     ip,
     createdAt: new Date(),
   };

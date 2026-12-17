@@ -307,7 +307,7 @@ async function handleWhatsAppCloudApiPost(body: unknown): Promise<NextResponse> 
     typeof chatJson.reply === 'string' && chatJson.reply.trim()
       ? chatJson.reply
       : tenant.clientId === AGENTIA_PANEL_CLIENT_ID
-        ? agentiaMensajeRespaldo()
+        ? agentiaMensajeRespaldo(new Date(), parsed.text)
         : 'En este momento no puedo responderte. Intenta de nuevo en unos minutos.';
 
   let graphStatus = 0;

@@ -4,6 +4,7 @@ import { getMongoDb } from '@/lib/mongodb';
 import { activarSolicitud, SOLICITUDES } from '@/lib/lealtad-provision';
 import { notifyOwner } from '@/lib/loyalty-security';
 import { calcularTotal, type MetodoPago, type Periodo } from '@/lib/lealtad-pricing';
+import { vendedorDeRequest } from '@/lib/lealtad-vendedores';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -45,6 +46,7 @@ async function manejar(req: Request) {
     modelo === 'sellos' ? ([8, 10, 12].includes(n) ? n : 10) : modelo === 'cashback' ? Math.min(10, Math.max(3, Math.round(n) || 5)) : 1;
   const logoUrl = /^https:\/\/res\.cloudinary\.com\//.test(String(b.logoUrl ?? '')) ? String(b.logoUrl) : '';
   const ref = randomBytes(12).toString('hex');
+  const vendedor = await vendedorDeRequest(req, b);
 
   await col.insertOne({
     ref,
@@ -65,6 +67,7 @@ async function manejar(req: Request) {
     periodo,
     pago,
     total: precio.total,
+    vendedor,
     ip,
     createdAt: new Date(),
   });

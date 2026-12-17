@@ -360,7 +360,7 @@ async function handleEvent(request: NextRequest, body: any): Promise<any> {
     }
 
     const FALLBACK_REPLY = isAgentiaSocialPageId(pageId)
-      ? agentiaMensajeRespaldo()
+      ? agentiaMensajeRespaldo(new Date(), incomingText)
       : '¡Hola! Gracias por escribirnos 🙌 En breve una asesora te responde con toda la información.';
     let replyText = '';
     const rule = matchSocialRule(cfg.socialRules, incomingText, isComment ? 'comment' : 'dm');
