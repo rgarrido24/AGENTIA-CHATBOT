@@ -131,6 +131,7 @@ export const TOSTICHELAS: RestauranteConfig = {
     logoHero: { src: '/tostichelas/logo-hero.webp', w: 900, h: 617, alt: 'Tostichelas · tostadas, mariscos y cervezas' },
   },
   textos: {
+    lealtadReglas: ['Visita 4 del mes: una cerveza de 1/2 de cortesía', 'Visita 6 del mes: tu primera Mega gratis', 'Cuenta una visita por día y el conteo empieza de nuevo el día 1', 'Martes y miércoles de 2 a 5 pm: 3x2 en cerveza de 1/2 sola (se aplica solo al cobrar)'],
     buscar: 'Busca tostadas, chelas, tacos…',
     consulta: 'Pídele a tu mesero',
     premioEjemplo: 'tu chela gratis',
@@ -148,10 +149,10 @@ export const TOSTICHELAS: RestauranteConfig = {
   aprobarSiempre: true,
   insRen: {cor:'Corona 1/2',vic:'Victoria 1/2',pac:'Pacífico 1/2',ult:'Ultra 1/2',xx:'XX Lager Mega',mod:'Modelo 1/2',leo:'León Mega'},
   imgForzada: ['coc','min','suc','sgr'],
-  ajustes: { estiloMenu: 'premium', pedMesa: true, aprobar: true, xTQueso: 8, xTAguacate: 8, xTCebolla: 5, xPQueso: 8, xHQueso: 10, xHCarne: 40 },
+  ajustes: { estiloMenu: 'premium', pedMesa: true, aprobar: true, xTQueso2: 5, xTAguacate: 8, xTCebolla: 5, xPQueso: 8, xHQueso: 10, xHCarne: 40 },
   // Extras que pidió el cliente. Vienen encendidos con sus precios; el dueño los apaga o cambia en Ajustes.
   extras: [
-    { k: 'xTQueso', g: 'Queso oaxaca extra', def: 8, cats: ['Tacos'], mult: 3, donde: 'Tacos' },
+    { k: 'xTQueso2', g: 'Queso oaxaca extra', def: 5, cats: ['Tacos'], mult: 2, donde: 'Tacos (por pieza $5; en orden de 3 pzas $10)' },
     { k: 'xTAguacate', g: 'Aguacate extra', def: 8, cats: ['Tacos'], mult: 3, donde: 'Tacos' },
     { k: 'xTCebolla', g: 'Cebolla extra', def: 5, cats: ['Tacos'], mult: 3, donde: 'Tacos' },
     { k: 'xPQueso', g: 'Queso gratinado extra', def: 8, cats: ['Snacks'], ids: ['pf'], donde: 'Papas a la francesa' },

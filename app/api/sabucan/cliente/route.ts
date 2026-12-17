@@ -11,8 +11,8 @@ export async function GET(req: NextRequest) {
   if (denied) return denied;
   try {
     const telefono = normalizeSabucanTelefono(req.nextUrl.searchParams.get('telefono') ?? '');
-    if (telefono.length < 10) {
-      return NextResponse.json({ error: 'Teléfono inválido (mínimo 10 dígitos)' }, { status: 400 });
+    if (telefono.length < 9) {
+      return NextResponse.json({ error: 'Teléfono inválido (mínimo 9 dígitos)' }, { status: 400 });
     }
     const cliente = await findSabucanByTelefono(telefono);
     return NextResponse.json({

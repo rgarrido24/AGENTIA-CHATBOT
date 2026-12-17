@@ -552,7 +552,19 @@ async function ingestPagedPages(map: Map<string, FbPageChoice>, firstUrl: string
  */
 export async function listUserPages(userToken: string): Promise<FbPageChoice[]> {
   const map = new Map<string, FbPageChoice>();
+  const haveUsable = () => [...map.values()].some((p) => p.id && p.access_token);
 
+  const accountsUrl =
+    `https://graph.facebook.com/${FB_GRAPH_VERSION}/me/accounts` +
+    `?fields=id,name,access_token,tasks` +
+    `&limit=100` +
+    `&access_token=${encodeURIComponent(userToken)}`;
+  await ingestPagedPages(map, accountsUrl, 'me/accounts');
+
+  // Ahorro de llamadas a Meta: con token de usuario cada llamada cuenta contra el limite
+  // de la app (200 x usuarios/hora). Si me/accounts ya trajo paginas con token, no hace falta
+  // el resto de rutas de rescate; solo se corren (y se loguean me y me/permissions) si vino vacio.
+  if (!haveUsable()) {
   await graphGetLogged(
     `https://graph.facebook.com/${FB_GRAPH_VERSION}/me` +
       `?fields=id,name` +
@@ -564,13 +576,6 @@ export async function listUserPages(userToken: string): Promise<FbPageChoice[]> 
       `?access_token=${encodeURIComponent(userToken)}`,
     'me/permissions',
   );
-
-  const accountsUrl =
-    `https://graph.facebook.com/${FB_GRAPH_VERSION}/me/accounts` +
-    `?fields=id,name,access_token,tasks` +
-    `&limit=100` +
-    `&access_token=${encodeURIComponent(userToken)}`;
-  await ingestPagedPages(map, accountsUrl, 'me/accounts');
 
   const nestedAccountsUrl =
     `https://graph.facebook.com/${FB_GRAPH_VERSION}/me` +
@@ -602,6 +607,7 @@ export async function listUserPages(userToken: string): Promise<FbPageChoice[]> 
     if (page.access_token) continue;
     const fetched = await fetchPageAsChoice(id, userToken);
     if (fetched) map.set(id, fetched);
+  }
   }
 
   const usable = [...map.values()].filter((p) => p.id && p.access_token);
@@ -912,22 +918,39 @@ export async function resolvePageAccessToken(pageId: string): Promise<string | n
   if (!pageId) return process.env.FB_PAGE_ACCESS_TOKEN?.trim() || null;
   try {
     const db = await getMongoDb();
-    const client = await db.collection<ResellerClient>('leads').findOne(
-      {
-        _collection_type: 'reseller_client',
-        $or: [
-          { 'fb_connection.page_id': pageId, 'fb_connection.status': 'connected' },
-          { 'fb_extra_pages.page_id': pageId },
-        ],
-      },
-      { projection: { 'fb_connection.page_access_token': 1, 'fb_connection.page_id': 1, fb_extra_pages: 1 } },
-    );
-    const extra = client?.fb_extra_pages?.find((p) => p.page_id === pageId);
-    const packed =
-      client?.fb_connection?.page_id === pageId ? client.fb_connection.page_access_token : extra?.page_access_token;
-    if (packed) {
+    // Una misma pagina puede estar guardada en varios paneles (p. ej. se movio de un cliente a otro).
+    // findOne tomaba el primero en orden natural, casi siempre el viejo con token muerto, y el lead no
+    // se podia leer. Ahora se prueban todos, del conexion mas reciente al mas viejo.
+    const clients = await db
+      .collection<ResellerClient>('leads')
+      .find(
+        {
+          _collection_type: 'reseller_client',
+          $or: [
+            { 'fb_connection.page_id': pageId, 'fb_connection.status': 'connected' },
+            { 'fb_extra_pages.page_id': pageId },
+          ],
+        },
+        { projection: { 'fb_connection.page_access_token': 1, 'fb_connection.page_id': 1, 'fb_connection.connected_at': 1, fb_extra_pages: 1 } },
+      )
+      .toArray();
+    const ts = (v: unknown) => {
+      const t = v ? new Date(v as string | number | Date).getTime() : 0;
+      return Number.isFinite(t) ? t : 0;
+    };
+    const candidates = clients
+      .map((client) => {
+        const extra = client?.fb_extra_pages?.find((p) => p.page_id === pageId);
+        const isMain = client?.fb_connection?.page_id === pageId;
+        const packed = isMain ? client.fb_connection?.page_access_token : extra?.page_access_token;
+        const at = isMain ? ts((client.fb_connection as { connected_at?: unknown })?.connected_at) : ts((extra as { connected_at?: unknown } | undefined)?.connected_at);
+        return { packed, at };
+      })
+      .filter((c) => c.packed)
+      .sort((x, y) => y.at - x.at);
+    for (const c of candidates) {
       try {
-        return decryptFbToken(packed);
+        return decryptFbToken(c.packed as string);
       } catch (err) {
         console.error('[fb-connect] no se pudo descifrar page token', (err as Error).message);
       }

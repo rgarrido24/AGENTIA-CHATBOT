@@ -95,6 +95,8 @@ export type RestauranteConfig = {
     ejemploUnidad?: string;
     /** Dónde se pegan los QR de mesa ("en cada mesa"). */
     mesasTxt?: string;
+    /** Si existe, la lealtad es por visitas del mes (sin cashback): textos de las reglas para el panel del dueño. */
+    lealtadReglas?: string[];
   };
   /** WhatsApp del restaurante (pedidos a domicilio) y redes. */
   contacto?: {

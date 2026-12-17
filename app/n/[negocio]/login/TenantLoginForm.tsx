@@ -85,7 +85,7 @@ function Form({ negocio }: { negocio: string }) {
             className="font-[family-name:var(--font-space)] text-[10px] font-medium uppercase tracking-[0.25em]"
             style={{ color: accent }}
           >
-            Demo
+            {tenant?.isDemo ? 'Demo' : 'Lealtad'}
           </p>
           <p className="truncate font-[family-name:var(--font-space)] text-lg font-bold text-white">
             {nombre}

@@ -36,7 +36,19 @@ type ConversationSummary = {
   etapa: string;
   notas: string;
   atendidoPor: string;
+  /** El bot o un asesor escribió lo último: el contacto nos debe respuesta. */
+  esperando?: boolean;
+  horasSinRespuesta?: number;
+  seguimientoEnviado?: boolean;
 };
+
+const ETAPAS_CERRADAS = ['cerrado', 'no_interesado', 'contratado', 'descartado'];
+const porSeguir = (c: { esperando?: boolean; etapa: string }) => Boolean(c.esperando) && !ETAPAS_CERRADAS.includes(c.etapa);
+function fmtHorasSin(h?: number): string {
+  if (!h || h < 1) return 'menos de 1 h';
+  if (h < 48) return `${Math.floor(h)} h`;
+  return `${Math.floor(h / 24)} días`;
+}
 
 type ConversationMessage = {
   role: 'user' | 'assistant' | 'agent';
@@ -108,6 +120,7 @@ export default function IzziConversacionesPage() {
   const [filterTipo, setFilterTipo] = useState<'all' | IzziConversationTipo>('all');
   const [filterEtapa, setFilterEtapa] = useState('all');
   const [filterAtendido, setFilterAtendido] = useState('all');
+  const [soloPorSeguir, setSoloPorSeguir] = useState(false);
   const [search, setSearch] = useState('');
   const [notesDraft, setNotesDraft] = useState('');
   const notesEditingRef = useRef(false);
@@ -274,6 +287,7 @@ export default function IzziConversacionesPage() {
     return list.filter((c) => {
       if (filterTipo !== 'all' && c.tipo !== filterTipo) return false;
       if (filterEtapa !== 'all' && c.etapa !== filterEtapa) return false;
+      if (soloPorSeguir && !porSeguir(c)) return false;
       if (filterAtendido === 'sin_asignar' && (c.atendidoPor || '').trim()) return false;
       if (
         filterAtendido !== 'all' &&
@@ -290,7 +304,7 @@ export default function IzziConversacionesPage() {
         (c.atendidoPor || '').toLowerCase().includes(q)
       );
     });
-  }, [list, filterTipo, filterEtapa, filterAtendido, search]);
+  }, [list, filterTipo, filterEtapa, filterAtendido, soloPorSeguir, search]);
 
   const etapaOptions = etapasForTipo(filterTipo === 'all' ? 'venta' : filterTipo);
   const brand = izziPanelBrand(tenantId);
@@ -667,6 +681,22 @@ export default function IzziConversacionesPage() {
                 </option>
               ))}
             </select>
+            <button
+              type="button"
+              onClick={() => setSoloPorSeguir((v) => !v)}
+              className="w-full rounded-lg border px-3 py-2 text-xs font-medium text-left transition"
+              style={{
+                borderColor: soloPorSeguir ? '#f97316' : brand.border,
+                background: soloPorSeguir ? 'rgba(249,115,22,0.15)' : 'transparent',
+                color: soloPorSeguir ? '#fed7aa' : '#a8a29e',
+              }}
+              aria-pressed={soloPorSeguir}
+            >
+              ⏰ Esperando respuesta · {list.filter(porSeguir).length}
+              <span className="block text-[10px] font-normal opacity-70">
+                El bot les vuelve a escribir solo a las 12 h, una vez.
+              </span>
+            </button>
           </div>
           {loadingList && list.length === 0 ? (
             <p className="p-4 text-sm text-stone-500">Cargando...</p>
@@ -715,7 +745,15 @@ export default function IzziConversacionesPage() {
                         ) : null}
                       </div>
                       <p className="text-sm text-stone-400 mt-1 line-clamp-2">{c.lastMessage || '—'}</p>
-                      <p className="text-[11px] text-stone-600 mt-1">{fmtWhen(c.lastMessageAt)}</p>
+                      <p className="text-[11px] text-stone-600 mt-1">
+                        {fmtWhen(c.lastMessageAt)}
+                        {porSeguir(c) ? (
+                          <span className="ml-2 text-orange-300">
+                            ⏰ {fmtHorasSin(c.horasSinRespuesta)} sin respuesta
+                            {c.seguimientoEnviado ? ' · seguimiento enviado' : ''}
+                          </span>
+                        ) : null}
+                      </p>
                     </button>
                   </li>
                 );

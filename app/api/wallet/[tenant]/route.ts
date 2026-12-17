@@ -68,7 +68,7 @@ export async function POST(req: Request, ctx: Ctx) {
       ...(cfg.waNumber
         ? [
             {
-              uri: `https://wa.me/${sabucanWaDigits(cfg.waNumber)}`,
+              uri: `https://wa.me/${sabucanWaDigits(cfg.waNumber, cfg.pais)}`,
               description: `WhatsApp ${cfg.nombre}`,
               id: 'whatsapp',
             },
@@ -110,6 +110,15 @@ export async function POST(req: Request, ctx: Ctx) {
       ...(links.length > 0 ? { linksModuleData: { uris: links } } : {}),
       // Sin heroImage a nivel objeto: el objeto pisa a la clase y los pases ya
       // emitidos se quedan con la imagen vieja. El hero se controla en la clase.
+      // Excepción: tarjetas por visitas del mes (tarro de 6), cuya imagen cambia con cada visita.
+      ...(cfg.visitasMes && cfg.tarroHero
+        ? {
+            heroImage: {
+              sourceUri: { uri: `${cfg.tarroHero}${Math.max(0, Math.min(6, Math.round(saldo)))}-6.png?v=1` },
+              contentDescription: { defaultValue: { language: 'es', value: 'Tu tarro de visitas del mes' } },
+            },
+          }
+        : {}),
     };
 
     const claims = {

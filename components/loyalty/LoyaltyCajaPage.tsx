@@ -16,7 +16,7 @@ import {
   formatPuntos,
   roundPuntos,
 } from '@/lib/wallet-sabucan-points';
-import { tenantCashbackPct, tenantRecompensa } from '@/lib/wallet-tenant';
+import { tenantBienvenida, tenantCashbackPct, tenantRecompensa } from '@/lib/wallet-tenant';
 import { useLoyaltyTenant } from './tenant-context';
 import {
   SendPassWhatsAppButton,
@@ -26,6 +26,7 @@ import {
   type LoyaltyClienteUi,
 } from './_ui';
 import { LoyaltyQrScanner } from './QrScanner';
+import { CumpleCampo } from './CumpleCampo';
 
 type Phase = 'lookup' | 'use_points' | 'points_amount' | 'sale' | 'done';
 
@@ -47,6 +48,7 @@ export function LoyaltyCajaPage({ tenantId }: { tenantId: string }) {
   const isSellos = rec.modelo === 'sellos';
   const cashbackPct = tenant ? tenantCashbackPct(tenant) : 1;
   const sellosMeta = rec.parametro;
+  const bonoBienvenida = tenant ? tenantBienvenida(tenant) : 0;
 
   const [telefono, setTelefono] = useState('');
   const [lookup, setLookup] = useState<LookupState>({ status: 'idle' });
@@ -57,6 +59,8 @@ export function LoyaltyCajaPage({ tenantId }: { tenantId: string }) {
   const [montoTicket, setMontoTicket] = useState('');
   const [nombreNuevo, setNombreNuevo] = useState('');
   const [fechaNacimiento, setFechaNacimiento] = useState('');
+  /** Cliente nuevo: casilla del cajero para dar (o no) el bono de bienvenida del negocio. */
+  const [darBono, setDarBono] = useState(true);
 
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -98,7 +102,7 @@ export function LoyaltyCajaPage({ tenantId }: { tenantId: string }) {
 
   const altaValida =
     lookup.status !== 'new' ||
-    (nombreNuevo.trim().length > 0 && /^\d{4}-\d{2}-\d{2}$/.test(fechaNacimiento));
+    nombreNuevo.trim().length > 0;
 
   const ventaLista = isSellos
     ? altaValida &&
@@ -110,14 +114,15 @@ export function LoyaltyCajaPage({ tenantId }: { tenantId: string }) {
       (usePoints !== 'yes' || puntosUsarValidos) &&
       (montoVenta > 0 || (usePoints === 'yes' && puntosUsarNum > 0));
 
-  async function buscarCliente() {
+  async function buscarCliente(telOverride?: string) {
+    const telBusca = (telOverride ?? telefono).trim();
     setFormError(null);
     setLookup({ status: 'loading' });
     setUsePoints('unset');
     setPuntosAUsar('');
     setMontoTicket('');
     try {
-      const q = encodeURIComponent(telefono.trim());
+      const q = encodeURIComponent(telBusca);
       const res = await fetch(`${apiBase}/cliente?telefono=${q}`);
       const json = (await res.json()) as {
         found?: boolean;
@@ -140,7 +145,7 @@ export function LoyaltyCajaPage({ tenantId }: { tenantId: string }) {
       } else {
         setLookup({
           status: 'new',
-          telefono: json.telefono ?? telefono.replace(/\D/g, ''),
+          telefono: json.telefono ?? telBusca.replace(/\D/g, ''),
         });
         setUsePoints('no');
         setPhase('sale');
@@ -161,6 +166,7 @@ export function LoyaltyCajaPage({ tenantId }: { tenantId: string }) {
       const tel = telefono.trim();
       let puntosUsados = 0;
       let puntosGanados = 0;
+      let bonoDado = 0;
       let clienteFinal: LoyaltyClienteUi | null = null;
 
       const quiereCanje =
@@ -202,10 +208,12 @@ export function LoyaltyCajaPage({ tenantId }: { tenantId: string }) {
           monto: number;
           nombreCompleto?: string;
           fechaNacimiento?: string;
+          bono?: boolean;
         } = { telefono: tel, monto: isSellos ? 0 : montoVenta };
         if (lookup.status === 'new') {
           body.nombreCompleto = nombreNuevo.trim();
-          body.fechaNacimiento = fechaNacimiento;
+          if (fechaNacimiento) body.fechaNacimiento = fechaNacimiento;
+          body.bono = darBono;
         }
         const ventaRes = await fetch(`${apiBase}/venta`, {
           method: 'POST',
@@ -215,6 +223,7 @@ export function LoyaltyCajaPage({ tenantId }: { tenantId: string }) {
         const ventaJson = (await ventaRes.json()) as {
           ok?: boolean;
           puntosGanados?: number;
+          bono?: number;
           cliente?: LoyaltyClienteUi;
           error?: string;
         };
@@ -222,6 +231,7 @@ export function LoyaltyCajaPage({ tenantId }: { tenantId: string }) {
           throw new Error(ventaJson.error ?? 'No se pudo registrar la venta');
         }
         puntosGanados = ventaJson.puntosGanados ?? 0;
+        bonoDado = ventaJson.bono ?? 0;
         clienteFinal = ventaJson.cliente;
       }
 
@@ -241,6 +251,9 @@ export function LoyaltyCajaPage({ tenantId }: { tenantId: string }) {
             ? `Sumó ${Math.round(puntosGanados)} sello`
             : `Ganó ${formatPuntos(puntosGanados)} pts por ${formatMxn(montoVenta)} cobrados`,
         );
+      }
+      if (bonoDado > 0) {
+        partes.push(isSellos ? `🎁 +${Math.round(bonoDado)} de bienvenida` : `🎁 +${formatPuntos(bonoDado)} pts de bienvenida`);
       }
       partes.push(
         isSellos
@@ -293,7 +306,7 @@ export function LoyaltyCajaPage({ tenantId }: { tenantId: string }) {
           className="font-[family-name:var(--font-space)] text-xs font-medium uppercase tracking-[0.2em]"
           style={{ color: accent }}
         >
-          Flujo de caja
+          Caja
         </p>
         <h1 className="mt-2 font-[family-name:var(--font-space)] text-3xl font-bold tracking-tight">
           Registrar {isSellos ? 'visita' : 'venta'}
@@ -408,11 +421,13 @@ export function LoyaltyCajaPage({ tenantId }: { tenantId: string }) {
                 onScan={(tel) => {
                   setTelefono(tel);
                   setFormError(null);
+                  // al escanear, busca solo: un toque menos en caja
+                  void buscarCliente(tel);
                 }}
               />
             </div>
             <p className="mt-2 text-xs text-white/35">
-              Escanea el QR del pase o teclea el teléfono.
+              Escanea el código de su tarjeta o escribe su número.
             </p>
 
             {phase === 'lookup' ? (
@@ -472,7 +487,7 @@ export function LoyaltyCajaPage({ tenantId }: { tenantId: string }) {
                 </p>
               </div>
               <p className="mt-2 text-sm text-white/55">
-                No hay registro con {lookup.telefono}. Completa los datos para darlo de alta.
+                Es su primera vez: escribe su nombre y listo.
               </p>
               <div className="mt-4 space-y-4">
                 <div>
@@ -490,18 +505,22 @@ export function LoyaltyCajaPage({ tenantId }: { tenantId: string }) {
                   />
                 </div>
                 <div>
-                  <label className={loyaltyLabelClass()} htmlFor="fecha-nac">
-                    Fecha de nacimiento
+                  <label className={loyaltyLabelClass()}>
+                    Cumpleaños <span className="font-normal normal-case text-white/40">(opcional)</span>
                   </label>
-                  <input
-                    id="fecha-nac"
-                    type="date"
-                    value={fechaNacimiento}
-                    max={new Date().toISOString().slice(0, 10)}
-                    onChange={(e) => setFechaNacimiento(e.target.value)}
-                    className={loyaltyInputClass()}
-                  />
+                  <CumpleCampo value={fechaNacimiento} onChange={setFechaNacimiento} selectClass={loyaltyInputClass()} />
                 </div>
+                {bonoBienvenida > 0 ? (
+                  <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-3 text-sm">
+                    <input type="checkbox" checked={darBono} onChange={(e) => setDarBono(e.target.checked)} className="h-5 w-5" />
+                    <span>
+                      🎁 Dar bono de bienvenida:{' '}
+                      <b style={{ color: accent }}>
+                        {isSellos ? `+${bonoBienvenida} sello${bonoBienvenida === 1 ? '' : 's'}` : `+${bonoBienvenida} puntos`}
+                      </b>
+                    </span>
+                  </label>
+                ) : null}
               </div>
             </div>
           ) : null}

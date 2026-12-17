@@ -70,7 +70,13 @@ export function loyaltyDocToConfig(doc: Record<string, unknown>): TenantConfig {
     horario: doc.horario ? String(doc.horario) : undefined,
     ubicacion: Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : undefined,
     tarroHero: doc.tarroHero ? String(doc.tarroHero) : undefined,
+    visitasMes: Array.isArray(doc.visitasMes) ? doc.visitasMes.map((x: { n?: unknown; premio?: unknown }) => ({ n: Number(x.n), premio: String(x.premio ?? '') })) : undefined,
     premio: doc.premio ? String(doc.premio) : undefined,
+    pais: doc.pais ? String(doc.pais).replace(/\D/g, '') || undefined : undefined,
+    bienvenida:
+      doc.bienvenida && typeof doc.bienvenida === 'object'
+        ? { activa: (doc.bienvenida as { activa?: unknown }).activa === true, cantidad: Number((doc.bienvenida as { cantidad?: unknown }).cantidad) || 0 }
+        : undefined,
     rewardMeta:
       modelo === 'sellos'
         ? parametro

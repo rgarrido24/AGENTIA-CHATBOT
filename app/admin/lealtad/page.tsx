@@ -5,12 +5,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 type Sol = {
   ref: string; tipo: string; trial: boolean; estado: string; negocio: string; whatsapp: string;
   pago: string; total: number; periodo: string; concepto: string | null; createdAt: string;
-  error: string | null; tenantKey: string | null; archivada?: boolean;
+  error: string | null; tenantKey: string | null; archivada?: boolean; src?: string | null;
 };
 type Ten = {
   key: string; nombre: string; plan: string; panelActivo?: boolean; desactivadoTotal?: boolean; origen?: string;
   vigenteHasta?: string; whatsapp?: string; estadoSuscripcion?: string; createdAt?: string;
   clientes?: number; ultimaVenta?: string | null; periodo?: string; sucursales?: number;
+  bienvenida?: { activa: boolean; cantidad: number };
+  pais?: string;
 };
 
 const DIA = 24 * 3600 * 1000;
@@ -125,6 +127,22 @@ export default function AdminLealtad() {
   async function archivar(s: Sol, accion: 'archivar' | 'desarchivar') {
     await post('/api/admin/lealtad', { ref: s.ref, accion }, accion === 'archivar' ? 'Archivada' : 'Restaurada', s.ref);
   }
+  async function crearNegocio() {
+    const nombre = prompt('Nombre del negocio:'); if (!nombre) return;
+    const color = prompt('Color de la tarjeta (#RRGGBB):', '#0A0A0A') || '#0A0A0A';
+    const logoUrl = prompt('URL del logo (vacío = inicial provisional):', '') || '';
+    const meta = Number(prompt('Sellos para el premio:', '10')) || 10;
+    const bono = Number(prompt('Sellos de bienvenida (0 = ninguno):', '2')) || 0;
+    const wa = prompt('WhatsApp del negocio (10 dígitos, opcional):', '') || '';
+    const dias = Number(prompt('Días de prueba:', '7')) || 7;
+    const paisCc = prompt('Código de país de sus clientes (52 México, 57 Colombia, 51 Perú, 54 Argentina):', '52') || '52';
+    const d = await post('/api/admin/lealtad/crear', { nombre, color, logoUrl, modelo: 'sellos', parametro: meta, bienvenida: bono, whatsapp: wa, dias, pais: paisCc }, `${nombre} creado`, 'crear');
+    if (d) {
+      const txt = `Panel: ${d.panelUrl}\nUsuario: ${d.usuario}\nContraseña: ${d.password}\nRegistro de clientes: ${d.altaUrl}\nQR: ${d.qrUrl}\nLink redes: ${d.linkRedes}`;
+      try { await navigator.clipboard.writeText(txt); } catch {}
+      alert(`Listo (copiado al portapapeles)\n\n${txt}${d.wallet && !d.wallet.ok ? '\n\n⚠️ Wallet: ' + d.wallet.detalle : ''}`);
+    }
+  }
   async function limpiar() {
     if (!confirm('¿Borrar todos los pendientes y errores de más de 7 días, y archivar el historial cerrado de más de 7 días?')) return;
     const d = await post('/api/admin/lealtad', { accion: 'limpiar', dias: 7 }, 'Limpieza lista', 'limpiar');
@@ -140,6 +158,22 @@ export default function AdminLealtad() {
     };
     if (!confirm(`¿${txt[accion]} — ${t.nombre}?`)) return;
     await post('/api/admin/lealtad/tenant', { key: t.key, accion, dias }, `${t.nombre}: listo`, `t-${t.key}`);
+  }
+
+  async function pais(t: Ten) {
+    const r = prompt(`Código de país de los clientes de ${t.nombre} (52 México, 57 Colombia, 51 Perú, 54 Argentina, 1 USA):`, t.pais || '52');
+    if (!r) return;
+    await post('/api/admin/lealtad/tenant', { key: t.key, accion: 'pais', pais: r }, `${t.nombre}: país +${r.replace(/\D/g, '')}`, `t-${t.key}`);
+  }
+  async function wallet(t: Ten) {
+    await post('/api/admin/lealtad/tenant', { key: t.key, accion: 'wallet' }, `${t.nombre}: Wallet listo`, `t-${t.key}`);
+  }
+  async function bienvenida(t: Ten) {
+    const act = t.bienvenida?.activa ? t.bienvenida.cantidad : 0;
+    const r = prompt(`Bono de bienvenida de ${t.nombre}: ¿cuántos sellos/puntos de inicio? (0 = apagado)`, String(act));
+    if (r === null) return;
+    const n = Math.max(0, Math.round(Number(r) || 0));
+    await post('/api/admin/lealtad/tenant', { key: t.key, accion: 'bienvenida', cantidad: n }, `${t.nombre}: bienvenida ${n > 0 ? '+' + n : 'apagada'}`, `t-${t.key}`);
   }
 
   const pendientes = sols.filter((s) => PENDIENTES.includes(s.estado) && !s.archivada);
@@ -210,6 +244,7 @@ export default function AdminLealtad() {
         <h2 className="text-lg font-semibold">
           Pendientes de pago o con error {pendientes.length > 0 && <span className="ml-1 rounded-full bg-yellow-400 px-2 py-0.5 text-xs font-bold text-black">{pendientes.length}</span>}
         </h2>
+        <button onClick={() => void crearNegocio()} disabled={busy === 'crear'} className={btn}>➕ Crear negocio</button>
         <button onClick={() => void limpiar()} disabled={busy === 'limpiar'} className={btn}>🧹 Limpiar de más de 7 días</button>
       </div>
       <div className="mt-2 space-y-2">
@@ -268,6 +303,9 @@ export default function AdminLealtad() {
               </div>
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {wa && <a href={wa} target="_blank" rel="noreferrer" className={`${btn} bg-green-600/80`}>💬 Escribirle</a>}
+                <button disabled={ocupado} onClick={() => wallet(t)} className={btn}>💳 Wallet</button>
+                <button disabled={ocupado} onClick={() => pais(t)} className={btn}>🌎 País{t.pais && t.pais !== '52' ? ` (+${t.pais})` : ''}</button>
+                <button disabled={ocupado} onClick={() => bienvenida(t)} className={btn}>🎁 Bienvenida{t.bienvenida?.activa ? ` (+${t.bienvenida.cantidad})` : ''}</button>
                 <button disabled={ocupado} onClick={() => negocio(t, 'extender', 7)} className={btn}>+7 días</button>
                 <button disabled={ocupado} onClick={() => negocio(t, 'extender', 30)} className={btn}>+30 días</button>
                 {(e === 'prueba' || e === 'pagando') && (
@@ -303,7 +341,7 @@ export default function AdminLealtad() {
           {cerradas.slice(0, 60).map((s) => (
             <div key={s.ref} className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 p-2 ${s.archivada ? 'opacity-50' : ''}`}>
               <div className="min-w-0 text-xs">
-                <b>{s.negocio}</b> · {s.trial ? 'prueba gratis' : s.tipo === 'renovacion' ? 'renovación' : 'nuevo'} · {s.trial ? 'gratis' : `${s.pago} · $${s.total}`} · {s.estado}
+                <b>{s.negocio}</b> · {s.trial ? 'prueba gratis' : s.tipo === 'renovacion' ? 'renovación' : 'nuevo'}{s.src ? ` · vía ${s.src}` : ''} · {s.trial ? 'gratis' : `${s.pago} · $${s.total}`} · {s.estado}
                 <span className="text-white/50"> · {hace(s.createdAt)}</span>
               </div>
               <button onClick={() => archivar(s, s.archivada ? 'desarchivar' : 'archivar')} disabled={busy === s.ref} className={btn}>

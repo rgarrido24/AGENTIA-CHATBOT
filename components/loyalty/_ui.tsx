@@ -163,7 +163,7 @@ export function SendPassWhatsAppButton({
       const text =
         `Hola ${first}, aquí está tu tarjeta de lealtad ${nombreNegocio} ` +
         `(tienes ${pts} puntos). Ábrela en tu celular para guardarla en Google Wallet:\n${json.saveUrl}`;
-      const wa = `https://wa.me/${sabucanWaDigits(cliente.telefono)}?text=${encodeURIComponent(text)}`;
+      const wa = `https://wa.me/${sabucanWaDigits(cliente.telefono, tenant?.pais)}?text=${encodeURIComponent(text)}`;
       window.open(wa, '_blank', 'noopener,noreferrer');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Error al generar el link');

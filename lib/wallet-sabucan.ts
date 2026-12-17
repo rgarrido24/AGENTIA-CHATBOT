@@ -94,7 +94,13 @@ export async function actualizarPaseWallet(
       balance: { string: balanceStr },
     },
   };
-  if (esSellos && tenant?.tarroHero && rec) {
+  if (esSellos && tenant?.tarroHero && tenant.visitasMes) {
+    const pos = Math.max(0, Math.min(6, Math.round(balance)));
+    patch.heroImage = {
+      sourceUri: { uri: `${tenant.tarroHero}${pos}-6.png?v=1` },
+      contentDescription: { defaultValue: { language: 'es', value: `Llevas ${pos} de 6 visitas este mes` } },
+    };
+  } else if (esSellos && tenant?.tarroHero && rec) {
     const meta = rec.parametro;
     const pos = balance > 0 && balance % meta === 0 ? meta : balance % meta;
     patch.heroImage = {

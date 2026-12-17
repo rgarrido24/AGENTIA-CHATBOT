@@ -11,6 +11,8 @@ export type BusinessConfig = {
   accessToken?: string;
   /** Reglas por palabra clave para comentarios/DMs sociales (ver social-rules.ts). */
   socialRules?: import('./social-rules').SocialRule[];
+  /** Agentia Contesta: respuestas por nota de voz (ver lib/voz-contesta.ts). */
+  vozContesta?: import('../../lib/voz-contesta').VozContestaConfig;
   updatedAt?: Date;
 };
 
@@ -100,6 +102,7 @@ function mergeConfig(base: BusinessConfig, override: BusinessConfig): BusinessCo
     pageId: override.pageId ?? base.pageId,
     accessToken: override.accessToken ?? base.accessToken,
     socialRules: override.socialRules ?? base.socialRules,
+    vozContesta: override.vozContesta ?? base.vozContesta,
     updatedAt: override.updatedAt ?? base.updatedAt
   };
 }

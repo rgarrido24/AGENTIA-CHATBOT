@@ -38,6 +38,23 @@ const KEY = cfgS.tenant.key;
 /** Puntos dobles por reseña en Google: una sola vez por teléfono (el _id único lo garantiza). */
 const colGoogle = async () => (await getMongoDb()).collection<{ _id: string; ts: number }>(`${cfgS.prefijo}_google`);
 const { perfilDeRequest } = crearAuth(cfgS);
+const colPremios = async () => (await getMongoDb()).collection<{ _id: string; ts: number }>(`${cfgS.prefijo}_premios_mes`);
+const diaMx = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Merida' }) : '');
+/** Visitas del mes calendario (días distintos con visita) y premios ganados/entregados. */
+async function mesDe(cliente: { id?: string; telefono?: string; historial?: { fecha?: string; tipo?: string }[] } | null) {
+  const defs = cfgS.visitasMes;
+  if (!defs) return null;
+  const hoy = diaMx(new Date().toISOString());
+  const ym = hoy.slice(0, 7);
+  const dias = new Set((cliente?.historial ?? []).filter((h) => h.tipo === 'compra' && diaMx(h.fecha).slice(0, 7) === ym).map((h) => diaMx(h.fecha)));
+  const visitas = dias.size;
+  const ent = new Set<number>();
+  if (cliente?.telefono) {
+    const docs = await (await colPremios()).find({ _id: { $in: defs.map((d) => `${cliente.telefono}|${ym}|${d.n}`) } }).toArray();
+    docs.forEach((d) => ent.add(Number(d._id.split('|')[2])));
+  }
+  return { ym, visitas, hoy: dias.has(hoy), premios: defs.map((d) => ({ n: d.n, premio: d.premio, tipo: d.tipo, ganado: visitas >= d.n, entregado: ent.has(d.n) })) };
+}
 
 async function syncWallet(cfg: TenantConfig, clienteId: string, puntos: number) {
   try {
@@ -77,7 +94,7 @@ async function GET(req: NextRequest) {
     try {
       googleUsado = Boolean(await (await colGoogle()).findOne({ _id: telefono }));
     } catch {}
-    return NextResponse.json({ ...info(cfg), found: Boolean(cliente), telefono, cliente, googleUsado });
+    return NextResponse.json({ ...info(cfg), found: Boolean(cliente), telefono, cliente, googleUsado, mensual: !!cfgS.visitasMes, premiosCfg: cfgS.visitasMes ?? null, mes: cliente ? await mesDe(cliente) : null });
   } catch (e) {
     console.error(`[restaurante:${KEY}/lealtad GET]`, e);
     return NextResponse.json({ error: 'No se pudo consultar la lealtad' }, { status: 500 });
@@ -127,13 +144,30 @@ async function POST(req: NextRequest) {
       return NextResponse.json({ ...info(cfg), ...r });
     }
 
-    if ((body.accion === 'venta' || body.accion === 'canje') && !puede(perfilDeRequest(req), 'caja')) {
+    if ((body.accion === 'venta' || body.accion === 'visita' || body.accion === 'canje' || body.accion === 'premio_mes') && !puede(perfilDeRequest(req), 'caja')) {
       return NextResponse.json({ error: 'Inicia sesión en Caja' }, { status: 401 });
     }
 
-    if (body.accion === 'venta') {
-      const monto = Number(body.monto);
-      if (!Number.isFinite(monto) || monto <= 0 || monto > MONTO_MAX) {
+    if (body.accion === 'premio_mes') {
+      const tel = normalizeSabucanTelefono(telefono);
+      const n = Number((body as any).n);
+      const def = cfgS.visitasMes?.find((d) => d.n === n);
+      const cli = tel.length >= 10 ? await findClienteByTelefono(KEY, tel) : null;
+      if (!def || !cli) return NextResponse.json({ error: 'Premio o cliente no encontrado' }, { status: 400 });
+      const mes = await mesDe(cli);
+      if (!mes || mes.visitas < n) return NextResponse.json({ error: 'Todavía no llega a esa visita' }, { status: 400 });
+      try {
+        await (await colPremios()).insertOne({ _id: `${tel}|${mes.ym}|${n}`, ts: Date.now() });
+      } catch {
+        return NextResponse.json({ error: 'Ese premio ya se entregó este mes' }, { status: 409 });
+      }
+      return NextResponse.json({ ...info(cfg), ok: true, cliente: cli, mes: await mesDe(cli) });
+    }
+
+    if (body.accion === 'venta' || body.accion === 'visita') {
+      const esVisita = body.accion === 'visita';
+      const monto = esVisita ? 0 : Number(body.monto);
+      if (!esVisita && (!Number.isFinite(monto) || monto <= 0 || monto > MONTO_MAX)) {
         return NextResponse.json({ error: 'Monto inválido' }, { status: 400 });
       }
       // Tarjeta por visitas: una visita por día y el tarro lleno espera a que se entregue la recompensa.
@@ -143,15 +177,15 @@ async function POST(req: NextRequest) {
         if (ex) {
           const dia = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Merida' }) : '');
           const meta = tenantRewardMeta(cfg);
-          const lleno = ex.puntos >= meta;
+          const lleno = !cfgS.visitasMes && ex.puntos >= meta;
           const yaHoy = dia(ex.ultimaVisita) === dia(new Date().toISOString());
           if (lleno || yaHoy) {
-            return NextResponse.json({ ...info(cfg), ok: true, cliente: ex, puntosGanados: 0, esNuevo: false, yaHoy: !lleno && yaHoy, lleno });
+            return NextResponse.json({ ...info(cfg), ok: true, cliente: ex, puntosGanados: 0, esNuevo: false, yaHoy: !lleno && yaHoy, lleno, mes: await mesDe(ex) });
           }
         }
       }
       // Puntos dobles por calificar en Google: caja confirma que vio la reseña; solo una vez por cliente.
-      const dobles = (body as any).googleDobles === true;
+      const dobles = !esVisita && (body as any).googleDobles === true;
       if (dobles) {
         if (monto * 2 > MONTO_MAX) return NextResponse.json({ error: 'Monto inválido' }, { status: 400 });
         try {
@@ -172,8 +206,9 @@ async function POST(req: NextRequest) {
         if (dobles) await (await colGoogle()).deleteOne({ _id: telefono }).catch(() => {});
         throw e;
       }
-      await syncWallet(cfg, r.cliente.id, r.cliente.puntos);
-      return NextResponse.json({ ...info(cfg), ok: true, ...r });
+      const mesV = await mesDe(r.cliente);
+      await syncWallet(cfg, r.cliente.id, mesV ? mesV.visitas : r.cliente.puntos);
+      return NextResponse.json({ ...info(cfg), ok: true, ...r, mes: await mesDe(r.cliente) });
     }
 
     if (body.accion === 'canje') {

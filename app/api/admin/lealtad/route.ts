@@ -19,7 +19,7 @@ export async function GET(req: Request) {
   const tenants = await db
     .collection('loyalty_tenants')
     .find({ isDemo: { $ne: true }, plan: { $ne: 'demo' } })
-    .project({ key: 1, nombre: 1, plan: 1, panelActivo: 1, vigenteHasta: 1, whatsapp: 1, estadoSuscripcion: 1, createdAt: 1, collection: 1, origen: 1, desactivadoTotal: 1, periodo: 1, sucursales: 1 })
+    .project({ key: 1, nombre: 1, plan: 1, panelActivo: 1, vigenteHasta: 1, whatsapp: 1, estadoSuscripcion: 1, createdAt: 1, collection: 1, origen: 1, desactivadoTotal: 1, bienvenida: 1, pais: 1, periodo: 1, sucursales: 1 })
     .sort({ createdAt: -1 })
     .toArray();
   // Uso real de cada negocio: clientes registrados y fecha de la última venta/visita.
@@ -42,7 +42,7 @@ export async function GET(req: Request) {
     solicitudes: solicitudes.map((s) => ({
       ref: s.ref, tipo: s.tipo, trial: !!s.trial, estado: s.estado, negocio: s.negocio, whatsapp: s.whatsapp,
       pago: s.pago, total: s.total, periodo: s.periodo, concepto: s.concepto ?? null, createdAt: s.createdAt,
-      error: s.error ?? null, tenantKey: s.tenantKey ?? null, archivada: s.archivada === true,
+      error: s.error ?? null, tenantKey: s.tenantKey ?? null, archivada: s.archivada === true, src: s.src ?? null,
     })),
     tenants: tenants.map((t) => ({ ...t, clientes: usoPorKey.get(String(t.key))?.clientes ?? 0, ultimaVenta: usoPorKey.get(String(t.key))?.ultimaVenta ?? null })),
   });

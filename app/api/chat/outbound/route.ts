@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getMongoDb } from '@/lib/mongodb';
+import { correrIzziSeguimientoSiToca } from '@/lib/izzi-seguimiento';
 
 export async function GET() {
+  // El bridge pide salientes cada 5 s: de paso, el seguimiento de 12 h de izzi/RGO (como mucho cada 10 min).
+  void correrIzziSeguimientoSiToca().catch((e) => console.error('[izzi-seguimiento] error', e));
   try {
     const db = await getMongoDb();
     const now = new Date();

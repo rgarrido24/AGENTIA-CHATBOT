@@ -176,9 +176,11 @@ async function resolveResellerByFormId(formId: string): Promise<ResellerMatch> {
     const matches = await db
       .collection('leads')
       .find({
-        _collection_type:     'reseller_client',
-        'formularios.formId': formId,
-        'formularios.activo': true,
+        _collection_type: 'reseller_client',
+        // $elemMatch: formId y activo deben cumplirse en el MISMO formulario. Con dos condiciones
+        // sueltas, un cliente con ese formId apagado y otro formulario activo tambien coincidia
+        // (leads de un cliente caian en el panel de otro).
+        formularios: { $elemMatch: { formId, activo: true } },
       })
       .project({ resellerId: 1, clientSlug: 1, alertNumber: 1, nombre: 1, createdAt: 1, _id: 0 })
       .toArray();

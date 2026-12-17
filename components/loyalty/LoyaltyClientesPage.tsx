@@ -46,8 +46,9 @@ function waUrl(
   nombre: string,
   puntos: number,
   negocioNombre: string,
+  pais?: string,
 ): string {
-  const digits = sabucanWaDigits(telefono);
+  const digits = sabucanWaDigits(telefono, pais);
   const first = nombre.trim().split(/\s+/)[0] || 'cliente';
   const text = `Hola ${first}, te extrañamos en ${negocioNombre}, tienes ${formatPuntos(puntos)} puntos esperándote 🛒`;
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
@@ -275,7 +276,7 @@ export function LoyaltyClientesPage({ tenantId }: { tenantId: string }) {
                   </div>
                   {sem === 'verde' ? (
                     <a
-                      href={waUrl(cliente.telefono, nombre, cliente.puntos, negocioNombre)}
+                      href={waUrl(cliente.telefono, nombre, cliente.puntos, negocioNombre, tenant?.pais)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-3 text-sm font-bold text-[#0a0a0a] transition-opacity hover:opacity-90"
