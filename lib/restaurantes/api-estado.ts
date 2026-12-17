@@ -291,6 +291,9 @@ async function POST(req: NextRequest) {
     const cid = isCid(body.cid) ? body.cid : null;
     const vista: Vista = { perfil, cid };
     if (!perfil && !cid) return NextResponse.json({ error: 'Sin sesión' }, { status: 401 });
+    // Si el dispositivo mandó una sesión que ya no vale (caducó o cambiaron la contraseña), NO lo tratamos como
+    // cliente anónimo: antes el servidor tiraba en silencio los cobros y el equipo creía que se habían guardado.
+    if (!perfil && req.headers.get('x-tos-token')) return NextResponse.json({ error: 'Sesión caducada', sesion: true }, { status: 401 });
 
     for (let intento = 0; intento < 4; intento++) {
       const doc = await load();
@@ -298,6 +301,9 @@ async function POST(req: NextRequest) {
       const rev = doc.rev + 1;
       const set: Record<string, unknown> = {};
       const rech: string[] = [];
+      const ack: Record<string, string[]> = {}; // filas que el servidor ya tiene (guardadas ahora o con versión igual/más nueva)
+      const den: Record<string, string[]> = {}; // filas que el servidor NO aceptó (permiso)
+      const sumar = (m: Record<string, string[]>, name: string, k: string) => { (m[name] = m[name] || []).push(k); };
       let n = 0;
 
       for (const name of COLS) {
@@ -309,16 +315,17 @@ async function POST(req: NextRequest) {
           // Compatibilidad: un dispositivo con la versión vieja manda la comanda con la clave por número (338) aunque
           // ya existe con clave única (338-abc123). Se trata como la MISMA comanda para no duplicarla.
           if ((name === 'orders' || name === 'tickets') && typeof row.d?.k === 'string' && row.d.k !== k && safeKey(row.d.k) && doc.cols?.[name]?.[row.d.k]) k = row.d.k;
+          const kc = String(row.k);
           const cur = doc.cols?.[name]?.[k];
-          if (cur && cur.u >= row.u) continue;
+          if (cur && cur.u >= row.u) { sumar(ack, name, kc); continue; }
           let d = row.d;
           if (perfil) {
             const ok =
               name === 'gastos' || name === 'reviews' ? esDueno : name === 'tickets' || name === 'movs' ? puede(perfil, 'caja') : true;
-            if (!ok) continue;
+            if (!ok) { sumar(den, name, kc); continue; }
             // Cancelar con motivo y regalar (cortesía) son solo del dueño
-            if (!esDueno && name === 'orders' && d?.cancelInfo && !cur?.d?.cancelInfo) continue;
-            if (!esDueno && name === 'tickets' && d?.method === 'Cortesía') continue;
+            if (!esDueno && name === 'orders' && d?.cancelInfo && !cur?.d?.cancelInfo) { sumar(den, name, kc); continue; }
+            if (!esDueno && name === 'tickets' && d?.method === 'Cortesía') { sumar(den, name, kc); continue; }
             if (name === 'orders' && cur?.d?.dedap && d && !d.dedap) d = { ...d, dedap: true };
           } else {
             // Cliente sin sesión: solo pedidos propios, reseñas y pagos en línea nuevos
@@ -351,6 +358,7 @@ async function POST(req: NextRequest) {
             } else continue;
           }
           set[`cols.${name}.${k}`] = { d, u: row.u, r: rev };
+          sumar(ack, name, kc);
         }
       }
       for (const [k, e] of Object.entries<{ u: number; v: any }>(body.kv || {})) {
@@ -366,7 +374,8 @@ async function POST(req: NextRequest) {
         set[`kv.${k.replace(/\./g, '_')}`] = { v: e.v, u: e.u, r: rev };
       }
 
-      if (!Object.keys(set).length) return NextResponse.json({ ...delta(doc, since, vista), ...(rech.length ? { rech } : {}) });
+      const extra = { ack, ...(Object.keys(den).length ? { den } : {}), ...(rech.length ? { rech } : {}) };
+      if (!Object.keys(set).length) return NextResponse.json({ ...delta(doc, since, vista), ...extra });
       set.rev = rev;
       const ok = await c.findOneAndUpdate({ _id: ID, rev: doc.rev }, { $set: set });
       if (ok) {
@@ -376,7 +385,7 @@ async function POST(req: NextRequest) {
           if (!m) continue;
           for (const ev of avisosDePedido(doc.cols?.orders?.[m[1]]?.d, (val as any)?.d)) void push.avisar(ev.roles, ev.aviso, `/${cfg.slug}/equipo`);
         }
-        return NextResponse.json({ ...delta(await load(), since, vista), ...(rech.length ? { rech } : {}) });
+        return NextResponse.json({ ...delta(await load(), since, vista), ...extra });
       }
     }
     return NextResponse.json({ error: 'Reintenta' }, { status: 409 });

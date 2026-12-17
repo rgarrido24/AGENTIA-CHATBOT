@@ -659,7 +659,7 @@ function propMesas(ts){
 function corteDia(){
  const c=S.caja,off=c.doff||0,d0=diaIni(off),ts=off?tkRango(d0.getTime(),d0.getTime()+86400000):dayTickets(),R=resumen(ts),by={};MET.forEach(k=>by[k]=(R.by[k]||{tot:0}).tot);
  const esp=Number(c.fondo||0)+by.Efectivo+movNet(),cont=parseFloat(c.contado);
- let h='<div class="card stack"><div class="row between"><button class="btn ghost sm" data-a="cdk" data-d="1">‹ Día anterior</button><b class="small">'+DIAS[d0.getDay()]+' '+d0.getDate()+'/'+(d0.getMonth()+1)+(off?'':' · hoy')+'</b><button class="btn ghost sm" data-a="cdk" data-d="-1"'+(off?'':' disabled')+'>Siguiente ›</button></div></div>'+tblMetodo(R,'Corte del día')+tipCard([Object.assign(R,{d:d0})],'Propinas del día')+propMesas(ts)+tkLista(ts);
+ let h=(UNS>0?'<div class="card" style="border:2px solid #ff5a3c"><b>⚠ '+UNS+' cobro(s) sin guardar en el servidor</b><div class="small muted">Están guardados en este celular y se envían solos en cuanto haya conexión o vuelvas a entrar con tu contraseña. No cierres ni borres esta pantalla.</div></div>':'')+'<div class="card stack"><div class="row between"><button class="btn ghost sm" data-a="cdk" data-d="1">‹ Día anterior</button><b class="small">'+DIAS[d0.getDay()]+' '+d0.getDate()+'/'+(d0.getMonth()+1)+(off?'':' · hoy')+'</b><button class="btn ghost sm" data-a="cdk" data-d="-1"'+(off?'':' disabled')+'>Siguiente ›</button></div></div>'+tblMetodo(R,'Corte del día')+tipCard([Object.assign(R,{d:d0})],'Propinas del día')+propMesas(ts)+tkLista(ts);
  if(off)return h;
  h+=abiertas();
  h+='<div class="grid2">';
@@ -1020,13 +1020,19 @@ function snapNow(){
  return{cols,kv};
 }
 function reseedKeep(){const k={role:S.role,verCli:S.verCli,auth:S.auth,dpin:S.dpin,me:S.me,mesaTok:S.mesaTok};if(S.modal&&(S.modal.type==='pin'||S.modal.type==='pin2'))k.modal=S.modal;seed();Object.assign(S,k);if(QRMESA){S.cli.mesa=QRMESA;S.cli.mt=QRT}}
+let UNS=0,denAt=0;
+function lastInit(){
+ LAST=snapNow();
+ if(!STAFF)return;
+ try{const p=JSON.parse(lsGet(LK+'pend')||'{}');['tickets','movs'].forEach(n=>{const c=COLS[n];(p[n]||[]).forEach(e=>{if(!e)return;const kk=c.key(e);if(!c.arr().some(x=>c.key(x)===kk))c.arr().push(e);if(LAST.cols[n])delete LAST.cols[n][kk]})})}catch(e){}
+}
 function softRender(){const a=root.ownerDocument.activeElement;if(a&&root.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)){dirty=true;return}dirty=false;render()}
 function applyResp(r){
  if(!r||r.error)return;
  let changed=false;const primera=!SYNCED;
  if(r.app){if(!window.__app)window.__app=r.app;else if(window.__app!==r.app&&(S.role==='cocina'||S.role==='barra')&&!S.modal&&!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))&&!(S.caja&&S.caja.sel)){location.reload();return}}
  PROD=!!r.prod;SYNCED=true;if(r.top)TOP=r.top;
- if(r.reset){const first=EPOCH===0;EPOCH=r.epoch;REV=0;UU={};if(!first||PROD){reseedKeep();changed=true}LAST=snapNow()}
+ if(r.reset){const first=EPOCH===0;EPOCH=r.epoch;REV=0;UU={};if(!first||PROD){reseedKeep();changed=true}lastInit()}
  const inc={cols:[],kv:[]};const antes={},antesL={};S.orders.forEach(o=>{antes[o.id]=o.hold?1:2;antesL[o.id]=Object.fromEntries((o.lines||[]).map(l=>[l.uid,l.status]))});let nuevoPedido=false;const primera0=!SYNCED;
  Object.keys(r.cols||{}).forEach(name=>{const c=COLS[name];if(!c)return;r.cols[name].forEach(e=>{const key=name+'|'+e.k;if(UU[key]!==undefined&&UU[key]>=e.u)return;const arr=c.arr();const i=arr.findIndex(x=>c.key(x)===e.k);if(i>=0)arr[i]=e.d;else arr.push(e.d);UU[key]=e.u;inc.cols.push([name,e.k]);changed=true;if(name==='orders'&&e.d&&!e.d.cancel&&!e.d.closed){const pr=antes[e.d.id];if(pr===undefined||(pr===1&&!e.d.hold))nuevoPedido=true;if(!primera0){try{evNotif(e.d,pr,antesL[e.d.id])}catch(x){}}}})});
  Object.keys(r.kv||{}).sort((a,b)=>a==='menu'?-1:b==='menu'?1:0).forEach(k=>{const e=r.kv[k];if(UU['kv|'+k]!==undefined&&UU['kv|'+k]>=e.u)return;applyKv(k,e.v);UU['kv|'+k]=e.u;inc.kv.push(k);changed=true});
@@ -1043,12 +1049,16 @@ async function tick(){
   const cur=snapNow(),now=Date.now(),push={cols:{},kv:{}};let n=0;
   Object.keys(cur.cols).forEach(name=>{Object.keys(cur.cols[name]).forEach(k=>{const j=cur.cols[name][k];if(LAST.cols[name]&&LAST.cols[name][k]===j)return;(push.cols[name]=push.cols[name]||[]).push({k,u:now,d:JSON.parse(j)});n++})});
   Object.keys(cur.kv).forEach(k=>{if(LAST.kv[k]===cur.kv[k])return;push.kv[k]={u:now,v:JSON.parse(cur.kv[k])};n++});
+  try{const pj={};['tickets','movs'].forEach(nm=>{if(push.cols[nm])pj[nm]=push.cols[nm].map(e=>e.d)});if(Object.keys(pj).length)lsSet(LK+'pend',JSON.stringify(pj));else if(lsGet(LK+'pend'))LS.removeItem(LK+'pend')}catch(e){}
   let resp;
   if(n){
    const r=await fetch(SAPI,{method:'POST',headers:hdr(),body:JSON.stringify({since:REV,epoch:EPOCH,cid:CID,cols:push.cols,kv:push.kv})});
-   if(r.status===401&&anyTok()){TOKS={};saveToks();S.auth={};S.role='cliente';toast('Tu sesión caducó. Entra de nuevo con tu contraseña.');render()}
+   if(r.status===401&&anyTok()){TOKS={};saveToks();S.auth={};S.role='cliente';toast('Tu sesión caducó. Entra de nuevo con tu contraseña. Tus cobros siguen guardados en este celular y se enviarán al entrar.');render()}
    if(!r.ok)throw new Error('sync');resp=await r.json();
-   Object.keys(push.cols).forEach(name=>push.cols[name].forEach(e=>{LAST.cols[name]=LAST.cols[name]||{};LAST.cols[name][e.k]=cur.cols[name][e.k];UU[name+'|'+e.k]=e.u}));
+   {const ak=resp&&resp.ack;let falt=0;
+   Object.keys(push.cols).forEach(name=>push.cols[name].forEach(e=>{if(ak&&!(ak[name]||[]).includes(e.k)){if(name==='tickets')falt++;return}LAST.cols[name]=LAST.cols[name]||{};LAST.cols[name][e.k]=cur.cols[name][e.k];UU[name+'|'+e.k]=e.u}));
+   UNS=falt;
+   if(resp&&resp.den&&resp.den.tickets&&resp.den.tickets.length&&Date.now()-denAt>30000){denAt=Date.now();toast('⚠ '+resp.den.tickets.length+' cobro(s) NO se guardaron en el servidor. Cierra sesión y entra de nuevo a Caja con tu contraseña; no cierres esta pantalla.')}}
    Object.keys(push.kv).forEach(k=>{LAST.kv[k]=cur.kv[k];UU['kv|'+k]=push.kv[k].u});
   }else{
    const r=await fetch(SAPI+'?since='+REV+'&epoch='+EPOCH+'&cid='+CID,{cache:'no-store',headers:hdr()});if(!r.ok)throw new Error('sync');resp=await r.json();
@@ -1063,6 +1073,7 @@ async function tick(){
 }
 async function resetServer(accion){
  try{
+  try{LS&&LS.removeItem(LK+'pend')}catch(e){}
   const r=await fetch(SAPI,{method:'POST',headers:hdr(),body:JSON.stringify({accion})});
   const j=await r.json().catch(()=>({}));
   if(!r.ok){toast(j.error||'No se pudo');return}
@@ -1535,7 +1546,7 @@ seed();Object.keys(TOKS).forEach(r=>{S.auth[r]=true});loadMesaTok();
 if(NUEVO){nvRestoreMe();if(S.me.tel.length===10)setTimeout(()=>{try{loadMe()}catch(e){}},400)}
 try{const qs=new URLSearchParams(root.ownerDocument.defaultView.location.search),mm=qs.get('mesa');if(mm&&MESAS.some(x=>x.k===mm)&&/^[\w]{4,20}$/.test(qs.get('t')||'')){QRMESA=mm;QRT=qs.get('t');S.cli.mt=QRT;S.cli.mesa=mm;S.cli.geo='dentro';S.cli.canal='mesa'}}catch(e){}
 try{if(STAFF){const rr=new URLSearchParams(root.ownerDocument.defaultView.location.search).get('rol')||lsGet(LK+'rol');if(['mesero','cocina','barra','caja','dueno'].includes(rr)){const k=authKey(rr);if(S.auth[k])S.role=rr;else S.modal={type:'pin',role:k,target:rr,pin:''}}}}catch(e){}
-render();LAST=snapNow();tick();
+render();lastInit();tick();
 unlockAudio();const iv3=setInterval(tick,2500);
 return()=>{ctl.abort();clearInterval(iv);clearInterval(iv2);clearInterval(iv3)};
 }
