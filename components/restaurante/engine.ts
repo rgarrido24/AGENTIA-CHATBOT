@@ -689,7 +689,7 @@ function vDueno(){
  const o=S.own;const tabs=[['resumen','Resumen'],['inventario','Inventario'],['menu','Menú y márgenes'],['finanzas','Finanzas'],['lealtad','Lealtad y QR'],['clientes','Clientes'],['ajustes','Ajustes'],['seguridad','Seguridad']].filter(t=>t[0]!=='salsas');
  if(CFG.salsas)tabs.splice(3,0,['salsas','Salsas']);
  let h='<div class="stack" style="margin-top:12px"><div class="chips scroll">'+tabs.map(t=>'<button class="chip" data-a="otab" data-v="'+t[0]+'" aria-pressed="'+(o.tab===t[0])+'">'+t[1]+'</button>').join('')+'</div>';
- if(o.tab==='resumen')h+=dAbiertos()+dResumen();else if(o.tab==='inventario')h+=dInv();else if(o.tab==='menu')h+=dMenu();else if(o.tab==='salsas'&&CFG.salsas)h+=dSalsas();else if(o.tab==='clientes')h+=dClientes();else if(o.tab==='ajustes')h+=dAjustes();else if(o.tab==='finanzas')h+=dFin();else if(o.tab==='lealtad')h+=dLealtad();else h+=dSeg();
+ if(o.tab==='resumen')h+=dIntegridad()+dAbiertos()+dResumen();else if(o.tab==='inventario')h+=dInv();else if(o.tab==='menu')h+=dMenu();else if(o.tab==='salsas'&&CFG.salsas)h+=dSalsas();else if(o.tab==='clientes')h+=dClientes();else if(o.tab==='ajustes')h+=dAjustes();else if(o.tab==='finanzas')h+=dFin();else if(o.tab==='lealtad')h+=dLealtad();else h+=dSeg();
  return h+'</div>'}
 /* ---------- cancelar o regalar pedidos (solo dueño) ---------- */
 const ordAbiertas=()=>S.orders.filter(o=>!o.closed&&!o.cancel&&!o.aprobar);
@@ -897,7 +897,7 @@ function render(){
  $('#modal').innerHTML=modalHtml()+(NUEVO?nvOverlays():'');
  root.classList.toggle('estilo-premium',!!(NUEVO&&estiloPrem()));root.classList.toggle('nv-cli',NUEVO&&S.role==='cliente'&&!STAFF);showInstall();
  const dn=root.querySelector('#demoNote');if(dn)dn.style.display=PROD?'none':'';
- pushBtnUpd();{const bb=root.querySelector('#bellBtn');if(bb){const rl=S.role,show=STAFF&&rl&&rl!=='cliente';bb.style.display=show?'':'none';const n=NOTIF.filter(x=>x.ts>NREAD&&(!x.r||x.r.indexOf(rl)>=0||rl==='dueno')).length;bb.innerHTML='\uD83D\uDD14'+(n?'<span class="bellb">'+(n>9?'9+':n)+'</span>':'')}}$('#soundBtn').textContent='Sonido: '+(S.sound?'sí':'no')+' · '+(online?'en línea':'sin conexión');const rb=root.querySelector('[data-a=reset]');if(rb)rb.style.display=PROD?'none':'';
+ pushBtnUpd();{const bb=root.querySelector('#bellBtn');if(bb){const rl=S.role,show=STAFF&&rl&&rl!=='cliente';bb.style.display=show?'':'none';const n=NOTIF.filter(x=>x.ts>NREAD&&(!x.r||x.r.indexOf(rl)>=0||rl==='dueno')).length;bb.innerHTML='\uD83D\uDD14'+(n?'<span class="bellb">'+(n>9?'9+':n)+'</span>':'')}}sbUpd();const rb=root.querySelector('[data-a=reset]');if(rb)rb.style.display=PROD?'none':'';
 }
 
 
@@ -1033,6 +1033,7 @@ function snapNow(){
 }
 function reseedKeep(){const k={role:S.role,verCli:S.verCli,auth:S.auth,dpin:S.dpin,me:S.me,mesaTok:S.mesaTok};if(S.modal&&(S.modal.type==='pin'||S.modal.type==='pin2'))k.modal=S.modal;seed();Object.assign(S,k);if(QRMESA){S.cli.mesa=QRMESA;S.cli.mt=QRT}}
 let UNS=0,denAt=0;
+function sbUpd(){const b=$('#soundBtn');if(!b)return;b.textContent='Sonido: '+(S.sound?'sí':'no')+' · '+(online?'en línea':'sin conexión')+(UNS>0?' · ⚠ '+UNS+' cobro(s) sin guardar':'');b.style.background=UNS>0?'#ff5a3c':'';b.style.color=UNS>0?'#fff':''}
 function lastInit(){
  LAST=snapNow();
  if(!STAFF)return;
@@ -1069,7 +1070,7 @@ async function tick(){
    if(!r.ok)throw new Error('sync');resp=await r.json();
    {const ak=resp&&resp.ack;let falt=0;
    Object.keys(push.cols).forEach(name=>push.cols[name].forEach(e=>{if(ak&&!(ak[name]||[]).includes(e.k)){if(name==='tickets')falt++;return}LAST.cols[name]=LAST.cols[name]||{};LAST.cols[name][e.k]=cur.cols[name][e.k];UU[name+'|'+e.k]=e.u}));
-   UNS=falt;
+   UNS=falt;sbUpd();
    if(resp&&resp.den&&resp.den.tickets&&resp.den.tickets.length&&Date.now()-denAt>30000){denAt=Date.now();toast('⚠ '+resp.den.tickets.length+' cobro(s) NO se guardaron en el servidor. Cierra sesión y entra de nuevo a Caja con tu contraseña; no cierres esta pantalla.')}}
    Object.keys(push.kv).forEach(k=>{LAST.kv[k]=cur.kv[k];UU['kv|'+k]=push.kv[k].u});
   }else{
@@ -1165,6 +1166,26 @@ function dResenas(){
  let h='<div class="card stack"><h3>Reseñas de clientes</h3><div class="small muted">Los clientes ven primero las más relevantes (con foto y buena calificación). Aquí puedes ocultar las que no convengan; al ocultar, su calificación deja de contar.</div>';
  if(!rs.length)return h+'<div class="small muted">Aún no hay reseñas.</div></div>';
  rs.forEach(x=>{const p=PM(x.pid);h+='<div class="stack" style="gap:4px;'+(x.hide?'opacity:.5':'')+'"><div class="row between"><span class="b small">'+esc(x.user)+(x.u4?' <span class="xs muted">· WhatsApp ···'+esc(x.u4)+'</span>':'')+' · '+esc(p?p.name:x.pid)+'</span>'+starsHtml(x.stars)+'</div>'+(x.foto?'<img src="'+esc(x.foto)+'" loading="lazy" alt="" style="width:100%;max-height:120px;object-fit:cover;border-radius:10px">':'')+'<div class="small">'+esc(x.text)+'</div><div class="row between"><span class="xs muted">'+ago(x.ts)+(x.hide?' · oculta':'')+'</span><button class="btn sm" data-a="rhide" data-k="'+x.ts+'_'+esc(x.pid)+'">'+(x.hide?'Mostrar':'Ocultar')+'</button></div></div><hr>'});
+ return h+'</div>'}
+/* Integridad: huecos en tickets, cobros sin confirmar, rechazos del servidor y respaldos diarios (solo Dueño) */
+function integLoad(force){
+ const g=S.integ=S.integ||{};if(g.loading||(g.loaded&&!force))return;g.loading=true;
+ Promise.all(['bitacora','respaldos'].map(a=>fetch(SAPI+'?admin='+a,{cache:'no-store',headers:hdr()}).then(r=>r.ok?r.json():{items:[]}).catch(()=>({items:[]})))).then(r=>{g.bit=r[0].items||[];g.resp=r[1].items||[];g.loading=false;g.loaded=true;render()})}
+function dIntegridad(){
+ integLoad(false);const g=S.integ||{};
+ const d0=new Date();d0.setHours(0,0,0,0);const hoy=S.tickets.filter(t=>t.ts>=d0.getTime()&&t.id<100000).map(t=>t.id).sort((a,b)=>a-b);
+ let falt=[];if(hoy.length>1){const set={};hoy.forEach(x=>set[x]=1);for(let i=hoy[0];i<=hoy[hoy.length-1]&&falt.length<20;i++)if(!set[i])falt.push(i)}
+ const dia=Date.now()-864e5,bit=(g.bit||[]).filter(x=>x.ts>dia&&(x.ev==='cobro_rechazado'||x.ev==='sesion_caducada'||x.ev==='reset_bloqueado'));
+ const ok=!UNS&&!falt.length&&!bit.length;
+ let h='<div class="card stack"><h3>Integridad de cobros y respaldos</h3><div class="row between"><span>Estado</span><span class="status '+(ok?'s-good':'s-warn')+'">'+(ok?'Todo en orden':'Revisar')+'</span></div>';
+ if(UNS)h+='<div class="banner warn small">'+UNS+' cobro(s) de este dispositivo sin confirmar por el servidor.</div>';
+ if(falt.length)h+='<div class="banner warn small">Hoy faltan los tickets '+falt.map(x=>'#'+x).join(', ')+'. Pueden estar en otro dispositivo sin sincronizar o perdidos.</div>';
+ if(bit.length)h+='<div class="banner warn small">En las últimas 24 h el servidor rechazó o avisó '+bit.length+' vez/veces (ver bitácora abajo).</div>';
+ h+='<div class="small muted">Respaldos diarios (se actualizan solos durante el día):</div>';
+ h+=(g.resp&&g.resp.length)?g.resp.slice(0,14).map(x=>'<div class="row between small"><span>'+esc(x.dia)+' <span class="xs muted">'+new Date(x.ts).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})+'</span></span><button class="btn ghost sm" data-a="respdl" data-d="'+esc(x.dia)+'">Descargar</button></div>').join(''):'<div class="small muted">'+(g.loaded?'Aún no hay respaldos; se crea el primero con la siguiente venta.':'Cargando…')+'</div>';
+ h+='<button class="btn ghost sm" data-a="respnow">Respaldar ahora</button>';
+ h+='<div class="small muted" style="margin-top:8px">Bitácora del servidor (últimos eventos):</div>';
+ h+=(g.bit&&g.bit.length)?g.bit.slice(0,12).map(x=>'<div class="xs"><b>'+esc(({cobro_rechazado:'Cobro rechazado',sesion_caducada:'Sesión caducada',reset_bloqueado:'Reinicio bloqueado',reset:'Reinicio',produccion:'Paso a producción'})[x.ev]||x.ev)+'</b> · '+new Date(x.ts).toLocaleString('es-MX',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+(x.perfil?' · '+esc(x.perfil):'')+'</div>').join(''):'<div class="xs muted">Sin eventos.</div>';
  return h+'</div>'}
 function dEstiloCfg(){
  if(!CFG.estilos)return'';const p=S.settings.estiloMenu!=='clasico';
@@ -1496,6 +1517,8 @@ root.addEventListener('click',e=>{
    const id=S.tseq++,t={id,k:id+'-'+CID.slice(-6),ts:dd.getTime(),lines:[{uid:'man'+id,pid:'manual',manual:true,name:'Cobro capturado a mano',v:'',mods:[],unit:cta,qty:1,cost:0,status:'entregado'}],sub:cta,disc:0,tip,method:f.met,cliente:{},canal:mx?'mesa':'llevar',mesa:mx?mx.k:null,nombre:who||'Cobro capturado a mano',manual:true,orderIds:[]};
    if(f.met==='Tarjeta')t.folio=String(f.folio).trim();
    t.total=Math.round((cta+tip)*100)/100;S.tickets.push(t);S.modal=null;toast('Cobro guardado: '+mc(t.total));break}
+  case'respnow':fetch(SAPI+'?admin=respaldar',{cache:'no-store',headers:hdr()}).then(r=>{toast(r.ok?'Respaldo hecho':'No se pudo respaldar');if(S.integ)S.integ.loaded=false;render()});return;
+  case'respdl':{const dia=g('d');fetch(SAPI+'?admin=respaldo&dia='+encodeURIComponent(dia),{cache:'no-store',headers:hdr()}).then(r=>r.ok?r.blob():Promise.reject()).then(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='respaldo-'+CFG.slug+'-'+dia+'.json';document.body.appendChild(a);a.click();a.remove()}).catch(()=>toast('No se pudo descargar'));return}
   case'prodask':S.modal={type:'prodask',txt:''};break;
   case'prodgo':{if((S.modal.txt||'').trim().toUpperCase()!=='EMPEZAR'){toast('Escribe EMPEZAR para confirmar');return}S.modal=null;resetServer('produccion');return}
   case'mtipo':S.caja.mt=g('v');break;
