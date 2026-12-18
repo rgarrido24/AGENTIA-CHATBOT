@@ -1,7 +1,10 @@
 /* eslint-disable @next/next/no-img-element */
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { ImageResponse } from 'next/og';
 
-export const runtime = 'edge';
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
 /**
  * GET /api/wallet-hero/tarjeta?m=sellos|puntos|cashback&n=6&meta=10&c=2E7D32&p=Café%20gratis
@@ -12,11 +15,11 @@ const W = 1032;
 const H = 336;
 
 let fuentes: Promise<[ArrayBuffer, ArrayBuffer]> | null = null;
-function cargarFuentes(origen: string) {
-  fuentes ??= Promise.all([
-    fetch(`${origen}/wallet-fonts/Geist-Bold.ttf`).then((r) => r.arrayBuffer()),
-    fetch(`${origen}/wallet-fonts/Geist-SemiBold.ttf`).then((r) => r.arrayBuffer()),
-  ]);
+function cargarFuentes() {
+  const leer = (f: string) =>
+    readFile(path.join(process.cwd(), 'public', 'wallet-fonts', f)).then((b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer);
+  fuentes ??= Promise.all([leer('Geist-Bold.ttf'), leer('Geist-SemiBold.ttf')]);
+  fuentes.catch(() => (fuentes = null));
   return fuentes;
 }
 
@@ -160,7 +163,7 @@ export async function GET(req: Request) {
     );
   }
 
-  const [bold, semi] = await cargarFuentes(new URL(req.url).origin);
+  const [bold, semi] = await cargarFuentes();
   return new ImageResponse(
     (
       <div
