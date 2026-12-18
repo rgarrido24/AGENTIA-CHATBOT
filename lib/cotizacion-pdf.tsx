@@ -15,9 +15,9 @@ const LIGHT_BG = '#F5F5F0';
 const ROW_ALT = '#EFEFEA';
 
 const EMISOR = {
-  razonSocial: 'Garrido Holdings S.A.S. de C.V.',
+  razonSocial: 'Garrido Holdings',
   rfc: 'GHO2606309U4',
-  regimen: 'Persona Moral',
+  regimen: 'Régimen Simplificado de Confianza',
   domicilio: 'Mérida, Yucatán',
 } as const;
 

@@ -68,6 +68,17 @@ export function totalesConceptos(conceptos: ConceptoCFDI[]) {
   };
 }
 
+function envioConcepto(valorUnitario: number): ConceptoCFDI {
+  return {
+    claveProdServ: CLAVE_ENVIO,
+    claveUnidad: 'E48',
+    unidad: 'Servicio',
+    cantidad: 1,
+    descripcion: 'Servicio de envío',
+    valorUnitario,
+  };
+}
+
 /** Cotización CWF (precios con IVA incluido) → conceptos CFDI (valor unitario sin IVA). */
 export function conceptosDesdeCotizacion(cot: CwfCotizacion): ConceptoCFDI[] {
   const conceptos: ConceptoCFDI[] = cot.productos
@@ -82,14 +93,21 @@ export function conceptosDesdeCotizacion(cot: CwfCotizacion): ConceptoCFDI[] {
     }));
 
   if (cot.envio > 0) {
-    conceptos.push({
-      claveProdServ: CLAVE_ENVIO,
-      claveUnidad: 'E48',
-      unidad: 'Servicio',
-      cantidad: 1,
-      descripcion: 'Servicio de envío',
-      valorUnitario: round2(cot.envio / (1 + IVA)),
-    });
+    // El envío se cobró con IVA incluido. Se busca el valor unitario (a 2 decimales) con el que el
+    // total del CFDI cuadre al centavo con lo que pagó el cliente (el redondeo de las líneas puede
+    // desviar 1-2 centavos).
+    const base = round2(cot.envio / (1 + IVA));
+    let mejor = base;
+    let dif = Infinity;
+    for (let k = -3; k <= 3; k++) {
+      const vu = round2(base + k / 100);
+      const d = Math.abs(totalesConceptos([...conceptos, envioConcepto(vu)]).total - cot.total);
+      if (d < dif - 1e-9) {
+        dif = d;
+        mejor = vu;
+      }
+    }
+    conceptos.push(envioConcepto(mejor));
   }
   return conceptos;
 }
