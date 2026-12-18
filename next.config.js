@@ -69,6 +69,10 @@ const nextConfig = {
   poweredByHeader: false,
   trailingSlash: false,
   productionBrowserSourceMaps: false,
+  // El type-check/lint de `next build` se come >2 GB de RAM y tumba el build en Render (OOM).
+  // Se valida aparte con `npm run typecheck` antes de subir.
+  typescript: { ignoreBuildErrors: true },
+  eslint: { ignoreDuringBuilds: true },
   compiler: {
     // En prod solo quita console.log/debug; console.error/warn siguen visibles en Render
     removeConsole: process.env.NODE_ENV === 'production' ? { exclude: ['error', 'warn'] } : false,
