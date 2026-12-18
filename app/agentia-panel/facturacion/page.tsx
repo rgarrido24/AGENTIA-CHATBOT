@@ -869,8 +869,8 @@ function FacturacionPage() {
                           </td>
                           <td style={{ padding: '10px 14px' }}>
                             <div style={{ display: 'flex', gap: 6 }}>
-                              {f.pdfUrl && (
-                                <a href={f.pdfUrl} target="_blank" rel="noopener noreferrer" style={{
+                              {f.uuid && (
+                                <a href={`/api/facturacion/pdf/${f.uuid}`} target="_blank" rel="noopener noreferrer" style={{
                                   background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)',
                                   borderRadius: 6, padding: '4px 8px', cursor: 'pointer',
                                   display: 'flex', alignItems: 'center', gap: 4,
@@ -889,7 +889,7 @@ function FacturacionPage() {
                                   <ExternalLink size={11} /> XML
                                 </a>
                               )}
-                              {!f.pdfUrl && !f.xmlUrl && <span style={{ color: '#3d4f6b', fontSize: 11 }}>—</span>}
+                              {!f.uuid && !f.xmlUrl && <span style={{ color: '#3d4f6b', fontSize: 11 }}>—</span>}
                             </div>
                           </td>
                         </tr>

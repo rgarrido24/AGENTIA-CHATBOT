@@ -30,7 +30,7 @@ export async function GET(req: NextRequest) {
 
     const [items, total] = await Promise.all([
       col
-        .find(filter)
+        .find(filter, { projection: { xml: 0 } }) // el XML es pesado; se pide en /pdf/[uuid]
         .sort({ createdAt: -1 })
         .skip((page - 1) * limit)
         .limit(limit)

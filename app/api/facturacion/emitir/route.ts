@@ -83,6 +83,7 @@ export async function POST(req: NextRequest) {
       estado: 'vigente',
       xmlUrl: result.xmlUrl,
       pdfUrl: result.pdfUrl,
+      xml: result.cfdiSellado, // para generar el PDF con el diseño de la marca
       clientId: body.clientId,
       createdBy: 'api',
       createdAt: new Date(),
