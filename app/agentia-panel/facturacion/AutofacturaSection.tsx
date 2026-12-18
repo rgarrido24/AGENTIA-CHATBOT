@@ -25,17 +25,17 @@ const ESTADO: Record<Item['estado'], { label: string; color: string }> = {
   pendiente: { label: 'Esperando al cliente', color: '#fbbf24' },
   procesando: { label: 'Timbrando…', color: '#60a5fa' },
   facturada: { label: 'Facturada', color: '#4ade80' },
-  cancelada: { label: 'Cancelada', color: '#6b7a99' },
+  cancelada: { label: 'Cancelada', color: 'var(--fx-muted)' },
   vencida: { label: 'Vencida', color: '#f87171' },
 };
 
-const card = { background: '#0f1623', border: '1px solid #1c2740', borderRadius: 12 } as const;
+const card = { background: 'var(--fx-surface)', border: '1px solid rgba(255,255,255,0.10)', borderRadius: 12 } as const;
 const input = {
-  background: '#0b111c', border: '1px solid #26334f', borderRadius: 8, padding: '8px 10px',
-  color: '#dbe5f7', fontSize: 13, width: '100%', boxSizing: 'border-box',
+  background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.14)', borderRadius: 8, padding: '8px 10px',
+  color: 'var(--fx-text)', fontSize: 13, width: '100%', boxSizing: 'border-box',
 } as const;
 const btn = {
-  background: 'rgba(59,130,246,0.14)', border: '1px solid rgba(59,130,246,0.35)', color: '#8cb8ff',
+  background: 'color-mix(in srgb, var(--fx-accent) 14%, transparent)', border: '1px solid color-mix(in srgb, var(--fx-accent) 35%, transparent)', color: 'var(--fx-accent-soft)',
   borderRadius: 8, padding: '7px 12px', fontSize: 12, fontWeight: 600, cursor: 'pointer',
   display: 'inline-flex', alignItems: 'center', gap: 6,
 } as const;
@@ -147,9 +147,9 @@ export default function AutofacturaSection({ onToast }: { onToast: (m: string) =
   return (
     <div style={{ ...card, padding: 18 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
-        <Link2 size={16} color="#8cb8ff" />
-        <div style={{ color: '#dbe5f7', fontWeight: 700, fontSize: 14 }}>Autofactura para clientes</div>
-        <div style={{ color: '#6b7a99', fontSize: 12, flex: 1, minWidth: 180 }}>
+        <Link2 size={16} color="var(--fx-accent-soft)" />
+        <div style={{ color: 'var(--fx-text)', fontWeight: 700, fontSize: 14 }}>Autofactura para clientes</div>
+        <div style={{ color: 'var(--fx-muted)', fontSize: 12, flex: 1, minWidth: 180 }}>
           Un link por venta confirmada: el cliente captura sus datos y se factura solo.
         </div>
         <button onClick={cargar} style={btn} title="Actualizar"><RefreshCw size={12} /></button>
@@ -157,11 +157,11 @@ export default function AutofacturaSection({ onToast }: { onToast: (m: string) =
       </div>
 
       {open && (
-        <div style={{ ...card, background: '#0b111c', padding: 14, marginBottom: 14, display: 'grid', gap: 10 }}>
+        <div style={{ ...card, background: 'rgba(0,0,0,0.25)', padding: 14, marginBottom: 14, display: 'grid', gap: 10 }}>
           <div style={{ display: 'flex', gap: 8 }}>
             <button onClick={() => setModo('cotizacion')} style={{ ...btn, opacity: modo === 'cotizacion' ? 1 : 0.5 }}>Cotización CWF confirmada</button>
             <button onClick={() => setModo('manual')} style={{ ...btn, opacity: modo === 'manual' ? 1 : 0.5 }}>Venta manual</button>
-            <button onClick={() => setOpen(false)} style={{ ...btn, marginLeft: 'auto', background: 'none', borderColor: '#26334f', color: '#6b7a99' }}><X size={12} /></button>
+            <button onClick={() => setOpen(false)} style={{ ...btn, marginLeft: 'auto', background: 'none', borderColor: 'rgba(255,255,255,0.14)', color: 'var(--fx-muted)' }}><X size={12} /></button>
           </div>
 
           {modo === 'cotizacion' ? (
@@ -173,7 +173,7 @@ export default function AutofacturaSection({ onToast }: { onToast: (m: string) =
                 ))}
               </select>
             ) : (
-              <div style={{ color: '#6b7a99', fontSize: 12 }}>No hay cotizaciones confirmadas pendientes de facturar.</div>
+              <div style={{ color: 'var(--fx-muted)', fontSize: 12 }}>No hay cotizaciones confirmadas pendientes de facturar.</div>
             )
           ) : (
             <div style={{ display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
@@ -199,20 +199,20 @@ export default function AutofacturaSection({ onToast }: { onToast: (m: string) =
       )}
 
       {loading ? (
-        <div style={{ color: '#6b7a99', fontSize: 12 }}>Cargando…</div>
+        <div style={{ color: 'var(--fx-muted)', fontSize: 12 }}>Cargando…</div>
       ) : !items.length ? (
-        <div style={{ color: '#6b7a99', fontSize: 12 }}>Aún no hay links. Crea el primero con “Nuevo link”.</div>
+        <div style={{ color: 'var(--fx-muted)', fontSize: 12 }}>Aún no hay links. Crea el primero con “Nuevo link”.</div>
       ) : (
         <div style={{ display: 'grid', gap: 8 }}>
           {items.map((it) => {
             const e = ESTADO[it.estado];
             return (
-              <div key={it.token} style={{ background: '#0b111c', border: '1px solid #1c2740', borderRadius: 10, padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <div key={it.token} style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.10)', borderRadius: 10, padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                 <div style={{ flex: 1, minWidth: 180 }}>
-                  <div style={{ color: '#dbe5f7', fontSize: 13, fontWeight: 600 }}>
+                  <div style={{ color: 'var(--fx-text)', fontSize: 13, fontWeight: 600 }}>
                     {it.origen.folio || 'Venta manual'} · {fmt(it.total)}
                   </div>
-                  <div style={{ color: '#6b7a99', fontSize: 11 }}>
+                  <div style={{ color: 'var(--fx-muted)', fontSize: 11 }}>
                     {it.marca === 'cwf' ? 'CWF' : 'Agentia'}
                     {it.clienteHint?.nombre ? ` · ${it.clienteHint.nombre}` : ''}
                     {it.estado === 'facturada' && it.serie ? ` · ${it.serie}-${it.folioFactura} · ${it.receptorNombre || ''}` : ''}

@@ -72,8 +72,8 @@ const MARCAS: MarcaInfo[] = [
   {
     id: 'agentia',
     label: 'Agentia Software',
-    color: '#3b82f6',
-    accent: '#60a5fa',
+    color: '#4caf50',
+    accent: '#8fd19a',
     logoText: 'A·',
     serie: 'AG',
     regimenFiscal: '626',
@@ -82,8 +82,8 @@ const MARCAS: MarcaInfo[] = [
   {
     id: 'cwf',
     label: 'CWF México',
-    color: '#f59e0b',
-    accent: '#fbbf24',
+    color: '#C47D2E',
+    accent: '#E0A862',
     logoText: 'CWF',
     serie: 'CW',
     regimenFiscal: '626',
@@ -92,20 +92,21 @@ const MARCAS: MarcaInfo[] = [
 ];
 
 const CLAVES_PROD = [
-  { clave: '31211707', desc: 'Flood CWF-UV (la que usas en CWF)' },
-  { clave: '81112105', desc: 'Servicios de software de aplicación' },
-  { clave: '81111500', desc: 'Consultoría en TI' },
+  { clave: '31211707', desc: 'Flood CWF-UV (producto CWF)' },
+  { clave: '78101800', desc: 'Envío / transporte de carga' },
+  { clave: '81112105', desc: 'Suscripción de software (Agentia)' },
   { clave: '81112101', desc: 'Desarrollo de software' },
-  { clave: '73111600', desc: 'Servicios de publicidad' },
-  { clave: '84111500', desc: 'Servicios empresariales generales' },
+  { clave: '81111500', desc: 'Consultoría en TI' },
+  { clave: '73111600', desc: 'Publicidad' },
+  { clave: '84111500', desc: 'Servicios empresariales' },
 ];
 
 const CLAVES_UNIDAD = [
-  { clave: '5C', desc: 'Galón (US) (la que usas en CWF)' },
-  { clave: 'E48', desc: 'Servicio' },
+  { clave: '5C', desc: 'Galón (US)' },
+  { clave: 'H87', desc: 'Pieza (cubeta, unidad)' },
+  { clave: 'E48', desc: 'Servicio (envío, software)' },
+  { clave: 'MO', desc: 'Mes (mensualidad)' },
   { clave: 'ACT', desc: 'Actividad' },
-  { clave: 'MO', desc: 'Mes' },
-  { clave: 'H87', desc: 'Pieza' },
 ];
 
 const USO_CFDI = [
@@ -122,8 +123,21 @@ const REGIMENES = [
   { clave: '626', desc: '626 — Régimen Simplificado de Confianza' },
 ];
 
+// Temas del panel de facturación (se cambian con variables CSS según la marca activa)
+const TEMA_AGENTIA: React.CSSProperties = {
+  ['--fx-bg' as string]: '#0b120d', ['--fx-surface' as string]: '#111b13', ['--fx-text' as string]: '#e6efe7',
+  ['--fx-muted' as string]: '#7f9a84', ['--fx-muted2' as string]: '#9db3a1', ['--fx-accent' as string]: '#4caf50',
+  ['--fx-accent-soft' as string]: '#8fd19a', ['--fx-ph' as string]: '#46604b',
+};
+const TEMA_CWF: React.CSSProperties = {
+  ['--fx-bg' as string]: '#0f1a10', ['--fx-surface' as string]: '#1A2E1A', ['--fx-text' as string]: '#F5F5F0',
+  ['--fx-muted' as string]: '#9aa795', ['--fx-muted2' as string]: '#b6bfb0', ['--fx-accent' as string]: '#C47D2E',
+  ['--fx-accent-soft' as string]: '#E0A862', ['--fx-ph' as string]: '#5d6e58',
+};
+const temaDe = (m: Marca | 'todas') => (m === 'cwf' ? TEMA_CWF : TEMA_AGENTIA);
+
 const BRAND = {
-  bg: '#0a0f1a',
+  bg: 'var(--fx-bg)',
   card: 'rgba(255,255,255,0.04)',
   border: 'rgba(255,255,255,0.10)',
 };
@@ -147,6 +161,40 @@ function getMarca(id: Marca) {
 }
 
 // ─── Componente Logo por marca ────────────────────────────────────────────────
+
+function ClaveSelect({ value, onChange, options, maxLength, soloDigitos }: {
+  value: string; onChange: (v: string) => void;
+  options: { clave: string; desc: string }[]; maxLength: number; soloDigitos?: boolean;
+}) {
+  const conocida = options.some(o => o.clave === value);
+  const [otra, setOtra] = useState(!conocida && value !== '');
+  return (
+    <div>
+      <select
+        style={inputStyle}
+        value={otra || !conocida ? '__otra' : value}
+        onChange={e => {
+          if (e.target.value === '__otra') { setOtra(true); return; }
+          setOtra(false);
+          onChange(e.target.value);
+        }}
+      >
+        {options.map(o => <option key={o.clave} value={o.clave}>{o.clave} ({o.desc})</option>)}
+        <option value="__otra">Otra clave…</option>
+      </select>
+      {(otra || !conocida) && (
+        <input
+          style={{ ...inputStyle, marginTop: 6 }}
+          value={value}
+          maxLength={maxLength}
+          placeholder="Escribe la clave"
+          inputMode={soloDigitos ? 'numeric' : 'text'}
+          onChange={e => onChange(soloDigitos ? e.target.value.replace(/\D/g, '') : e.target.value.toUpperCase())}
+        />
+      )}
+    </div>
+  );
+}
 
 function conceptoBase(marca: Marca): Concepto {
   return marca === 'cwf'
@@ -274,10 +322,10 @@ function ModalEmitir({
       position: 'fixed', inset: 0, zIndex: 50,
       background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      padding: '16px',
+      padding: '16px', ...temaDe(marca),
     }} onClick={e => e.target === e.currentTarget && onClose()}>
       <div style={{
-        background: '#0e1527', border: `1px solid ${BRAND.border}`,
+        background: 'var(--fx-surface)', border: `1px solid ${BRAND.border}`,
         borderRadius: 16, width: '100%', maxWidth: 640,
         maxHeight: '90vh', overflowY: 'auto',
         display: 'flex', flexDirection: 'column',
@@ -286,15 +334,15 @@ function ModalEmitir({
         <div style={{
           padding: '20px 24px 16px', borderBottom: `1px solid ${BRAND.border}`,
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          position: 'sticky', top: 0, background: '#0e1527', zIndex: 1,
+          position: 'sticky', top: 0, background: 'var(--fx-surface)', zIndex: 1,
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <Receipt size={18} color="#60a5fa" />
-            <span style={{ color: '#f0f4ff', fontWeight: 700, fontSize: 15 }}>
+            <Receipt size={18} color="var(--fx-accent-soft)" />
+            <span style={{ color: 'var(--fx-text)', fontWeight: 700, fontSize: 15 }}>
               Nueva Factura
             </span>
           </div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#6b7a99', padding: 4 }}>
+          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--fx-muted)', padding: 4 }}>
             <X size={18} />
           </button>
         </div>
@@ -319,8 +367,8 @@ function ModalEmitir({
                 }}>
                   <MarcaBadge marca={m.id} size="sm" />
                   <div style={{ textAlign: 'left' }}>
-                    <div style={{ color: marca === m.id ? m.accent : '#c9d8ef', fontSize: 13, fontWeight: 600 }}>{m.label}</div>
-                    <div style={{ color: '#6b7a99', fontSize: 11 }}>Serie {m.serie} · RFC GHO2606309U4</div>
+                    <div style={{ color: marca === m.id ? m.accent : 'var(--fx-text)', fontSize: 13, fontWeight: 600 }}>{m.label}</div>
+                    <div style={{ color: 'var(--fx-muted)', fontSize: 11 }}>Serie {m.serie} · RFC GHO2606309U4</div>
                   </div>
                 </button>
               ))}
@@ -385,9 +433,9 @@ function ModalEmitir({
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
               <label style={labelStyle}>Conceptos</label>
               <button onClick={addConcepto} style={{
-                background: 'rgba(59,130,246,0.15)', border: '1px solid rgba(59,130,246,0.3)',
+                background: 'color-mix(in srgb, var(--fx-accent) 15%, transparent)', border: '1px solid color-mix(in srgb, var(--fx-accent) 30%, transparent)',
                 borderRadius: 8, padding: '4px 10px', cursor: 'pointer',
-                display: 'flex', alignItems: 'center', gap: 5, color: '#60a5fa', fontSize: 12,
+                display: 'flex', alignItems: 'center', gap: 5, color: 'var(--fx-accent-soft)', fontSize: 12,
               }}>
                 <Plus size={12} /> Agregar
               </button>
@@ -398,7 +446,7 @@ function ModalEmitir({
                 borderRadius: 10, padding: '12px 14px', marginBottom: 10,
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                  <span style={{ color: '#6b7a99', fontSize: 12 }}>Concepto {i + 1}</span>
+                  <span style={{ color: 'var(--fx-muted)', fontSize: 12 }}>Concepto {i + 1}</span>
                   {conceptos.length > 1 && (
                     <button onClick={() => removeConcepto(i)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444', padding: 0 }}>
                       <Trash2 size={13} />
@@ -413,19 +461,11 @@ function ModalEmitir({
                   </div>
                   <div>
                     <label style={sublabelStyle}>Clave Prod/Serv SAT</label>
-                    <input style={inputStyle} list="claves-prod" inputMode="numeric" maxLength={8} value={c.claveProdServ}
-                      onChange={e => updateConcepto(i, 'claveProdServ', e.target.value.replace(/\D/g, ''))} />
-                    <datalist id="claves-prod">
-                      {CLAVES_PROD.map(p => <option key={p.clave} value={p.clave}>{p.desc}</option>)}
-                    </datalist>
+                    <ClaveSelect value={c.claveProdServ} onChange={v => updateConcepto(i, 'claveProdServ', v)} options={CLAVES_PROD} maxLength={8} soloDigitos />
                   </div>
                   <div>
                     <label style={sublabelStyle}>Clave Unidad</label>
-                    <input style={inputStyle} list="claves-unidad" maxLength={3} value={c.claveUnidad}
-                      onChange={e => updateConcepto(i, 'claveUnidad', e.target.value.toUpperCase())} />
-                    <datalist id="claves-unidad">
-                      {CLAVES_UNIDAD.map(u => <option key={u.clave} value={u.clave}>{u.desc}</option>)}
-                    </datalist>
+                    <ClaveSelect value={c.claveUnidad} onChange={v => updateConcepto(i, 'claveUnidad', v)} options={CLAVES_UNIDAD} maxLength={3} />
                   </div>
                   <div>
                     <label style={sublabelStyle}>Cantidad</label>
@@ -446,10 +486,10 @@ function ModalEmitir({
               background: `${marcaActual.color}10`, border: `1px solid ${marcaActual.color}30`,
               borderRadius: 10, padding: '12px 16px',
             }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#8898b4', marginBottom: 4 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--fx-muted2)', marginBottom: 4 }}>
                 <span>Subtotal</span><span>{fmt(subtotal)}</span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#8898b4', marginBottom: 6 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--fx-muted2)', marginBottom: 6 }}>
                 <span>IVA 16%</span><span>{fmt(iva)}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 15, fontWeight: 700, color: marcaActual.accent }}>
@@ -498,15 +538,15 @@ function ModalEmitir({
               <span style={{ color: '#86efac', fontSize: 13, fontWeight: 600 }}>Vista previa lista (sin validez fiscal)</span>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <a href={previewUrl} target="_blank" rel="noopener noreferrer" style={{
-                  background: 'rgba(59,130,246,0.15)', border: '1px solid rgba(59,130,246,0.4)', borderRadius: 8,
-                  padding: '8px 12px', color: '#93c5fd', fontSize: 13, textDecoration: 'none', fontWeight: 600,
+                  background: 'color-mix(in srgb, var(--fx-accent) 15%, transparent)', border: '1px solid color-mix(in srgb, var(--fx-accent) 40%, transparent)', borderRadius: 8,
+                  padding: '8px 12px', color: 'var(--fx-accent-soft)', fontSize: 13, textDecoration: 'none', fontWeight: 600,
                 }}>Abrir vista previa</a>
                 <a href={previewUrl} download={`vista-previa-factura-${marca}.pdf`} style={{
                   background: 'rgba(255,255,255,0.06)', border: `1px solid ${BRAND.border}`, borderRadius: 8,
                   padding: '8px 12px', color: '#cbd5e1', fontSize: 13, textDecoration: 'none',
                 }}>Descargar para mi contador</a>
               </div>
-              <span style={{ color: '#6b7a99', fontSize: 11 }}>
+              <span style={{ color: 'var(--fx-muted)', fontSize: 11 }}>
                 Si cambias algo del formulario, vuelve a generar la vista previa antes de emitir.
               </span>
             </div>
@@ -560,7 +600,7 @@ function ModalCliente({
       display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
     }} onClick={e => e.target === e.currentTarget && onClose()}>
       <div style={{
-        background: '#0e1527', border: `1px solid ${BRAND.border}`,
+        background: 'var(--fx-surface)', border: `1px solid ${BRAND.border}`,
         borderRadius: 16, width: '100%', maxWidth: 480,
       }}>
         <div style={{
@@ -568,12 +608,12 @@ function ModalCliente({
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Building2 size={16} color="#60a5fa" />
-            <span style={{ color: '#f0f4ff', fontWeight: 700, fontSize: 14 }}>
+            <Building2 size={16} color="var(--fx-accent-soft)" />
+            <span style={{ color: 'var(--fx-text)', fontWeight: 700, fontSize: 14 }}>
               {inicial ? 'Editar Cliente' : 'Agregar Cliente'}
             </span>
           </div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#6b7a99' }}>
+          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--fx-muted)' }}>
             <X size={16} />
           </button>
         </div>
@@ -615,8 +655,8 @@ function ModalCliente({
             </div>
           </div>
           <button onClick={save} disabled={!data.rfc || !data.nombre} style={{
-            background: 'rgba(59,130,246,0.2)', border: '1px solid rgba(59,130,246,0.4)',
-            borderRadius: 10, padding: '10px', color: '#93c5fd', fontWeight: 600,
+            background: 'color-mix(in srgb, var(--fx-accent) 20%, transparent)', border: '1px solid color-mix(in srgb, var(--fx-accent) 40%, transparent)',
+            borderRadius: 10, padding: '10px', color: 'var(--fx-accent-soft)', fontWeight: 600,
             fontSize: 14, cursor: 'pointer', marginTop: 4,
           }}>
             Guardar Cliente
@@ -631,15 +671,15 @@ function ModalCliente({
 
 const labelStyle: React.CSSProperties = {
   display: 'block', fontSize: 12, fontWeight: 600,
-  color: '#8898b4', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8,
+  color: 'var(--fx-muted2)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8,
 };
 const sublabelStyle: React.CSSProperties = {
-  display: 'block', fontSize: 11, color: '#6b7a99', marginBottom: 4,
+  display: 'block', fontSize: 11, color: 'var(--fx-muted)', marginBottom: 4,
 };
 const inputStyle: React.CSSProperties = {
   width: '100%', background: 'rgba(255,255,255,0.05)',
   border: '1px solid rgba(255,255,255,0.12)', borderRadius: 8,
-  padding: '8px 10px', color: '#e2eaf8', fontSize: 13,
+  padding: '8px 10px', color: 'var(--fx-text)', fontSize: 13,
   outline: 'none',
 };
 
@@ -726,15 +766,15 @@ function FacturacionPage() {
 
   return (
     <div style={{
-      minHeight: '100vh', background: BRAND.bg,
+      minHeight: '100vh', background: BRAND.bg, ...temaDe(marcaFilter),
       fontFamily: 'system-ui, -apple-system, sans-serif',
       paddingBottom: 40,
     }}>
       <style>{`
         @keyframes spin { to { transform: rotate(360deg); } }
-        select option { background: #0e1527; }
-        input::placeholder { color: #3d4f6b; }
-        input:focus, select:focus { border-color: rgba(59,130,246,0.5) !important; outline: none; }
+        select option { background: var(--fx-surface); }
+        input::placeholder { color: var(--fx-ph); }
+        input:focus, select:focus { border-color: color-mix(in srgb, var(--fx-accent) 50%, transparent) !important; outline: none; }
         ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
       `}</style>
@@ -745,25 +785,25 @@ function FacturacionPage() {
         display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10,
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <FileText size={20} color="#60a5fa" />
-          <span style={{ color: '#f0f4ff', fontWeight: 700, fontSize: 17 }}>Facturación</span>
+          <FileText size={20} color="var(--fx-accent-soft)" />
+          <span style={{ color: 'var(--fx-text)', fontWeight: 700, fontSize: 17 }}>Facturación</span>
           <span style={{
-            background: 'rgba(59,130,246,0.15)', border: '1px solid rgba(59,130,246,0.3)',
-            borderRadius: 20, padding: '2px 10px', fontSize: 11, color: '#93c5fd',
+            background: 'color-mix(in srgb, var(--fx-accent) 15%, transparent)', border: '1px solid color-mix(in srgb, var(--fx-accent) 30%, transparent)',
+            borderRadius: 20, padding: '2px 10px', fontSize: 11, color: 'var(--fx-accent-soft)',
           }}>CFDI 4.0 · GHO2606309U4</span>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <button onClick={() => { setEditingCliente(undefined); setShowCliente(true); }} style={{
             background: BRAND.card, border: `1px solid ${BRAND.border}`,
             borderRadius: 8, padding: '7px 14px', cursor: 'pointer',
-            display: 'flex', alignItems: 'center', gap: 6, color: '#c9d8ef', fontSize: 13,
+            display: 'flex', alignItems: 'center', gap: 6, color: 'var(--fx-text)', fontSize: 13,
           }}>
             <Building2 size={14} /> Clientes
           </button>
           <button onClick={() => setShowEmitir(true)} style={{
-            background: 'rgba(59,130,246,0.2)', border: '1px solid rgba(59,130,246,0.4)',
+            background: 'color-mix(in srgb, var(--fx-accent) 20%, transparent)', border: '1px solid color-mix(in srgb, var(--fx-accent) 40%, transparent)',
             borderRadius: 8, padding: '7px 16px', cursor: 'pointer',
-            display: 'flex', alignItems: 'center', gap: 6, color: '#93c5fd', fontWeight: 600, fontSize: 13,
+            display: 'flex', alignItems: 'center', gap: 6, color: 'var(--fx-accent-soft)', fontWeight: 600, fontSize: 13,
           }}>
             <Plus size={14} /> Nueva Factura
           </button>
@@ -785,25 +825,25 @@ function FacturacionPage() {
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
                 <MarcaBadge marca={m.id} size="md" />
                 <div>
-                  <div style={{ color: '#c9d8ef', fontWeight: 600, fontSize: 13 }}>{m.label}</div>
-                  <div style={{ color: '#6b7a99', fontSize: 11 }}>Serie {m.serie}</div>
+                  <div style={{ color: 'var(--fx-text)', fontWeight: 600, fontSize: 13 }}>{m.label}</div>
+                  <div style={{ color: 'var(--fx-muted)', fontSize: 11 }}>Serie {m.serie}</div>
                 </div>
               </div>
               <div style={{ color: m.accent, fontSize: 20, fontWeight: 700 }}>{fmt(m.monto)}</div>
-              <div style={{ color: '#6b7a99', fontSize: 12, marginTop: 2 }}>{m.count} facturas emitidas</div>
+              <div style={{ color: 'var(--fx-muted)', fontSize: 12, marginTop: 2 }}>{m.count} facturas emitidas</div>
             </div>
           ))}
 
           {/* Total general */}
           <div style={{
-            background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.2)',
+            background: 'color-mix(in srgb, var(--fx-accent) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--fx-accent) 20%, transparent)',
             borderRadius: 12, padding: '16px 18px',
           }}>
-            <div style={{ color: '#8898b4', fontSize: 11, marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Total acumulado</div>
-            <div style={{ color: '#60a5fa', fontSize: 22, fontWeight: 700 }}>
+            <div style={{ color: 'var(--fx-muted2)', fontSize: 11, marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Total acumulado</div>
+            <div style={{ color: 'var(--fx-accent-soft)', fontSize: 22, fontWeight: 700 }}>
               {fmt(facturas.reduce((s, f) => s + f.total, 0))}
             </div>
-            <div style={{ color: '#6b7a99', fontSize: 12, marginTop: 2 }}>{total} facturas · todas las marcas</div>
+            <div style={{ color: 'var(--fx-muted)', fontSize: 12, marginTop: 2 }}>{total} facturas · todas las marcas</div>
           </div>
         </div>
 
@@ -812,7 +852,7 @@ function FacturacionPage() {
         {/* Clientes guardados */}
         {clientes.length > 0 && (
           <div>
-            <div style={{ color: '#6b7a99', fontSize: 11, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 10 }}>Clientes Guardados</div>
+            <div style={{ color: 'var(--fx-muted)', fontSize: 11, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 10 }}>Clientes Guardados</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {clientes.map(c => (
                 <div key={c.rfc} style={{
@@ -820,14 +860,14 @@ function FacturacionPage() {
                   borderRadius: 8, padding: '8px 12px',
                   display: 'flex', alignItems: 'center', gap: 8,
                 }}>
-                  <Building2 size={13} color="#6b7a99" />
+                  <Building2 size={13} color="var(--fx-muted)" />
                   <div>
-                    <div style={{ color: '#c9d8ef', fontSize: 13, fontWeight: 500 }}>{c.alias || c.nombre}</div>
-                    <div style={{ color: '#6b7a99', fontSize: 11 }}>{c.rfc}</div>
+                    <div style={{ color: 'var(--fx-text)', fontSize: 13, fontWeight: 500 }}>{c.alias || c.nombre}</div>
+                    <div style={{ color: 'var(--fx-muted)', fontSize: 11 }}>{c.rfc}</div>
                   </div>
                   <div style={{ display: 'flex', gap: 4, marginLeft: 4 }}>
                     <button onClick={() => { setEditingCliente(c); setShowCliente(true); }} style={{
-                      background: 'none', border: 'none', cursor: 'pointer', color: '#4b6a99', padding: 2,
+                      background: 'none', border: 'none', cursor: 'pointer', color: 'var(--fx-muted)', padding: 2,
                     }}><Pencil size={12} /></button>
                     <button onClick={() => deleteCliente(c.rfc)} style={{
                       background: 'none', border: 'none', cursor: 'pointer', color: '#6b2d2d', padding: 2,
@@ -836,9 +876,9 @@ function FacturacionPage() {
                 </div>
               ))}
               <button onClick={() => { setEditingCliente(undefined); setShowCliente(true); }} style={{
-                background: 'rgba(59,130,246,0.08)', border: '1px dashed rgba(59,130,246,0.3)',
+                background: 'color-mix(in srgb, var(--fx-accent) 8%, transparent)', border: '1px dashed color-mix(in srgb, var(--fx-accent) 30%, transparent)',
                 borderRadius: 8, padding: '8px 12px', cursor: 'pointer',
-                display: 'flex', alignItems: 'center', gap: 6, color: '#4b7aab', fontSize: 12,
+                display: 'flex', alignItems: 'center', gap: 6, color: 'var(--fx-accent-soft)', fontSize: 12,
               }}>
                 <Plus size={12} /> Agregar
               </button>
@@ -849,7 +889,7 @@ function FacturacionPage() {
         {/* Filtros y búsqueda */}
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
           <div style={{ position: 'relative', flex: 1, minWidth: 200 }}>
-            <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#4b6a99' }} />
+            <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--fx-muted)' }} />
             <input style={{ ...inputStyle, paddingLeft: 32 }} placeholder="Buscar por RFC, nombre o UUID..."
               value={search} onChange={e => setSearch(e.target.value)} />
           </div>
@@ -858,10 +898,10 @@ function FacturacionPage() {
               const m = id !== 'todas' ? getMarca(id) : null;
               return (
                 <button key={id} onClick={() => { setMarcaFilter(id); setPage(1); }} style={{
-                  background: marcaFilter === id ? (m ? `${m.color}22` : 'rgba(59,130,246,0.15)') : BRAND.card,
-                  border: `1px solid ${marcaFilter === id ? (m?.color || '#3b82f6') + '55' : BRAND.border}`,
+                  background: marcaFilter === id ? (m ? `${m.color}22` : 'color-mix(in srgb, var(--fx-accent) 15%, transparent)') : BRAND.card,
+                  border: `1px solid ${marcaFilter === id ? (m?.color || 'var(--fx-accent)') + '55' : BRAND.border}`,
                   borderRadius: 7, padding: '6px 12px', cursor: 'pointer',
-                  color: marcaFilter === id ? (m?.accent || '#60a5fa') : '#8898b4',
+                  color: marcaFilter === id ? (m?.accent || 'var(--fx-accent-soft)') : 'var(--fx-muted2)',
                   fontSize: 12, fontWeight: 500,
                   display: 'flex', alignItems: 'center', gap: 5,
                 }}>
@@ -873,7 +913,7 @@ function FacturacionPage() {
           </div>
           <button onClick={loadFacturas} style={{
             background: BRAND.card, border: `1px solid ${BRAND.border}`,
-            borderRadius: 7, padding: '6px 10px', cursor: 'pointer', color: '#6b7a99',
+            borderRadius: 7, padding: '6px 10px', cursor: 'pointer', color: 'var(--fx-muted)',
           }}>
             <RefreshCw size={14} />
           </button>
@@ -883,10 +923,10 @@ function FacturacionPage() {
         <div style={{ background: BRAND.card, border: `1px solid ${BRAND.border}`, borderRadius: 12, overflow: 'hidden' }}>
           {loading ? (
             <div style={{ padding: 40, textAlign: 'center' }}>
-              <Loader2 size={24} color="#3b82f6" style={{ animation: 'spin 1s linear infinite' }} />
+              <Loader2 size={24} color="var(--fx-accent)" style={{ animation: 'spin 1s linear infinite' }} />
             </div>
           ) : filtered.length === 0 ? (
-            <div style={{ padding: 40, textAlign: 'center', color: '#4b6a99' }}>
+            <div style={{ padding: 40, textAlign: 'center', color: 'var(--fx-muted)' }}>
               <FileText size={32} style={{ margin: '0 auto 12px', display: 'block', opacity: 0.3 }} />
               <div style={{ fontSize: 14 }}>No hay facturas aún</div>
               <div style={{ fontSize: 12, marginTop: 4, opacity: 0.6 }}>Presiona "Nueva Factura" para emitir la primera</div>
@@ -898,7 +938,7 @@ function FacturacionPage() {
                   <thead>
                     <tr style={{ borderBottom: `1px solid ${BRAND.border}` }}>
                       {['Folio', 'Marca', 'Receptor', 'Total', 'Estado', 'Fecha', 'Descargas'].map(h => (
-                        <th key={h} style={{ padding: '10px 14px', textAlign: 'left', color: '#6b7a99', fontWeight: 600, fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.05em', whiteSpace: 'nowrap' }}>{h}</th>
+                        <th key={h} style={{ padding: '10px 14px', textAlign: 'left', color: 'var(--fx-muted)', fontWeight: 600, fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.05em', whiteSpace: 'nowrap' }}>{h}</th>
                       ))}
                     </tr>
                   </thead>
@@ -907,7 +947,7 @@ function FacturacionPage() {
                       const m = getMarca(f.marca);
                       return (
                         <tr key={f._id} style={{ borderBottom: `1px solid ${BRAND.border}` }}>
-                          <td style={{ padding: '10px 14px', color: '#c9d8ef', fontFamily: 'monospace', fontSize: 12, whiteSpace: 'nowrap' }}>
+                          <td style={{ padding: '10px 14px', color: 'var(--fx-text)', fontFamily: 'monospace', fontSize: 12, whiteSpace: 'nowrap' }}>
                             {f.serie}-{f.folio}
                           </td>
                           <td style={{ padding: '10px 14px' }}>
@@ -917,10 +957,10 @@ function FacturacionPage() {
                             </div>
                           </td>
                           <td style={{ padding: '10px 14px' }}>
-                            <div style={{ color: '#c9d8ef', fontWeight: 500 }}>{f.receptorNombre}</div>
-                            <div style={{ color: '#6b7a99', fontSize: 11, fontFamily: 'monospace' }}>{f.receptorRFC}</div>
+                            <div style={{ color: 'var(--fx-text)', fontWeight: 500 }}>{f.receptorNombre}</div>
+                            <div style={{ color: 'var(--fx-muted)', fontSize: 11, fontFamily: 'monospace' }}>{f.receptorRFC}</div>
                           </td>
-                          <td style={{ padding: '10px 14px', color: '#e2eaf8', fontWeight: 600, whiteSpace: 'nowrap' }}>
+                          <td style={{ padding: '10px 14px', color: 'var(--fx-text)', fontWeight: 600, whiteSpace: 'nowrap' }}>
                             {fmt(f.total)}
                           </td>
                           <td style={{ padding: '10px 14px' }}>
@@ -937,7 +977,7 @@ function FacturacionPage() {
                               }
                             </span>
                           </td>
-                          <td style={{ padding: '10px 14px', color: '#6b7a99', fontSize: 12, whiteSpace: 'nowrap' }}>
+                          <td style={{ padding: '10px 14px', color: 'var(--fx-muted)', fontSize: 12, whiteSpace: 'nowrap' }}>
                             {fmtDate(f.fechaTimbrado || f.fechaEmision)}
                           </td>
                           <td style={{ padding: '10px 14px' }}>
@@ -954,15 +994,15 @@ function FacturacionPage() {
                               )}
                               {f.xmlUrl && (
                                 <a href={f.xmlUrl} target="_blank" rel="noopener noreferrer" style={{
-                                  background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.3)',
+                                  background: 'color-mix(in srgb, var(--fx-accent) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--fx-accent) 30%, transparent)',
                                   borderRadius: 6, padding: '4px 8px', cursor: 'pointer',
                                   display: 'flex', alignItems: 'center', gap: 4,
-                                  color: '#93c5fd', fontSize: 11, textDecoration: 'none',
+                                  color: 'var(--fx-accent-soft)', fontSize: 11, textDecoration: 'none',
                                 }}>
                                   <ExternalLink size={11} /> XML
                                 </a>
                               )}
-                              {!f.uuid && !f.xmlUrl && <span style={{ color: '#3d4f6b', fontSize: 11 }}>—</span>}
+                              {!f.uuid && !f.xmlUrl && <span style={{ color: 'var(--fx-ph)', fontSize: 11 }}>—</span>}
                             </div>
                           </td>
                         </tr>
@@ -977,14 +1017,14 @@ function FacturacionPage() {
                   borderTop: `1px solid ${BRAND.border}`, padding: '10px 16px',
                   display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                 }}>
-                  <span style={{ color: '#6b7a99', fontSize: 12 }}>{total} facturas</span>
+                  <span style={{ color: 'var(--fx-muted)', fontSize: 12 }}>{total} facturas</span>
                   <div style={{ display: 'flex', gap: 6 }}>
                     {Array.from({ length: pages }, (_, i) => i + 1).map(p => (
                       <button key={p} onClick={() => setPage(p)} style={{
-                        background: page === p ? 'rgba(59,130,246,0.2)' : BRAND.card,
-                        border: `1px solid ${page === p ? 'rgba(59,130,246,0.4)' : BRAND.border}`,
+                        background: page === p ? 'color-mix(in srgb, var(--fx-accent) 20%, transparent)' : BRAND.card,
+                        border: `1px solid ${page === p ? 'color-mix(in srgb, var(--fx-accent) 40%, transparent)' : BRAND.border}`,
                         borderRadius: 6, padding: '4px 10px', cursor: 'pointer',
-                        color: page === p ? '#93c5fd' : '#6b7a99', fontSize: 12,
+                        color: page === p ? 'var(--fx-accent-soft)' : 'var(--fx-muted)', fontSize: 12,
                       }}>{p}</button>
                     ))}
                   </div>
