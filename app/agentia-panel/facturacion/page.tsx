@@ -6,6 +6,7 @@ import {
   Receipt, Search, RefreshCw, AlertCircle, CheckCircle2,
   Loader2, Pencil, Trash2, ExternalLink
 } from 'lucide-react';
+import AutofacturaSection from './AutofacturaSection';
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type Marca = 'agentia' | 'cwf';
@@ -797,6 +798,8 @@ function FacturacionPage() {
             <div style={{ color: '#6b7a99', fontSize: 12, marginTop: 2 }}>{total} facturas · todas las marcas</div>
           </div>
         </div>
+
+        <AutofacturaSection onToast={showToast} />
 
         {/* Clientes guardados */}
         {clientes.length > 0 && (

@@ -101,6 +101,7 @@ export interface FacturaRecord {
   xmlUrl?: string;
   pdfUrl?: string;
   xml?: string;            // XML timbrado completo (para generar el PDF de marca)
+  solicitudToken?: string; // Si salió de un link de autofactura
   clientId?: string;       // Para fase 2: qué cliente POS generó la factura
   createdBy?: string;      // userId o 'api'
   createdAt: Date;
