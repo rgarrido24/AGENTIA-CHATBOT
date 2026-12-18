@@ -8,7 +8,8 @@ import fs from 'fs';
 import path from 'path';
 import QRCode from 'qrcode';
 import { Document, Page, Text, View, Image, StyleSheet, renderToBuffer } from '@react-pdf/renderer';
-import type { Marca } from './types';
+import type { Marca, EmitirCFDIRequest } from './types';
+import { buildCFDIPayload } from './cfdi-builder';
 
 // ─── Temas por marca ──────────────────────────────────────────────────────────
 
@@ -298,13 +299,26 @@ async function buildQr(d: FacturaXmlData): Promise<string> {
 
 // ─── Documento ────────────────────────────────────────────────────────────────
 
-function FacturaDocument({ marca, d, qr, logo }: { marca: Marca; d: FacturaXmlData; qr: string; logo?: string }) {
+function FacturaDocument({
+  marca,
+  d,
+  qr,
+  logo,
+  borrador = false,
+}: {
+  marca: Marca;
+  d: FacturaXmlData;
+  qr?: string;
+  logo?: string;
+  borrador?: boolean;
+}) {
   const t = TEMAS[marca];
   const s = makeStyles(t);
   const cadenaOriginal = `||1.1|${d.uuid}|${d.fechaTimbrado}|${d.rfcProvCertif}|${d.selloCfd}|${d.noCertificadoSat}||`;
+  const folioTxt = borrador ? `${d.serie} · se asigna al timbrar` : `${d.serie}-${d.folio}`;
 
   return (
-    <Document title={`Factura ${d.serie}-${d.folio}`}>
+    <Document title={borrador ? `Vista previa factura ${d.serie}` : `Factura ${d.serie}-${d.folio}`}>
       <Page size="LETTER" style={s.page}>
         {/* Encabezado */}
         <View style={s.headerRow}>
@@ -334,10 +348,10 @@ function FacturaDocument({ marca, d, qr, logo }: { marca: Marca; d: FacturaXmlDa
 
         {/* Folio */}
         <View style={s.metaRow}>
-          <Text style={s.metaLabel}>FACTURA</Text>
+          <Text style={s.metaLabel}>{borrador ? 'FACTURA · VISTA PREVIA' : 'FACTURA'}</Text>
           <View>
             <Text style={{ fontFamily: 'Helvetica-Bold', textAlign: 'right' }}>
-              Folio: {d.serie}-{d.folio}
+              Folio: {folioTxt}
             </Text>
             <Text style={{ textAlign: 'right', fontSize: 9 }}>Fecha: {fmtFecha(d.fecha)}</Text>
             <Text style={{ textAlign: 'right', fontSize: 8, color: '#666' }}>
@@ -425,9 +439,18 @@ function FacturaDocument({ marca, d, qr, logo }: { marca: Marca; d: FacturaXmlDa
         </View>
 
         {/* Datos fiscales del timbre */}
+        {borrador ? (
+          <View style={s.fiscalBox} wrap={false}>
+            <Text style={{ fontFamily: 'Helvetica-Bold', fontSize: 9 }}>Esto es una vista previa, todavía no es una factura.</Text>
+            <Text style={{ fontSize: 8, marginTop: 3, color: '#444' }}>
+              El folio, el UUID, el QR del SAT, los sellos y la cadena original se generan al timbrar. Revisa que los datos del cliente,
+              los conceptos, el IVA y el total estén correctos antes de emitir.
+            </Text>
+          </View>
+        ) : (
         <View style={s.fiscalBox} wrap={false}>
           <View style={s.fiscalRow}>
-            <Image src={qr} style={s.qr} />
+            {qr ? <Image src={qr} style={s.qr} /> : null}
             <View style={{ flex: 1 }}>
               <Text style={s.label}>Folio fiscal (UUID)</Text>
               <Text style={s.value}>{d.uuid}</Text>
@@ -446,9 +469,10 @@ function FacturaDocument({ marca, d, qr, logo }: { marca: Marca; d: FacturaXmlDa
           <Text style={s.selloLabel}>Cadena original del complemento de certificación digital del SAT</Text>
           <Text style={s.sello}>{chunk(cadenaOriginal)}</Text>
         </View>
+        )}
 
         <View style={s.footer} fixed>
-          <Text style={s.legal}>Este documento es una representación impresa de un CFDI.</Text>
+          <Text style={s.legal}>{borrador ? 'Vista previa sin validez fiscal.' : 'Este documento es una representación impresa de un CFDI.'}</Text>
           <View style={s.footerRow}>
             <Text>{d.emisorNombre}</Text>
             <Text>RFC: {d.emisorRfc}</Text>
@@ -458,6 +482,23 @@ function FacturaDocument({ marca, d, qr, logo }: { marca: Marca; d: FacturaXmlDa
             <Text>{t.pie}</Text>
           </View>
         </View>
+        {borrador ? (
+          <View
+            fixed
+            style={{
+              position: 'absolute',
+              top: 370,
+              left: 56,
+              width: 500,
+              alignItems: 'center',
+              opacity: 0.08,
+              transform: 'rotate(-28deg)',
+            }}
+          >
+            <Text style={{ fontSize: 60, fontFamily: 'Helvetica-Bold', color: '#000000' }}>VISTA PREVIA</Text>
+            <Text style={{ fontSize: 24, fontFamily: 'Helvetica-Bold', color: '#000000' }}>SIN VALIDEZ FISCAL</Text>
+          </View>
+        ) : null}
       </Page>
     </Document>
   );
@@ -469,5 +510,51 @@ export async function renderFacturaPdf(marca: Marca, xml: string): Promise<Buffe
   const qr = await buildQr(d);
   const logo = loadLogo(TEMAS[marca].logoFile);
   const buf = await renderToBuffer(<FacturaDocument marca={marca} d={d} qr={qr} logo={logo} />);
+  return Buffer.from(buf);
+}
+
+// ─── Vista previa (antes de timbrar) ──────────────────────────────────────────
+// Mismo diseño de la marca, con marca de agua y sin datos del timbre.
+
+export async function renderFacturaBorrador(req: EmitirCFDIRequest): Promise<Buffer> {
+  const p = buildCFDIPayload(req);
+  const d: FacturaXmlData = {
+    serie: p.serie,
+    folio: '',
+    fecha: new Date().toISOString(),
+    tipo: p.tipoDeComprobante,
+    formaPago: p.formaPago,
+    metodoPago: p.metodoPago,
+    moneda: p.moneda,
+    lugarExpedicion: p.lugarExpedicion,
+    noCertificado: '',
+    subtotal: p.subtotal,
+    total: p.total,
+    iva: p.impuestos.totalImpuestosTrasladados,
+    emisorNombre: p.emisor.nombre,
+    emisorRfc: p.emisor.rfc,
+    emisorRegimen: p.emisor.regimenFiscal,
+    receptorNombre: p.receptor.nombre,
+    receptorRfc: p.receptor.rfc,
+    receptorCp: p.receptor.domicilioFiscalReceptor,
+    receptorRegimen: p.receptor.regimenFiscalReceptor,
+    usoCfdi: p.receptor.usoCFDI,
+    uuid: '',
+    fechaTimbrado: '',
+    rfcProvCertif: '',
+    selloCfd: '',
+    selloSat: '',
+    noCertificadoSat: '',
+    conceptos: p.conceptos.map((c) => ({
+      clave: c.claveProdServ,
+      cantidad: c.cantidad,
+      unidad: c.claveUnidad,
+      descripcion: c.descripcion,
+      valorUnitario: c.valorUnitario,
+      importe: c.importe,
+    })),
+  };
+  const logo = loadLogo(TEMAS[req.marca].logoFile);
+  const buf = await renderToBuffer(<FacturaDocument marca={req.marca} d={d} logo={logo} borrador />);
   return Buffer.from(buf);
 }

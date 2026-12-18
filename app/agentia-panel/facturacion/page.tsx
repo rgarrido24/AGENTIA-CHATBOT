@@ -184,6 +184,8 @@ function ModalEmitir({
   const [formaPago, setFormaPago] = useState('03');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   const subtotal = conceptos.reduce((s, c) => s + c.cantidad * c.valorUnitario, 0);
   const iva = subtotal * 0.16;
@@ -206,6 +208,36 @@ function ModalEmitir({
 
   function updateConcepto(i: number, field: keyof Concepto, val: string | number) {
     setConceptos(cs => cs.map((c, idx) => idx === i ? { ...c, [field]: val } : c));
+  }
+
+  async function verPrevia() {
+    if (!receptor.rfc || !receptor.nombre || conceptos.some(c => !c.descripcion)) {
+      setError('Completa RFC, nombre y descripción de conceptos');
+      return;
+    }
+    setPreviewLoading(true);
+    setError('');
+    try {
+      const res = await fetch('/api/facturacion/preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ marca, receptor, conceptos, metodoPago, formaPago }),
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'No se pudo generar la vista previa');
+      }
+      const blob = await res.blob();
+      setPreviewUrl(prev => {
+        if (prev) URL.revokeObjectURL(prev);
+        return URL.createObjectURL(blob);
+      });
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Error desconocido');
+    } finally {
+      setPreviewLoading(false);
+    }
   }
 
   async function emitir() {
@@ -448,6 +480,36 @@ function ModalEmitir({
               <span style={{ color: '#fca5a5', fontSize: 13 }}>{error}</span>
             </div>
           )}
+
+          {previewUrl && (
+            <div style={{
+              background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.3)',
+              borderRadius: 10, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 8,
+            }}>
+              <span style={{ color: '#86efac', fontSize: 13, fontWeight: 600 }}>Vista previa lista (sin validez fiscal)</span>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <a href={previewUrl} target="_blank" rel="noopener noreferrer" style={{
+                  background: 'rgba(59,130,246,0.15)', border: '1px solid rgba(59,130,246,0.4)', borderRadius: 8,
+                  padding: '8px 12px', color: '#93c5fd', fontSize: 13, textDecoration: 'none', fontWeight: 600,
+                }}>Abrir vista previa</a>
+                <a href={previewUrl} download={`vista-previa-factura-${marca}.pdf`} style={{
+                  background: 'rgba(255,255,255,0.06)', border: `1px solid ${BRAND.border}`, borderRadius: 8,
+                  padding: '8px 12px', color: '#cbd5e1', fontSize: 13, textDecoration: 'none',
+                }}>Descargar para mi contador</a>
+              </div>
+              <span style={{ color: '#6b7a99', fontSize: 11 }}>
+                Si cambias algo del formulario, vuelve a generar la vista previa antes de emitir.
+              </span>
+            </div>
+          )}
+
+          <button onClick={verPrevia} disabled={previewLoading || loading} style={{
+            background: 'rgba(255,255,255,0.05)', border: `1px solid ${BRAND.border}`, borderRadius: 10, padding: '11px',
+            color: '#e2e8f0', fontWeight: 600, fontSize: 14, cursor: previewLoading ? 'not-allowed' : 'pointer',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+          }}>
+            {previewLoading ? <><Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> Generando vista previa...</> : <>Ver vista previa antes de timbrar</>}
+          </button>
 
           <button onClick={emitir} disabled={loading} style={{
             background: loading ? '#1e2d4a' : `linear-gradient(135deg, ${marcaActual.color}, ${marcaActual.color}cc)`,
