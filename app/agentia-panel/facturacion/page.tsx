@@ -76,8 +76,8 @@ const MARCAS: MarcaInfo[] = [
     accent: '#60a5fa',
     logoText: 'A·',
     serie: 'AG',
-    regimenFiscal: '601',
-    cp: '97000',
+    regimenFiscal: '626',
+    cp: '97345',
   },
   {
     id: 'cwf',
@@ -86,8 +86,8 @@ const MARCAS: MarcaInfo[] = [
     accent: '#fbbf24',
     logoText: 'CWF',
     serie: 'CW',
-    regimenFiscal: '601',
-    cp: '97000',
+    regimenFiscal: '626',
+    cp: '97345',
   },
 ];
 
