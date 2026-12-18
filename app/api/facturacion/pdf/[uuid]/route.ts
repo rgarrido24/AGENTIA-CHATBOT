@@ -3,16 +3,14 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getMongoClient } from '@/lib/mongodb';
+import { isPanelAuthorized } from '@/src/lib/facturacion/auth';
 import { renderFacturaPdf } from '@/src/lib/facturacion/factura-pdf';
 import type { Marca } from '@/src/lib/facturacion/types';
 
 export const runtime = 'nodejs';
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ uuid: string }> }) {
-  const adminPass = process.env.ADMIN_PASSWORD;
-  const auth = req.headers.get('x-admin-token');
-  const cookie = req.cookies.get('agentia-auth')?.value;
-  if (adminPass && auth !== adminPass && !cookie) {
+  if (!isPanelAuthorized(req)) {
     return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
   }
 

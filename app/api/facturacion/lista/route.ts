@@ -3,13 +3,10 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getMongoClient } from '@/lib/mongodb';
+import { isPanelAuthorized } from '@/src/lib/facturacion/auth';
 
 export async function GET(req: NextRequest) {
-  const adminPass = process.env.ADMIN_PASSWORD;
-  const auth = req.headers.get('x-admin-token');
-  const cookie = req.cookies.get('agentia-auth')?.value;
-
-  if (adminPass && auth !== adminPass && !cookie) {
+  if (!isPanelAuthorized(req)) {
     return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
   }
 

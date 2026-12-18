@@ -3,19 +3,13 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { renderFacturaBorrador } from '@/src/lib/facturacion/factura-pdf';
+import { isPanelAuthorized } from '@/src/lib/facturacion/auth';
 import type { EmitirCFDIRequest } from '@/src/lib/facturacion/types';
 
 export const runtime = 'nodejs';
 
-function isAuthorized(req: NextRequest): boolean {
-  const adminPass = process.env.ADMIN_PASSWORD;
-  const auth = req.headers.get('x-admin-token');
-  if (adminPass && auth === adminPass) return true;
-  return !!req.cookies.get('agentia-auth')?.value;
-}
-
 export async function POST(req: NextRequest) {
-  if (!isAuthorized(req)) {
+  if (!isPanelAuthorized(req)) {
     return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
   }
 
