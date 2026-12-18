@@ -11,7 +11,8 @@ export const DIAS_VIGENCIA_DEFAULT = 30;
 const IVA = 0.16;
 
 // Claves SAT para ventas de CWF (ajustables sin tocar código; confirmar con el contador)
-const CLAVE_PRODUCTO_CWF = process.env.CFDI_CLAVE_PRODUCTO_CWF || '31211500';
+const CLAVE_PRODUCTO_CWF = process.env.CFDI_CLAVE_PRODUCTO_CWF || '31211707';
+const UNIDAD_PRODUCTO_CWF = process.env.CFDI_UNIDAD_CWF || '5C';
 const CLAVE_ENVIO = process.env.CFDI_CLAVE_ENVIO || '78101800';
 
 export type SolicitudEstado = 'pendiente' | 'procesando' | 'facturada' | 'cancelada';
@@ -71,8 +72,8 @@ export function conceptosDesdeCotizacion(cot: CwfCotizacion): ConceptoCFDI[] {
     .filter((p) => p.cantidad > 0)
     .map((p) => ({
       claveProdServ: CLAVE_PRODUCTO_CWF,
-      claveUnidad: 'H87',
-      unidad: 'Pieza',
+      claveUnidad: UNIDAD_PRODUCTO_CWF,
+      unidad: UNIDAD_PRODUCTO_CWF === '5C' ? 'Galón' : 'Pieza',
       cantidad: p.cantidad,
       descripcion: `${p.producto} ${p.presentacion} ${p.color}`.trim(),
       valorUnitario: round2(p.precioUnitario / (1 + IVA)),

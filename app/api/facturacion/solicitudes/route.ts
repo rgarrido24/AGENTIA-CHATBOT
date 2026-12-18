@@ -139,12 +139,13 @@ export async function POST(req: NextRequest) {
       if (!descripcion || !(cantidad > 0) || !(valorUnitario > 0) || cantidad > 9999 || valorUnitario > 10_000_000) {
         return NextResponse.json({ error: 'Cada concepto necesita descripción, cantidad y precio mayores a 0' }, { status: 400 });
       }
-      const clave = /^\d{8}$/.test(String(c.claveProdServ || '')) ? String(c.claveProdServ) : '81112105';
-      const unidad = /^[A-Z0-9]{2,3}$/.test(String(c.claveUnidad || '')) ? String(c.claveUnidad) : 'E48';
+      const esCwf = body.marca === 'cwf';
+      const clave = /^\d{8}$/.test(String(c.claveProdServ || '')) ? String(c.claveProdServ) : esCwf ? '31211707' : '81112105';
+      const unidad = /^[A-Z0-9]{2,3}$/.test(String(c.claveUnidad || '')) ? String(c.claveUnidad) : esCwf ? '5C' : 'E48';
       conceptos.push({
         claveProdServ: clave,
         claveUnidad: unidad,
-        unidad: unidad === 'E48' ? 'Servicio' : unidad === 'H87' ? 'Pieza' : 'Unidad',
+        unidad: unidad === 'E48' ? 'Servicio' : unidad === 'H87' ? 'Pieza' : unidad === '5C' ? 'Galón' : 'Unidad',
         cantidad,
         descripcion,
         valorUnitario: Math.round(valorUnitario * 100) / 100,

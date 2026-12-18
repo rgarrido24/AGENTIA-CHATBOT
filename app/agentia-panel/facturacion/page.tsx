@@ -92,6 +92,7 @@ const MARCAS: MarcaInfo[] = [
 ];
 
 const CLAVES_PROD = [
+  { clave: '31211707', desc: 'Flood CWF-UV (la que usas en CWF)' },
   { clave: '81112105', desc: 'Servicios de software de aplicación' },
   { clave: '81111500', desc: 'Consultoría en TI' },
   { clave: '81112101', desc: 'Desarrollo de software' },
@@ -100,6 +101,7 @@ const CLAVES_PROD = [
 ];
 
 const CLAVES_UNIDAD = [
+  { clave: '5C', desc: 'Galón (US) (la que usas en CWF)' },
   { clave: 'E48', desc: 'Servicio' },
   { clave: 'ACT', desc: 'Actividad' },
   { clave: 'MO', desc: 'Mes' },
@@ -146,6 +148,12 @@ function getMarca(id: Marca) {
 
 // ─── Componente Logo por marca ────────────────────────────────────────────────
 
+function conceptoBase(marca: Marca): Concepto {
+  return marca === 'cwf'
+    ? { claveProdServ: '31211707', claveUnidad: '5C', unidad: 'Galón', cantidad: 1, descripcion: '', valorUnitario: 0 }
+    : { claveProdServ: '81112105', claveUnidad: 'E48', unidad: 'Servicio', cantidad: 1, descripcion: '', valorUnitario: 0 };
+}
+
 function MarcaBadge({ marca, size = 'sm' }: { marca: Marca; size?: 'sm' | 'md' | 'lg' }) {
   const m = getMarca(marca);
   const sizes = { sm: { px: 28, fs: 9, fw: 700 }, md: { px: 36, fs: 11, fw: 700 }, lg: { px: 48, fs: 14, fw: 800 } };
@@ -177,10 +185,7 @@ function ModalEmitir({
   const [receptor, setReceptor] = useState<Receptor>({
     rfc: '', nombre: '', regimenFiscal: '601', codigoPostal: '', usoCFDI: 'G03',
   });
-  const [conceptos, setConceptos] = useState<Concepto[]>([{
-    claveProdServ: '81112105', claveUnidad: 'E48', unidad: 'Servicio',
-    cantidad: 1, descripcion: '', valorUnitario: 0,
-  }]);
+  const [conceptos, setConceptos] = useState<Concepto[]>([conceptoBase('agentia')]);
   const [metodoPago, setMetodoPago] = useState('PUE');
   const [formaPago, setFormaPago] = useState('03');
   const [loading, setLoading] = useState(false);
@@ -197,10 +202,7 @@ function ModalEmitir({
   }
 
   function addConcepto() {
-    setConceptos(cs => [...cs, {
-      claveProdServ: '81112105', claveUnidad: 'E48', unidad: 'Servicio',
-      cantidad: 1, descripcion: '', valorUnitario: 0,
-    }]);
+    setConceptos(cs => [...cs, conceptoBase(marca)]);
   }
 
   function removeConcepto(i: number) {
@@ -304,7 +306,11 @@ function ModalEmitir({
             <label style={labelStyle}>Emisor / Marca</label>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               {MARCAS.map(m => (
-                <button key={m.id} onClick={() => setMarca(m.id)} style={{
+                <button key={m.id} onClick={() => {
+                  setMarca(m.id);
+                  // al cambiar de marca, los conceptos sin capturar toman las claves de esa marca
+                  setConceptos(cs => cs.map(c => (c.descripcion ? c : { ...conceptoBase(m.id), cantidad: c.cantidad, valorUnitario: c.valorUnitario })));
+                }} style={{
                   background: marca === m.id ? `${m.color}18` : BRAND.card,
                   border: `1.5px solid ${marca === m.id ? m.color : BRAND.border}`,
                   borderRadius: 10, padding: '10px 14px',
@@ -407,17 +413,19 @@ function ModalEmitir({
                   </div>
                   <div>
                     <label style={sublabelStyle}>Clave Prod/Serv SAT</label>
-                    <select style={inputStyle} value={c.claveProdServ}
-                      onChange={e => updateConcepto(i, 'claveProdServ', e.target.value)}>
-                      {CLAVES_PROD.map(p => <option key={p.clave} value={p.clave}>{p.clave} — {p.desc}</option>)}
-                    </select>
+                    <input style={inputStyle} list="claves-prod" inputMode="numeric" maxLength={8} value={c.claveProdServ}
+                      onChange={e => updateConcepto(i, 'claveProdServ', e.target.value.replace(/\D/g, ''))} />
+                    <datalist id="claves-prod">
+                      {CLAVES_PROD.map(p => <option key={p.clave} value={p.clave}>{p.desc}</option>)}
+                    </datalist>
                   </div>
                   <div>
                     <label style={sublabelStyle}>Clave Unidad</label>
-                    <select style={inputStyle} value={c.claveUnidad}
-                      onChange={e => updateConcepto(i, 'claveUnidad', e.target.value)}>
-                      {CLAVES_UNIDAD.map(u => <option key={u.clave} value={u.clave}>{u.clave} — {u.desc}</option>)}
-                    </select>
+                    <input style={inputStyle} list="claves-unidad" maxLength={3} value={c.claveUnidad}
+                      onChange={e => updateConcepto(i, 'claveUnidad', e.target.value.toUpperCase())} />
+                    <datalist id="claves-unidad">
+                      {CLAVES_UNIDAD.map(u => <option key={u.clave} value={u.clave}>{u.desc}</option>)}
+                    </datalist>
                   </div>
                   <div>
                     <label style={sublabelStyle}>Cantidad</label>
