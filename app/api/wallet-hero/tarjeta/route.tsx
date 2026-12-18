@@ -50,7 +50,21 @@ function Regalo({ size, color }: { size: number; color: string }) {
   );
 }
 
+/** Dibuja la imagen completa antes de responder: si algo falla, el error se ve en la respuesta y en los logs. */
 export async function GET(req: Request) {
+  try {
+    const png = await (await dibujar(req)).arrayBuffer();
+    return new Response(png, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=31536000, immutable' } });
+  } catch (e) {
+    console.error('[wallet-hero/tarjeta]', e);
+    return new Response(`wallet-hero error: ${e instanceof Error ? `${e.message}\n${e.stack ?? ''}` : String(e)}`.slice(0, 1500), {
+      status: 500,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
+    });
+  }
+}
+
+async function dibujar(req: Request) {
   const q = new URL(req.url).searchParams;
   const modelo = q.get('m') === 'puntos' ? 'puntos' : q.get('m') === 'cashback' ? 'cashback' : 'sellos';
   const n = Math.max(0, Number(q.get('n')) || 0);
