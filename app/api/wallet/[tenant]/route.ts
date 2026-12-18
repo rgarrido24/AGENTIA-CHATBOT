@@ -15,6 +15,7 @@ import {
   tenantRecompensa,
 } from '@/lib/wallet-tenant';
 import { buildLoyaltyObjectTextModules } from '@/lib/wallet-pass-modules';
+import { heroTarjetaImagen } from '@/lib/wallet-hero';
 
 export const dynamic = 'force-dynamic';
 
@@ -118,7 +119,9 @@ export async function POST(req: Request, ctx: Ctx) {
               contentDescription: { defaultValue: { language: 'es', value: 'Tu tarro de visitas del mes' } },
             },
           }
-        : {}),
+        : heroTarjetaImagen(cfg, saldo)
+          ? { heroImage: heroTarjetaImagen(cfg, saldo) }
+          : {}),
     };
 
     const claims = {

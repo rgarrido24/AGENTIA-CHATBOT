@@ -107,6 +107,7 @@ export async function activarSolicitud(ref: string): Promise<{ ok: boolean; key?
       objectPrefix: key.replace(/_/g, '-'),
       basePath: `/n/${key}`,
       recompensa: { modelo, parametro },
+      premio: modelo === 'sellos' && String(sol.recompensa || '').trim().length <= 28 ? String(sol.recompensa || '').trim() || undefined : undefined,
       rewardMeta: modelo === 'sellos' ? parametro : 10,
       whatsapp: sol.whatsapp ? telefonoWa(sol.whatsapp) : undefined,
       direccion: sol.direccion || undefined,

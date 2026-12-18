@@ -6,6 +6,7 @@ export {
 } from '@/lib/wallet-sabucan-points';
 import { TENANTS, tenantRecompensa, type TenantConfig } from '@/lib/wallet-tenant';
 import { buildLoyaltyObjectTextModules } from '@/lib/wallet-pass-modules';
+import { heroTarjetaImagen } from '@/lib/wallet-hero';
 
 export const SABUCAN_WALLET_CLASS_SUFFIX = 'sabucan_lealtad';
 
@@ -107,6 +108,9 @@ export async function actualizarPaseWallet(
       sourceUri: { uri: `${tenant.tarroHero}${pos}-${meta}.png?v=1` },
       contentDescription: { defaultValue: { language: 'es', value: `Tu tarro: ${pos} de ${meta} visitas` } },
     };
+  } else if (tenant && !tenant.tarroHero) {
+    const hero = heroTarjetaImagen(tenant, balance);
+    if (hero) patch.heroImage = hero;
   }
   if (tenant) {
     patch.textModulesData = buildLoyaltyObjectTextModules(tenant, balance);
