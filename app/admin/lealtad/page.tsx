@@ -225,6 +225,8 @@ export default function AdminLealtad() {
         <h1 className="text-2xl font-bold">Agentia Lealtad</h1>
         <div className="flex items-center gap-2 text-xs text-white/50">
           {actualizado ? `Actualizado ${actualizado.toLocaleTimeString('es-MX', { timeZone: 'America/Mexico_City' })}` : 'Cargando…'}
+          <a href="/admin/tarjetas" className={btn}>Tarjetas</a>
+          <a href="/admin/vendedores" className={btn}>Vendedores</a>
           <button onClick={() => void cargar()} className={btn}>Actualizar</button>
         </div>
       </div>

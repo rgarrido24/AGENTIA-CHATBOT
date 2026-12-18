@@ -1,0 +1,21 @@
+{
+  "name": "Agentia Admin",
+  "short_name": "Agentia Admin",
+  "description": "Seguimiento de Agentia Lealtad: negocios, tarjetas y vendedores",
+  "id": "/admin/lealtad",
+  "start_url": "/admin/lealtad",
+  "scope": "/admin/",
+  "display": "standalone",
+  "background_color": "#0a0f1a",
+  "theme_color": "#0a0f1a",
+  "lang": "es-MX",
+  "icons": [
+    { "src": "/pwa/agentia/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa/agentia/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa/agentia/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Tarjetas", "url": "/admin/tarjetas" },
+    { "name": "Vendedores", "url": "/admin/vendedores" }
+  ]
+}
