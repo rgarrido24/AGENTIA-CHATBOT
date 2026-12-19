@@ -267,7 +267,7 @@ export function CotizacionPdfDocument({ data }: { data: CwfCotizacion }) {
             <Text>Domicilio fiscal: {EMISOR.domicilio}</Text>
             <Text style={{ marginTop: 6 }}>cwf.com.mx</Text>
             <Text>999 130 6399</Text>
-            <Text>cotizaciones@cwf.com.mx</Text>
+            <Text>ventas@cwf.com.mx</Text>
           </View>
         </View>
         <View style={styles.copperLine} />

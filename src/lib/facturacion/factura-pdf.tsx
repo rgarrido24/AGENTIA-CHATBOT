@@ -33,7 +33,7 @@ const TEMAS: Record<Marca, Tema> = {
     rowAlt: '#EFEFEA',
     titulo: 'CWF México',
     subtitulo: 'Flood CWF-UV · Protección para madera',
-    contacto: ['cwf.com.mx', '999 130 6399', 'cotizaciones@cwf.com.mx'],
+    contacto: ['cwf.com.mx', '999 130 6399', 'ventas@cwf.com.mx'],
     pie: 'cwf.com.mx · 999 130 6399',
   },
   agentia: {
