@@ -58,7 +58,7 @@ export function toCSPlugJson(p: PayloadInterno, opts: { includePdf?: boolean } =
 
   return {
     Version: '4.0',
-    include_pdf: !!opts.includePdf,
+    // include_pdf se omite: el PAC lo rechazó como atributo del Comprobante. Por defecto CSPlug devuelve el PDF también.
     Serie: p.serie,
     FormaPago: p.formaPago,
     Moneda: p.moneda,
