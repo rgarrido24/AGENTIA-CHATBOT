@@ -2,7 +2,7 @@
 // y la autofactura del cliente (/api/facturar/[token]).
 
 import { buildCFDIPayload } from './cfdi-builder';
-import { csplugEmitir } from './csplug-client';
+import { csplugEmitir, csplugDemoActivo } from './csplug-client';
 import type { EmitirCFDIRequest, FacturaRecord } from './types';
 import { getMongoClient } from '@/lib/mongodb';
 
@@ -60,6 +60,7 @@ export async function emitirYGuardar(
     xml: result.cfdiSellado, // para generar el PDF con el diseño de la marca
     clientId: body.clientId,
     createdBy,
+    ...(csplugDemoActivo() ? { demo: true } : {}),
     createdAt: new Date(),
     updatedAt: new Date(),
     ...extra,
