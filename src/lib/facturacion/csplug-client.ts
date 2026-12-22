@@ -56,6 +56,21 @@ export function toCSPlugJson(p: PayloadInterno, opts: { includePdf?: boolean } =
     };
   });
 
+  // Totales: CSPlug no los calcula. Deben cuadrar con la suma de los conceptos ya redondeados.
+  let subtotal = 0;
+  let descuento = 0;
+  let base = 0;
+  let ivaTotal = 0;
+  for (const c of p.conceptos) {
+    subtotal += Math.round(c.importe * 100) / 100;
+    descuento += c.descuento ? Math.round(c.descuento * 100) / 100 : 0;
+    for (const t of c.impuestos?.traslados || []) {
+      base += Math.round(t.base * 100) / 100;
+      ivaTotal += Math.round(t.importe * 100) / 100;
+    }
+  }
+  const total = subtotal - descuento + ivaTotal;
+
   return {
     Version: '4.0',
     // include_pdf se omite: el PAC lo rechazó como atributo del Comprobante. Por defecto CSPlug devuelve el PDF también.
@@ -63,6 +78,9 @@ export function toCSPlugJson(p: PayloadInterno, opts: { includePdf?: boolean } =
     FormaPago: p.formaPago,
     Moneda: p.moneda,
     TipoDeComprobante: p.tipoDeComprobante,
+    SubTotal: f2(subtotal),
+    ...(descuento ? { Descuento: f2(descuento) } : {}),
+    Total: f2(total),
     Exportacion: '01',
     MetodoPago: p.metodoPago,
     LugarExpedicion: p.lugarExpedicion,
@@ -80,6 +98,14 @@ export function toCSPlugJson(p: PayloadInterno, opts: { includePdf?: boolean } =
       Rfc: p.emisor.rfc,
     },
     Conceptos: { Concepto: conceptos },
+    Impuestos: {
+      TotalImpuestosTrasladados: f2(ivaTotal),
+      Traslados: {
+        Traslado: [
+          { Base: f2(base), Impuesto: '002', TipoFactor: 'Tasa', TasaOCuota: '0.160000', Importe: f2(ivaTotal) },
+        ],
+      },
+    },
   };
 }
 
