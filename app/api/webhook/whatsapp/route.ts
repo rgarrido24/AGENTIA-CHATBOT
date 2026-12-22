@@ -8,6 +8,7 @@ import {
 } from '@/lib/agentia-panel';
 import { sendPushNotification } from '@/lib/panel-push';
 import { agentiaMensajeRespaldo } from '@/lib/agentia-cerrador';
+import { atenderVolantero } from '@/lib/volanteros';
 import { correrAgentiaSeguimientoSiToca } from '@/lib/agentia-seguimiento';
 import { getWaAccountByPhoneNumberId, recordWaInbound, recordWaStatus } from '@/lib/wa-accounts';
 import { extractInboundContent } from '@/lib/wa-media';
@@ -257,6 +258,22 @@ async function handleWhatsAppCloudApiPost(body: unknown): Promise<NextResponse> 
       mensaje: parsed.text,
       pageId: tenant.pageId,
     });
+    // Volanteros: quien escribe CHAMBA entra a la entrevista fija y recibe su folio (sin IA)
+    let volantero: string | null = null;
+    try {
+      volantero = await atenderVolantero({ canal: 'whatsapp', senderId: parsed.from, whatsapp: parsed.from, texto: parsed.text });
+    } catch (e) {
+      console.error('[webhook/whatsapp] volanteros error:', e instanceof Error ? e.message : e);
+    }
+    if (volantero) {
+      try {
+        const waRes = await sendWhatsAppCloudApiTextReply(parsed.from, volantero, tenant.phoneNumberId);
+        return NextResponse.json({ ok: true, volanteros: true, graphStatus: waRes.status });
+      } catch (e) {
+        console.error('[webhook/whatsapp] volanteros send failed:', e instanceof Error ? e.message : e);
+        return NextResponse.json({ ok: false, error: 'graph send failed' }, { status: 500 });
+      }
+    }
   }
 
   if (tenant.clientId === 'cwf') {

@@ -8,6 +8,7 @@ import { AGENTIA_PANEL_CLIENT_ID, isAgentiaSocialPageId } from '@/lib/agentia-pa
 import { appendPanelMessages, getPanelConversationById } from '@/lib/panel-conversations';
 import { makeLeadIdFromParams } from '@/src/lib/leads';
 import { agentiaMensajeRespaldo } from '@/lib/agentia-cerrador';
+import { atenderVolantero } from '@/lib/volanteros';
 import { correrAgentiaSeguimientoSiToca } from '@/lib/agentia-seguimiento';
 
 export const maxDuration = 60;
@@ -398,11 +399,29 @@ async function handleEvent(request: NextRequest, body: any): Promise<any> {
       ? agentiaMensajeRespaldo(new Date(), incomingText)
       : '¡Hola! Gracias por escribirnos 🙌 En breve una asesora te responde con toda la información.';
     let replyText = '';
-    const rule = matchSocialRule(cfg.socialRules, textoDeVoz && !textDm ? textoDeVoz : incomingText, isComment ? 'comment' : 'dm');
+    // Volanteros: quien escribe o comenta CHAMBA entra a la entrevista fija (nombre, edad, ciudad, experiencia, días → folio)
+    let volantero: string | null = null;
+    if (isAgentiaSocialPageId(pageId) && dmRecipientId) {
+      try {
+        volantero = await atenderVolantero({
+          canal: platform,
+          senderId: dmRecipientId,
+          nombreRed: senderName,
+          texto: textoDeVoz && !textDm ? textoDeVoz : incomingText,
+        });
+      } catch (e) {
+        console.log('[SOCIAL] volanteros error', e);
+      }
+    }
+    const rule = volantero ? null : matchSocialRule(cfg.socialRules, textoDeVoz && !textDm ? textoDeVoz : incomingText, isComment ? 'comment' : 'dm');
     if (rule) {
       console.log(`[SOCIAL] regla coincide id=${rule.id}`);
       await recordOutcome(dedupeKey, { rule: rule.id });
       if (rule.dmMessage?.trim()) replyText = rule.dmMessage.trim();
+    }
+    if (volantero) {
+      replyText = volantero;
+      await recordOutcome(dedupeKey, { rule: 'volanteros' });
     }
     try {
       if (replyText) throw new Error('__skip_ai__');
@@ -469,7 +488,8 @@ async function handleEvent(request: NextRequest, body: any): Promise<any> {
       }
     } else if (dmRecipientId) {
       try {
-        const r = await intentarVoz(dmRecipientId);
+        // la entrevista de volanteros va en texto (el folio se tiene que poder leer y copiar)
+        const r = volantero ? { voz: false, textoAparte: true } : await intentarVoz(dmRecipientId);
         if (r.textoAparte) await sendMessengerReply({ accessToken: cfg.accessToken, recipientId: dmRecipientId, text: replyText });
         console.log(`[SOCIAL] DM OK platform=${platform}`);
         await recordOutcome(dedupeKey, { dmOk: true });

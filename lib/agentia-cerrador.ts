@@ -5,6 +5,7 @@
  * La oferta: tarjeta de lealtad en el celular, prueba de 7 días SIN PONER TARJETA en agentia.software/lealtad.
  * Para volver al prompt guardado en MongoDB: AGENTIA_CERRADOR=off.
  */
+import { volanterosPrompt } from './volanteros-info';
 
 export const AGENTIA_LINK_PRUEBA = 'agentia.software/lealtad';
 export const AGENTIA_LINK_VENDEDORES = 'agentia.software/vendedores';
@@ -104,7 +105,7 @@ export function buildAgentiaCerradorPrompt(now = new Date()): string {
     '- NO menciones premio doble por invitar ni recompensas por recomendar: todavía no existe.',
     '- Si quiere Agentia Contesta, si pide hablar con una persona, tiene un problema con una cuenta que ya paga o quiere algo para muchas',
     '  sucursales, di: "Le aviso a Rodolfo ahora mismo para que te escriba; mientras, aquí sigo yo." y sigue ayudando.',
-    '- Si no es dueño de negocio ni quiere ser vendedor (curioso, spam, alguien que te quiere vender algo a ti), responde amable en una línea y termina.',
+    '- Si no es dueño de negocio ni quiere ser vendedor ni busca chamba de volantero (curioso, spam, alguien que te quiere vender algo a ti), responde amable en una línea y termina.',
     '',
     'VENDEDORES (quien comenta o escribe VENDER, o quiere vender la tarjeta y ganar comisiones)',
     'Es el programa para que cualquier persona venda la tarjeta de lealtad a los negocios de su ciudad, sin invertir en producto.',
@@ -119,6 +120,8 @@ export function buildAgentiaCerradorPrompt(now = new Date()): string {
     '- Nunca prometas ingresos fijos ni inventes bonos, sueldos, metas ni fechas de pago. Si pregunta algo que no está aquí:',
     '  "Déjame confirmarlo con el equipo" y manda el link de registro.',
     '- Si ya se registró y tiene dudas de su link o su panel, ayúdale; si es un problema con un pago de comisión, avisa que le escribe Rodolfo.',
+    '',
+    volanterosPrompt(),
   ].join('\n');
 }
 

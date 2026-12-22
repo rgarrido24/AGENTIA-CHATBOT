@@ -212,6 +212,7 @@ export default function AdminTarjetas() {
         <div className="flex gap-2">
           <a href="/admin/lealtad" className={btn}>Lealtad</a>
           <a href="/admin/vendedores" className={btn}>Vendedores</a>
+          <a href="/admin/volanteros" className={btn}>Volanteros</a>
           <button onClick={() => void cargar()} className={btn}>Actualizar</button>
         </div>
       </div>

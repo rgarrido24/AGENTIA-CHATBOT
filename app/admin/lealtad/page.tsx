@@ -227,6 +227,7 @@ export default function AdminLealtad() {
           {actualizado ? `Actualizado ${actualizado.toLocaleTimeString('es-MX', { timeZone: 'America/Mexico_City' })}` : 'Cargando…'}
           <a href="/admin/tarjetas" className={btn}>Tarjetas</a>
           <a href="/admin/vendedores" className={btn}>Vendedores</a>
+          <a href="/admin/volanteros" className={btn}>Volanteros</a>
           <button onClick={() => void cargar()} className={btn}>Actualizar</button>
         </div>
       </div>
