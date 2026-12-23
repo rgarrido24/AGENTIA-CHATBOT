@@ -182,35 +182,35 @@ export function parseCfdiXml(xml: string): FacturaXmlData {
 
 function makeStyles(t: Tema) {
   return StyleSheet.create({
-    page: { padding: 32, paddingBottom: 58, fontSize: 10, fontFamily: 'Helvetica', color: t.ink },
+    page: { padding: 28, paddingBottom: 56, fontSize: 10, fontFamily: 'Helvetica', color: t.ink },
     headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 },
     brandTitle: { fontSize: 28, fontFamily: 'Helvetica-Bold', color: t.ink },
     brandSub: { fontSize: 9, color: t.accent, marginTop: 2 },
     logo: { width: 105 },
     contactBlock: { textAlign: 'right', fontSize: 8, lineHeight: 1.45 },
     emisorName: { fontFamily: 'Helvetica-Bold', fontSize: 9, color: t.ink, marginBottom: 2 },
-    accentLine: { height: 3, backgroundColor: t.accent, marginBottom: 10 },
-    metaRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 },
+    accentLine: { height: 3, backgroundColor: t.accent, marginBottom: 8 },
+    metaRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
     metaLabel: { fontFamily: 'Helvetica-Bold', fontSize: 11 },
     sectionTitle: { fontFamily: 'Helvetica-Bold', fontSize: 10, marginBottom: 6, color: t.ink, textTransform: 'uppercase' },
-    box: { backgroundColor: t.lightBg, padding: 10, marginBottom: 12, borderRadius: 4 },
+    box: { backgroundColor: t.lightBg, padding: 8, marginBottom: 8, borderRadius: 4 },
     grid: { flexDirection: 'row', flexWrap: 'wrap' },
-    field: { width: '50%', marginBottom: 6, paddingRight: 8 },
+    field: { width: '50%', marginBottom: 4, paddingRight: 8 },
     label: { fontSize: 8, color: '#666', marginBottom: 2 },
     value: { fontSize: 10, fontFamily: 'Helvetica-Bold' },
-    table: { marginBottom: 12 },
+    table: { marginBottom: 8 },
     tableHead: {
       flexDirection: 'row',
       backgroundColor: t.ink,
       color: '#fff',
-      paddingVertical: 7,
+      paddingVertical: 5,
       paddingHorizontal: 6,
       fontFamily: 'Helvetica-Bold',
       fontSize: 8,
     },
     tableRow: {
       flexDirection: 'row',
-      paddingVertical: 7,
+      paddingVertical: 4,
       paddingHorizontal: 6,
       fontSize: 9,
       borderBottomWidth: 1,
@@ -222,12 +222,12 @@ function makeStyles(t: Tema) {
     cUni: { width: '10%', textAlign: 'center' },
     cPU: { width: '14%', textAlign: 'right' },
     cImp: { width: '14%', textAlign: 'right' },
-    totalsBox: { marginLeft: 'auto', width: '48%', marginBottom: 10 },
-    totalRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4, paddingHorizontal: 8, fontSize: 10 },
+    totalsBox: { marginLeft: 'auto', width: '48%', marginBottom: 8 },
+    totalRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3, paddingHorizontal: 8, fontSize: 10 },
     totalFinal: {
       flexDirection: 'row',
       justifyContent: 'space-between',
-      paddingVertical: 10,
+      paddingVertical: 7,
       paddingHorizontal: 10,
       backgroundColor: t.accent,
       color: '#fff',
@@ -270,7 +270,7 @@ function fmtFecha(iso: string) {
 }
 
 /** Parte cadenas largas sin espacios (sellos) para que no se salgan de la página. */
-function chunk(s: string, n = 160): string {
+function chunk(s: string, n = 120): string {
   const out: string[] = [];
   for (let i = 0; i < s.length; i += n) out.push(s.slice(i, i + n));
   return out.join('\n');
@@ -454,20 +454,18 @@ function FacturaDocument({
             <View style={{ flex: 1 }}>
               <Text style={s.label}>Folio fiscal (UUID)</Text>
               <Text style={s.value}>{d.uuid}</Text>
-              <Text style={[s.label, { marginTop: 4 }]}>Fecha y hora de certificación</Text>
-              <Text style={{ fontSize: 9 }}>{d.fechaTimbrado}</Text>
-              <Text style={[s.label, { marginTop: 4 }]}>No. de certificado del emisor · No. de certificado del SAT</Text>
-              <Text style={{ fontSize: 9 }}>
-                {d.noCertificado} · {d.noCertificadoSat}
+              <Text style={[s.label, { marginTop: 3 }]}>Fecha y hora de certificación · No. de certificado del emisor · No. de certificado del SAT</Text>
+              <Text style={{ fontSize: 8 }}>
+                {d.fechaTimbrado} · {d.noCertificado} · {d.noCertificadoSat}
               </Text>
+              <Text style={s.selloLabel}>Sello digital del CFDI</Text>
+              <Text style={s.sello}>{chunk(d.selloCfd)}</Text>
+              <Text style={s.selloLabel}>Sello digital del SAT</Text>
+              <Text style={s.sello}>{chunk(d.selloSat)}</Text>
+              <Text style={s.selloLabel}>Cadena original del complemento de certificación digital del SAT</Text>
+              <Text style={s.sello}>{chunk(cadenaOriginal)}</Text>
             </View>
           </View>
-          <Text style={s.selloLabel}>Sello digital del CFDI</Text>
-          <Text style={s.sello}>{chunk(d.selloCfd)}</Text>
-          <Text style={s.selloLabel}>Sello digital del SAT</Text>
-          <Text style={s.sello}>{chunk(d.selloSat)}</Text>
-          <Text style={s.selloLabel}>Cadena original del complemento de certificación digital del SAT</Text>
-          <Text style={s.sello}>{chunk(cadenaOriginal)}</Text>
         </View>
         )}
 

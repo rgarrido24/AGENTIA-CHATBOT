@@ -220,6 +220,8 @@ function MarcaBadge({ marca, size = 'sm' }: { marca: Marca; size?: 'sm' | 'md' |
   );
 }
 
+const BORRADOR_KEY = 'facturacion_borrador';
+
 // ─── Modal Nueva Factura ──────────────────────────────────────────────────────
 
 function ModalEmitir({
@@ -229,13 +231,36 @@ function ModalEmitir({
   onSuccess: () => void;
   clientes: ClienteGuardado[];
 }) {
-  const [marca, setMarca] = useState<Marca>('agentia');
-  const [receptor, setReceptor] = useState<Receptor>({
+  // Borrador: se guarda solo en este navegador mientras capturas, y se limpia al timbrar.
+  const [borrador] = useState<{ marca?: Marca; receptor?: Receptor; conceptos?: Concepto[]; metodoPago?: string; formaPago?: string } | null>(() => {
+    try { const raw = localStorage.getItem(BORRADOR_KEY); return raw ? JSON.parse(raw) : null; } catch { return null; }
+  });
+  const [marca, setMarca] = useState<Marca>(borrador?.marca ?? 'agentia');
+  const [receptor, setReceptor] = useState<Receptor>(borrador?.receptor ?? {
     rfc: '', nombre: '', regimenFiscal: '601', codigoPostal: '', usoCFDI: 'G03',
   });
-  const [conceptos, setConceptos] = useState<Concepto[]>([conceptoBase('agentia')]);
-  const [metodoPago, setMetodoPago] = useState('PUE');
-  const [formaPago, setFormaPago] = useState('03');
+  const [conceptos, setConceptos] = useState<Concepto[]>(
+    borrador?.conceptos?.length ? borrador.conceptos : [conceptoBase(borrador?.marca ?? 'agentia')],
+  );
+  const [metodoPago, setMetodoPago] = useState(borrador?.metodoPago ?? 'PUE');
+  const [formaPago, setFormaPago] = useState(borrador?.formaPago ?? '03');
+  const [restaurado] = useState(!!borrador);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      try { localStorage.setItem(BORRADOR_KEY, JSON.stringify({ marca, receptor, conceptos, metodoPago, formaPago })); } catch {}
+    }, 400);
+    return () => clearTimeout(t);
+  }, [marca, receptor, conceptos, metodoPago, formaPago]);
+
+  function descartarBorrador() {
+    try { localStorage.removeItem(BORRADOR_KEY); } catch {}
+    setReceptor({ rfc: '', nombre: '', regimenFiscal: '601', codigoPostal: '', usoCFDI: 'G03' });
+    setConceptos([conceptoBase(marca)]);
+    setMetodoPago('PUE');
+    setFormaPago('03');
+    setError('');
+  }
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [previewLoading, setPreviewLoading] = useState(false);
@@ -307,6 +332,7 @@ function ModalEmitir({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Error al emitir');
+      try { localStorage.removeItem(BORRADOR_KEY); } catch {}
       onSuccess();
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Error desconocido');
@@ -348,6 +374,19 @@ function ModalEmitir({
         </div>
 
         <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 20 }}>
+
+          {restaurado && (
+            <div style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
+              background: 'var(--fx-accent-soft)22', border: '1px solid var(--fx-accent-soft)55',
+              borderRadius: 10, padding: '8px 12px', fontSize: 12, color: 'var(--fx-text)',
+            }}>
+              <span>Borrador recuperado. Se guarda solo mientras capturas.</span>
+              <button onClick={descartarBorrador} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--fx-accent-soft)', fontWeight: 700, fontSize: 12 }}>
+                Empezar de cero
+              </button>
+            </div>
+          )}
 
           {/* Marca */}
           <div>
