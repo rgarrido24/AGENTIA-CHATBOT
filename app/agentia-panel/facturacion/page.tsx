@@ -992,6 +992,16 @@ function FacturacionPage() {
                                   <Download size={11} /> PDF
                                 </a>
                               )}
+                              {f.uuid && (
+                                <a href={`/api/facturacion/xml/${f.uuid}`} style={{
+                                  background: 'color-mix(in srgb, var(--fx-accent) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--fx-accent) 35%, transparent)',
+                                  borderRadius: 6, padding: '4px 8px', cursor: 'pointer',
+                                  display: 'flex', alignItems: 'center', gap: 4,
+                                  color: 'var(--fx-accent-soft)', fontSize: 11, textDecoration: 'none',
+                                }}>
+                                  <Download size={11} /> XML
+                                </a>
+                              )}
                               {f.xmlUrl && (
                                 <a href={f.xmlUrl} target="_blank" rel="noopener noreferrer" style={{
                                   background: 'color-mix(in srgb, var(--fx-accent) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--fx-accent) 30%, transparent)',

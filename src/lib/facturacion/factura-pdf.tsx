@@ -182,18 +182,18 @@ export function parseCfdiXml(xml: string): FacturaXmlData {
 
 function makeStyles(t: Tema) {
   return StyleSheet.create({
-    page: { padding: 36, paddingBottom: 60, fontSize: 10, fontFamily: 'Helvetica', color: t.ink },
+    page: { padding: 32, paddingBottom: 58, fontSize: 10, fontFamily: 'Helvetica', color: t.ink },
     headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 },
     brandTitle: { fontSize: 28, fontFamily: 'Helvetica-Bold', color: t.ink },
     brandSub: { fontSize: 9, color: t.accent, marginTop: 2 },
     logo: { width: 105 },
     contactBlock: { textAlign: 'right', fontSize: 8, lineHeight: 1.45 },
     emisorName: { fontFamily: 'Helvetica-Bold', fontSize: 9, color: t.ink, marginBottom: 2 },
-    accentLine: { height: 3, backgroundColor: t.accent, marginBottom: 14 },
-    metaRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 14 },
+    accentLine: { height: 3, backgroundColor: t.accent, marginBottom: 10 },
+    metaRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 },
     metaLabel: { fontFamily: 'Helvetica-Bold', fontSize: 11 },
     sectionTitle: { fontFamily: 'Helvetica-Bold', fontSize: 10, marginBottom: 6, color: t.ink, textTransform: 'uppercase' },
-    box: { backgroundColor: t.lightBg, padding: 12, marginBottom: 16, borderRadius: 4 },
+    box: { backgroundColor: t.lightBg, padding: 10, marginBottom: 12, borderRadius: 4 },
     grid: { flexDirection: 'row', flexWrap: 'wrap' },
     field: { width: '50%', marginBottom: 6, paddingRight: 8 },
     label: { fontSize: 8, color: '#666', marginBottom: 2 },
@@ -222,7 +222,7 @@ function makeStyles(t: Tema) {
     cUni: { width: '10%', textAlign: 'center' },
     cPU: { width: '14%', textAlign: 'right' },
     cImp: { width: '14%', textAlign: 'right' },
-    totalsBox: { marginLeft: 'auto', width: '48%', marginBottom: 16 },
+    totalsBox: { marginLeft: 'auto', width: '48%', marginBottom: 10 },
     totalRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4, paddingHorizontal: 8, fontSize: 10 },
     totalFinal: {
       flexDirection: 'row',
@@ -237,8 +237,8 @@ function makeStyles(t: Tema) {
     },
     fiscalBox: { backgroundColor: t.lightBg, padding: 8, borderLeftWidth: 4, borderLeftColor: t.accent, marginBottom: 10 },
     fiscalRow: { flexDirection: 'row', gap: 12 },
-    qr: { width: 80, height: 80 },
-    sello: { fontSize: 5.5, lineHeight: 1.2, color: '#444', marginTop: 2, fontFamily: 'Courier' },
+    qr: { width: 70, height: 70 },
+    sello: { fontSize: 5, lineHeight: 1.15, color: '#444', marginTop: 2, fontFamily: 'Courier' },
     selloLabel: { fontFamily: 'Helvetica-Bold', fontSize: 7, color: t.ink, marginTop: 4 },
     legal: { fontSize: 7, color: '#666', textAlign: 'center', marginBottom: 3 },
     footer: {
@@ -270,7 +270,7 @@ function fmtFecha(iso: string) {
 }
 
 /** Parte cadenas largas sin espacios (sellos) para que no se salgan de la página. */
-function chunk(s: string, n = 140): string {
+function chunk(s: string, n = 160): string {
   const out: string[] = [];
   for (let i = 0; i < s.length; i += n) out.push(s.slice(i, i + n));
   return out.join('\n');
