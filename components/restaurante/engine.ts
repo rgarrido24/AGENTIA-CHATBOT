@@ -1090,7 +1090,7 @@ async function tick(){
   let resp;
   if(n){
    const r=await fetch(SAPI,{method:'POST',headers:hdr(),body:JSON.stringify({since:REV,epoch:EPOCH,cid:CID,cols:push.cols,kv:push.kv})});
-   if(r.status===401&&anyTok()){TOKS={};saveToks();S.auth={};S.role='cliente';toast('Tu sesión caducó. Entra de nuevo con tu contraseña. Tus cobros siguen guardados en este celular y se enviarán al entrar.');render()}
+   if(r.status===401&&anyTok()){TOKS={};saveToks();REV=0;S.auth={};S.role='cliente';toast('Tu sesión caducó. Entra de nuevo con tu contraseña. Tus cobros siguen guardados en este celular y se enviarán al entrar.');render()}
    if(!r.ok)throw new Error('sync');resp=await r.json();
    {const ak=resp&&resp.ack;let falt=0;
    Object.keys(push.cols).forEach(name=>push.cols[name].forEach(e=>{if(ak&&!(ak[name]||[]).includes(e.k)){if(name==='tickets')falt++;return}LAST.cols[name]=LAST.cols[name]||{};LAST.cols[name][e.k]=cur.cols[name][e.k];UU[name+'|'+e.k]=e.u}));
@@ -1098,7 +1098,9 @@ async function tick(){
    if(resp&&resp.den&&resp.den.tickets&&resp.den.tickets.length&&Date.now()-denAt>30000){denAt=Date.now();toast('⚠ '+resp.den.tickets.length+' cobro(s) NO se guardaron en el servidor. Cierra sesión y entra de nuevo a Caja con tu contraseña; no cierres esta pantalla.')}}
    Object.keys(push.kv).forEach(k=>{LAST.kv[k]=cur.kv[k];UU['kv|'+k]=push.kv[k].u});
   }else{
-   const r=await fetch(SAPI+'?since='+REV+'&epoch='+EPOCH+'&cid='+CID,{cache:'no-store',headers:hdr()});if(!r.ok)throw new Error('sync');resp=await r.json();
+   const r=await fetch(SAPI+'?since='+REV+'&epoch='+EPOCH+'&cid='+CID,{cache:'no-store',headers:hdr()});
+   if(r.status===401&&anyTok()){TOKS={};saveToks();REV=0;S.auth={};S.role='cliente';toast('Tu sesión caducó. Entra de nuevo con tu contraseña: tus ventas siguen guardadas.');render()}
+   if(!r.ok)throw new Error('sync');resp=await r.json();
   }
   online=true;fails=0;
   if(resp&&resp.rech&&resp.rech.length){const bad=resp.rech.map(String);S.orders=S.orders.filter(o=>bad.indexOf(String(o.id))<0);LAST=snapNow();toast('No pudimos validar tu pedido. Escanea de nuevo el QR de tu mesa.');dirty=true}
@@ -1119,7 +1121,7 @@ async function resetServer(accion){
  render();
 }
 function entrarEquipo(md,token,j,pin){
- TOKS[md.role]=token;saveToks();S.auth[md.role]=true;
+ TOKS[md.role]=token;saveToks();S.auth[md.role]=true;REV=0;
  if(md.role==='dueno'){S.dpin=pin||S.dpin||'ok';S.pinDef=!!(j&&(j.defecto||j.debil))}
  S.role=md.target||md.role;if(STAFF&&S.role!=='cliente')lsSet(LK+'rol',S.role);S.modal=null;loadMesaTok()}
 async function verifyPin(){

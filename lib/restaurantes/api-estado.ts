@@ -62,6 +62,7 @@ async function bitacora(ev: Record<string, unknown>) {
 }
 const diaMx = (ms: number) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/Merida' });
 let ultResp = 0;
+const ultSes = new Map<string, number>();
 /** Respaldo del día: copia de pedidos, tickets, caja, gastos y mermas tocados hoy. Se refresca cada 20 min mientras haya movimiento. */
 async function respaldar(doc: Doc, forzar = false) {
   if (!forzar && Date.now() - ultResp < 20 * 60 * 1000) return;
@@ -153,6 +154,14 @@ async function GET(req: NextRequest) {
     const doc = await load();
     await pins.refrescarVer();
     const v = vistaDe(req);
+    // Una tablet con sesión caducada NO debe ver el corte vacío como si fuera real: se le pide entrar de nuevo.
+    if (!v.perfil && req.headers.get('x-tos-token')) {
+      if (Date.now() - (ultSes.get(v.cid || '') || 0) > 10 * 60 * 1000) {
+        ultSes.set(v.cid || '', Date.now());
+        await bitacora({ ev: 'sesion_caducada', via: 'lectura', cid: v.cid });
+      }
+      return NextResponse.json({ error: 'Sesión caducada', sesion: true }, { status: 401 });
+    }
     const qm = req.nextUrl.searchParams.get('cuenta');
     if (qm) {
       const mesa = String(req.nextUrl.searchParams.get('mesa') || '');

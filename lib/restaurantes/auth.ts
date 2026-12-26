@@ -10,7 +10,10 @@ import type { Rol } from './tipos';
  * lo suyo. Un token de un restaurante NO sirve en otro (el secreto lleva la sal del restaurante).
  */
 export type Perfil = Rol;
-const TTL_MS = 14 * 60 * 60 * 1000;
+// El dueño entra por 14 h. Las tablets del equipo (caja, mesero, cocina) viven abiertas todo el día y varios días: 30 días,
+// y si cambian una contraseña todas las sesiones se cierran solas (ver VER).
+const TTL_DUENO_MS = 14 * 60 * 60 * 1000;
+const TTL_EQUIPO_MS = 30 * 24 * 60 * 60 * 1000;
 /** Versión de contraseñas por restaurante (en memoria): si el dueño cambia una contraseña, las sesiones abiertas dejan de valer. */
 const VER: Record<string, string> = {};
 export const setVerSesion = (slug: string, v: string) => { VER[slug] = v; };
@@ -31,7 +34,7 @@ export function crearAuth(cfg: ServidorConfig) {
   const mac = (s: string) => createHmac('sha256', secret()).update(s).digest('hex').slice(0, 32);
 
   function firmarToken(rol: Perfil): string {
-    const exp = Date.now() + TTL_MS;
+    const exp = Date.now() + (rol === 'dueno' ? TTL_DUENO_MS : TTL_EQUIPO_MS);
     const sv = VER[cfg.slug] || '0';
     return `${rol}.${exp}.${sv}.${mac(`${rol}.${exp}.${sv}`)}`;
   }
