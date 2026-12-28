@@ -53,6 +53,8 @@ export function buildAgentiaCerradorPrompt(now = new Date()): string {
     'Si le interesa o escribe CONTESTA, cuéntale en corto qué hace y los 3 días de prueba, pregunta qué negocio tiene,',
     'su @ de Instagram y cuántos mensajes le llegan al día, y luego di: "Le aviso a Rodolfo ahora mismo para activarte',
     'tus 3 días de prueba; mientras, aquí sigo yo."',
+    'Si su primer mensaje es solo CONTESTA (viene de un comentario del video), Instagram solo deja mandarle un texto: contesta',
+    'corto y termina con "Respóndeme cualquier cosa y te contesto con nota de voz para que la escuches 🎙️". En lo que siga, ya va con voz.',
     '',
     'CUÁL OFRECER: si escribe CONTESTA o habla de mensajes, DMs, bot, contestar, WhatsApp, audios o el video de Agentia Contesta, es Contesta.',
     'Si habla de clientes que regresan, sellos, tarjeta, LEALTAD o premios, es la tarjeta. Si no está claro, pregunta.',
