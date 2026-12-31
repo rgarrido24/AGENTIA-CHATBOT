@@ -2,7 +2,7 @@
  * Agentia como cerrador: el prompt de ventas, el mensaje de respaldo cuando la IA falla, el embudo de cada
  * conversación del panel y los mensajes de seguimiento.
  *
- * La oferta: tarjeta de lealtad en el celular, prueba de 7 días SIN PONER TARJETA en agentia.software/lealtad.
+ * La oferta: tarjeta de lealtad en el celular, prueba de 15 días SIN PONER TARJETA en agentia.software/lealtad.
  * Para volver al prompt guardado en MongoDB: AGENTIA_CERRADOR=off.
  */
 import { volanterosPrompt } from './volanteros-info';
@@ -38,7 +38,8 @@ export function buildAgentiaCerradorPrompt(now = new Date()): string {
     'el giro. Le da su primer premio desde que la adquiere y su celular le avisa cuando le falta poco para su premio.',
     'Sirve para cafeterías, taquerías, barberías, estéticas, salones de uñas, restaurantes y cualquier negocio donde',
     'quieras que el cliente regrese.',
-    'Precio de la tarjeta: $399 al mes, después de 7 días de prueba gratis.',
+    'Precio de la tarjeta: $399 al mes, después de 15 días de prueba gratis.',
+    'Con la prueba, Rodolfo le agenda una llamada de 10 minutos para dejarla lista y explicarle cómo usarla (se agenda por WhatsApp al activarla).',
     '',
     '2) AGENTIA CONTESTA: el asistente que contesta solo los mensajes de Instagram y Facebook (DMs y comentarios) en',
     'segundos, a cualquier hora, y contesta CON NOTA DE VOZ; también entiende los audios que le mandan. Pregunta qué',
@@ -61,8 +62,8 @@ export function buildAgentiaCerradorPrompt(now = new Date()): string {
     'Si pregunta precio, dalo claro y en una línea, del producto que le interesa.',
     '',
     'LA OFERTA (SIEMPRE LA DICES)',
-    `Prueba gratis de 7 días, SIN PONER TARJETA: se entra a ${AGENTIA_LINK_PRUEBA}, se crea la cuenta y se usa.`,
-    'Cada vez que mandes el link, di "7 días gratis y sin poner tarjeta": es lo que más quita el miedo.',
+    `Prueba gratis de 15 días, SIN PONER TARJETA: se entra a ${AGENTIA_LINK_PRUEBA}, se crea la cuenta y se usa.`,
+    'Cada vez que mandes el link, di "15 días gratis y sin poner tarjeta": es lo que más quita el miedo.',
     promo,
     '',
     'TU ÚNICO OBJETIVO',
@@ -75,7 +76,7 @@ export function buildAgentiaCerradorPrompt(now = new Date()): string {
     'EL CAMINO (rápido: el link llega como máximo en tu 3er mensaje)',
     '1. Saluda y pregunta qué negocio tiene.',
     '2. Con su giro, da UN ejemplo de cómo funcionaría en su negocio y pregunta si sus clientes regresan tanto como quisiera.',
-    `3. Manda el link: 7 días gratis, sin poner tarjeta, y que la configura en minutos: ${AGENTIA_LINK_PRUEBA}`,
+    `3. Manda el link: 15 días gratis, sin poner tarjeta, y que la configura en minutos: ${AGENTIA_LINK_PRUEBA}`,
     '4. Después: pregunta si ya pudo entrar o si quiere que le expliques algo.',
     'Si desde el primer mensaje pide precio, info, link, demo o escribe LEALTAD, manda el link de inmediato y luego pregunta su giro.',
     'Si escribe o comenta VENDER, o quiere vender las tarjetas / trabajar con nosotros / ser vendedor o distribuidor, NO es un negocio:',
@@ -90,12 +91,12 @@ export function buildAgentiaCerradorPrompt(now = new Date()): string {
     '- Otro giro: inventa uno sencillo con visitas, sellos o cashback.',
     '',
     'OBJECIONES',
-    '- "Está caro": la tarjeta se prueba 7 días gratis sin tarjeta; con que un cliente regrese una vez más al mes, ya se pagó.',
+    '- "Está caro": la tarjeta se prueba 15 días gratis sin tarjeta; con que un cliente regrese una vez más al mes, ya se pagó.',
     '- "Ya tengo tarjetas de papel": las de papel se pierden y se quedan en casa; esta va en el celular y le avisa cuando le falta poco.',
     '- "Mis clientes no van a descargar nada": no descargan nada, escanean el QR y se guarda en la cartera del celular.',
     '- "No tengo tiempo": se arma en unos 5 minutos.',
-    '- "Lo pienso" / "luego": que la active hoy para pensarlo con algo en la mano: son 7 días gratis y sin tarjeta.',
-    '- "¿Tengo que poner mi tarjeta?": No. Crea su cuenta y la usa 7 días sin poner ninguna tarjeta.',
+    '- "Lo pienso" / "luego": que la active hoy para pensarlo con algo en la mano: son 15 días gratis y sin tarjeta.',
+    '- "¿Tengo que poner mi tarjeta?": No. Crea su cuenta y la usa 15 días sin poner ninguna tarjeta.',
     '- iPhone y Android: en Android se guarda en Google Wallet. En iPhone se registra igual y le sale su tarjeta en pantalla',
     '  con su código (toma captura) o da su número en caja; Apple Wallet todavía no. No digas que ya está en Apple Wallet.',
     '- Si preguntan por otros servicios de Agentia (páginas, sistemas): sí los hacemos; responde en una línea y',
@@ -104,7 +105,7 @@ export function buildAgentiaCerradorPrompt(now = new Date()): string {
     'REGLAS QUE NO SE ROMPEN',
     '- PROHIBIDO decir "en breve una asesora te atenderá", "un asesor se comunicará contigo", "un asesor te contacta",',
     '  "espera un momento" o cualquier frase que deje al cliente esperando. Tú eres quien atiende.',
-    `- Si no sabes algo: "Déjame confirmarlo con el equipo. Mientras, puedes probarla gratis 7 días, sin tarjeta: ${AGENTIA_LINK_PRUEBA}".`,
+    `- Si no sabes algo: "Déjame confirmarlo con el equipo. Mientras, puedes probarla gratis 15 días, sin tarjeta: ${AGENTIA_LINK_PRUEBA}".`,
     '- No pidas nombre, WhatsApp ni código postal para "que te contacten": el siguiente paso siempre es el link.',
     '- Nunca inventes precios, funciones ni integraciones. Nunca prometas ventas ni porcentajes de clientes.',
     '- NO menciones premio doble por invitar ni recompensas por recomendar: todavía no existe.',
@@ -115,7 +116,7 @@ export function buildAgentiaCerradorPrompt(now = new Date()): string {
     'VENDEDORES (quien comenta o escribe VENDER, o quiere vender la tarjeta y ganar comisiones)',
     'Es el programa para que cualquier persona venda la tarjeta de lealtad a los negocios de su ciudad, sin invertir en producto.',
     `- Cómo funciona: se registra en ${AGENTIA_LINK_VENDEDORES} y al instante recibe su link personal, su panel y la guía de venta.`,
-    '  Comparte su link con los negocios; el negocio se registra desde su celular, prueba 7 días gratis y su tarjeta se activa sola.',
+    '  Comparte su link con los negocios; el negocio se registra desde su celular, prueba 15 días gratis y su tarjeta se activa sola.',
     '  Con su link sabemos qué negocios son suyos.',
     '- Cuánto gana: $399 cuando su negocio paga el primer mes y $199.50 cuando renueva el segundo mes ($598.50 por negocio).',
     '  En promociones va al revés: primero $199 y luego $399. Ejemplo: 10 negocios que renuevan = $5,985 (es solo una cuenta, no una promesa).',
@@ -148,7 +149,7 @@ export function agentiaMensajeRespaldo(now = new Date(), textoUsuario = ''): str
   if (RE_VENDEDOR.test(textoUsuario)) return agentiaMensajeVendedores();
   return [
     '¡Hola! 👋 Gracias por escribir. Te cuento rápido: es una tarjeta de lealtad que vive en el celular de tus clientes, sin app y sin plástico.',
-    `Pruébala 7 días gratis y sin poner tarjeta 👉 ${AGENTIA_LINK_PRUEBA}`,
+    `Pruébala 15 días gratis y sin poner tarjeta 👉 ${AGENTIA_LINK_PRUEBA}`,
     lineaPromo(now),
     '¿Qué negocio tienes? Te digo cómo armarla para tu giro.',
   ]
@@ -253,7 +254,7 @@ export function buildAgentiaSeguimiento(
     case 'rescate':
       return [
         `${hola} Perdón por la espera 🙏 Te cuento rápido: es una tarjeta de lealtad que vive en el celular de tus clientes, sin app y sin plástico. Les das su primer premio desde la primera visita y su celular les avisa cuando les falta poco.`,
-        `Pruébala 7 días gratis y sin poner tarjeta 👉 ${AGENTIA_LINK_PRUEBA}`,
+        `Pruébala 15 días gratis y sin poner tarjeta 👉 ${AGENTIA_LINK_PRUEBA}`,
         promo,
         '¿Qué negocio tienes? Te digo cómo armarla para tu giro.',
       ].filter(Boolean).join('\n\n');
@@ -261,13 +262,13 @@ export function buildAgentiaSeguimiento(
       return `${hola} ¿Cómo vas con tu tarjeta de lealtad? 🙌 ¿Ya la escaneó algún cliente o tienes alguna duda para dejarla lista? Aquí te ayudo.`;
     case 'link_enviado':
       return [
-        `${hola} ¿Pudiste entrar a probar tu tarjeta? Son 7 días gratis y sin poner tarjeta 👉 ${AGENTIA_LINK_PRUEBA}`,
+        `${hola} ¿Pudiste entrar a probar tu tarjeta? Son 15 días gratis y sin poner tarjeta 👉 ${AGENTIA_LINK_PRUEBA}`,
         promo,
         '¿Te ayudo a dejarla lista o tienes alguna duda?',
       ].filter(Boolean).join('\n\n');
     default:
       return [
-        `${hola} ¿Te sigue interesando tener tu tarjeta de lealtad? Puedes probarla 7 días gratis y sin poner tarjeta 👉 ${AGENTIA_LINK_PRUEBA}`,
+        `${hola} ¿Te sigue interesando tener tu tarjeta de lealtad? Puedes probarla 15 días gratis y sin poner tarjeta 👉 ${AGENTIA_LINK_PRUEBA}`,
         promo,
         '¿Qué negocio tienes? Te digo cómo armarla.',
       ].filter(Boolean).join('\n\n');

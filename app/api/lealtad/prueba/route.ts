@@ -11,7 +11,7 @@ export const maxDuration = 60;
 
 const clean = (v: unknown, max = 160) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max);
 
-/** POST /api/lealtad/prueba — arranca la prueba gratis de 7 días (una por WhatsApp, máx. 2 por IP al día). */
+/** POST /api/lealtad/prueba — arranca la prueba gratis de 15 días (una por WhatsApp, máx. 2 por IP al día). */
 async function manejar(req: Request) {
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'x';
   const b = (await req.json().catch(() => ({}))) as Record<string, unknown>;

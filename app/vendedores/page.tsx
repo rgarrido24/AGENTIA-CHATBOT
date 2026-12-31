@@ -30,7 +30,7 @@ export default function VendedoresPage() {
         <ol className="mt-6 space-y-2 text-sm text-[#E8F5E9]/90">
           <li>1. Te registras aquí y recibes tu link personal, tu panel y la guía de venta.</li>
           <li>2. Compartes tu link con cafeterías, barberías, taquerías, estéticas…</li>
-          <li>3. El negocio prueba 7 días gratis; cuando paga, tu comisión aparece en tu panel.</li>
+          <li>3. El negocio prueba 15 días gratis; cuando paga, tu comisión aparece en tu panel.</li>
         </ol>
 
         <AltaVendedor />

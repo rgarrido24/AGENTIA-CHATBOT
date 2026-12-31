@@ -132,6 +132,7 @@ export async function activarSolicitud(ref: string): Promise<{ ok: boolean; key?
     const mensaje =
       `¡Listo, ${nombre}! Tu tarjeta de lealtad ya está activa 🎉\n` +
       (sol.trial ? `Tienes ${TRIAL_DIAS} días de prueba gratis (hasta el ${fin}).\n` : '') +
+      `\n📞 Agendemos una llamada de 10 minutos para dejarla lista contigo y explicarte cómo usarla. Respóndeme con el día y la hora que te quedan.\n` +
       `\nSolo 3 pasos para empezar hoy:\n\n` +
       `1️⃣ Imprime tu cartel y pégalo junto a la caja, donde te pagan:\n${cartelUrl}\n\n` +
       `2️⃣ Abre tu Caja en el celular (guárdala en tu pantalla de inicio):\n${panelUrl}\nUsuario: ${usuario}\nContraseña: ${password}\n\n` +
@@ -170,11 +171,12 @@ export async function activarSolicitud(ref: string): Promise<{ ok: boolean; key?
     if (!sol.trial) await registrarComision(sol, key);
 
     await notifyOwner(
-      `${sol.trial ? '🧪 Nueva PRUEBA de 7 días' : '✅ Nuevo cliente Agentia Lealtad'}: ${nombre}\nGiro: ${sol.giro} · ${sol.sucursales} suc · ${sol.periodo} · $${sol.total}\n` +
+      `${sol.trial ? '🧪 Nueva PRUEBA de 15 días' : '✅ Nuevo cliente Agentia Lealtad'}: ${nombre}\nGiro: ${sol.giro} · ${sol.sucursales} suc · ${sol.periodo} · $${sol.total}\n` +
         `Panel: ${panelUrl}\nWallet: ${wallet.ok ? 'clase lista' : '⚠️ ' + wallet.detalle}\n` +
         `Credenciales al cliente: ${enviado ? 'enviadas por WhatsApp' : '⚠️ NO se pudieron enviar (bridge caído) — se muestran en la página de gracias'}` +
         (sol.logoUrl ? '' : '\nSin logo: pedirlo por WhatsApp.') +
-        (sol.vendedor ? `\nVendedor: ${sol.vendedor}` : ''),
+        (sol.vendedor ? `\nVendedor: ${sol.vendedor}` : '') +
+        (sol.trial ? `\n📞 Agenda su llamada de 10 min: https://wa.me/${telefonoWa(sol.whatsapp)}` : ''),
     );
     return { ok: true, key };
   } catch (e) {

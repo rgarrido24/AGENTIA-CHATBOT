@@ -23,7 +23,7 @@ export default function GuiaVendedor() {
         <S titulo="1. Qué vendes">
           <p>Una tarjeta de lealtad que vive en el celular del cliente, en Google Wallet: sin app y sin plástico. El cliente escanea un QR en el mostrador y ya la tiene.</p>
           <p>El negocio elige cómo premia: <b>sellos</b> (cada 10 cafés, uno gratis), <b>puntos</b> o <b>cashback</b> (cada compra le regresa saldo). El cliente recibe su primer premio desde que la guarda y su celular le avisa cuando le falta poco.</p>
-          <p>Precio para el negocio: <b>$399 al mes</b>. Prueba <b>7 días gratis, sin poner tarjeta</b>.</p>
+          <p>Precio para el negocio: <b>$399 al mes</b>. Prueba <b>15 días gratis, sin poner tarjeta</b>.</p>
         </S>
 
         <S titulo="2. A quién se la ofreces">
@@ -33,17 +33,17 @@ export default function GuiaVendedor() {
 
         <S titulo="3. Qué les dices">
           <Msg>Hola, ¿cómo estás? Te escribo porque tengo algo para que tus clientes regresen más seguido: una tarjeta de lealtad en el celular, sin app. Por ejemplo, cada 10 cafés el siguiente es gratis, y el celular le avisa a tu cliente cuando le falta poco. ¿Te mando cómo se ve?</Msg>
-          <Msg>La puedes probar 7 días gratis y sin poner tarjeta. Se arma en unos 5 minutos desde tu celular: [TU LINK]</Msg>
+          <Msg>La puedes probar 15 días gratis y sin poner tarjeta. Se arma en unos 5 minutos desde tu celular: [TU LINK]</Msg>
           <Msg>¿Pudiste entrar? Si quieres te ayudo a dejarla lista: qué premio pones y dónde va el QR.</Msg>
           <p className="text-sm text-[#A5D6A7]">Siempre manda <b>tu link</b> (agentia.software/v/…): así sabemos que el negocio es tuyo. Si entran por otro link, no se cuenta.</p>
         </S>
 
         <S titulo="4. Si te dicen…">
-          <p><b>«Está caro»:</b> primero que la pruebe 7 días gratis. Con que un cliente regrese una vez más al mes, ya se pagó.</p>
+          <p><b>«Está caro»:</b> primero que la pruebe 15 días gratis. Con que un cliente regrese una vez más al mes, ya se pagó.</p>
           <p><b>«Ya tengo tarjetas de papel»:</b> las de papel se pierden y se quedan en casa; esta va en el celular y avisa cuando falta poco.</p>
           <p><b>«Mis clientes no van a descargar nada»:</b> no descargan nada: escanean el QR y se guarda en la cartera del celular.</p>
           <p><b>«No tengo tiempo»:</b> se arma en unos 5 minutos.</p>
-          <p><b>«Lo pienso»:</b> que la active hoy y lo piense con algo en la mano: son 7 días gratis y sin tarjeta.</p>
+          <p><b>«Lo pienso»:</b> que la active hoy y lo piense con algo en la mano: son 15 días gratis y sin tarjeta.</p>
         </S>
 
         <S titulo="5. Cómo ganas">

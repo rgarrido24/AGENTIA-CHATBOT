@@ -105,7 +105,7 @@ export function mensajeBienvenida(v: Pick<Vendedor, 'nombre' | 'codigo' | 'token
     '',
     'Así ganas: $399 cuando tu negocio paga su primer mes y $199.50 cuando renueva el segundo ($598.50 por negocio).',
     'En promociones va al revés: primero $199 y luego $399.',
-    'El negocio entra por tu link, prueba 7 días gratis y, cuando paga, la comisión aparece en tu panel.',
+    'El negocio entra por tu link, prueba 15 días gratis y, cuando paga, la comisión aparece en tu panel.',
     '',
     'Cualquier duda, responde este mensaje.',
   ].join('\n');

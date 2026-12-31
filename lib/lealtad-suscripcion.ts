@@ -1,9 +1,9 @@
 /**
- * Suscripciones de Agentia Lealtad: prueba de 7 días, renovación y suspensión por vencimiento.
+ * Suscripciones de Agentia Lealtad: prueba de 15 días, renovación y suspensión por vencimiento.
  * La vigencia vive en `loyalty_tenants.vigenteHasta`. Los tenants sin ese campo (SABUCAN, Carnitas, demos)
  * nunca se suspenden por fecha.
  */
-export const TRIAL_DIAS = 7;
+export const TRIAL_DIAS = 15;
 export const GRACIA_DIAS_PAGO = 2; // un cliente que ya pagó tiene 2 días de gracia tras vencer
 const DIA = 24 * 3600 * 1000;
 

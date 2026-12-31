@@ -41,6 +41,7 @@ export default async function GraciasPage({ searchParams }: Props) {
             {renovacion ? '¡Pago recibido! Tu tarjeta sigue activa 🎉' : trial ? `¡Tu prueba de ${TRIAL_DIAS} días ya está activa! 🎉` : '¡Tu tarjeta ya está activa! 🎉'}
           </h1>
           {trial && finPrueba && <p className="mt-2 font-semibold">Termina el {finPrueba}. Te avisamos antes para que decidas.</p>}
+          {trial && <p className="mt-2">📞 Te escribimos por WhatsApp para agendar una llamada de 10 minutos y dejarla lista contigo.</p>}
           {renovacion && (
             <p className="mt-3 text-[#5E646B]">
               Ya puedes volver a tu panel: <a className="underline" href={`/n/${sol.tenantKey}/login`}>entrar a mi caja</a>.

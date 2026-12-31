@@ -120,7 +120,7 @@ export async function procesarVencimientos(): Promise<Record<string, number>> {
         await avisarCliente(
           t,
           trial
-            ? `Hola, terminó tu prueba de 7 días de Agentia Lealtad y tu tarjeta quedó en pausa ⏸️\n` +
+            ? `Hola, terminó tu prueba de 15 días de Agentia Lealtad y tu tarjeta quedó en pausa ⏸️\n` +
                 (suyos ? `${suyos} y no se borra nada. ` : 'Tus clientes y sus puntos siguen guardados. ') +
                 `Para reactivarla hoy mismo (${precioTexto(t)}):\n${renovar}`
             : `Hola, tu suscripción de Agentia Lealtad venció y tu tarjeta quedó en pausa ⏸️\n` +
